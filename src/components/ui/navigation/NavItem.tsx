@@ -11,7 +11,8 @@ type NavItemProps = {
 };
 
 export function NavItem({ label, icon, route = "#" }: NavItemProps) {
-  const pathname = usePathname();
+  // En empresa el proxy reescribe /app a /tenant/app: se compara contra la URL visible
+  const pathname = usePathname().replace(/^\/tenant(?=\/)/, "");
   const path = route.split("?")[0];
   const isActive = path === "/app" ? pathname === path : pathname.startsWith(path);
 

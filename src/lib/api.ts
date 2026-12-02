@@ -7,7 +7,8 @@ import type {
   ApiResponse,
   ListArgs,
 } from "./definitions";
-import { SESSION_COOKIE } from "./sessionCookie";
+import { getHostContext } from "./hostContext";
+import { SESSION_COOKIE, TENANT_SESSION_COOKIE } from "./sessionCookie";
 
 export class ApiError extends Error {
   constructor(
@@ -35,7 +36,11 @@ export async function apiRequest<T>(
   if (body !== undefined) headers["Content-Type"] = "application/json";
   // Va antes de validar la URL: leer cookies evita que el build prerenderice datos de sesión
   if (auth) {
-    const token = (await cookies()).get(SESSION_COOKIE)?.value;
+    // Cada contexto manda solo su token: en un host de empresa nunca sale el del admin, ni al revés
+    const context = await getHostContext();
+    if (context.type === "blocked") throw new ApiError(404, "Esta página no está disponible.");
+    const cookieName = context.type === "tenant" ? TENANT_SESSION_COOKIE : SESSION_COOKIE;
+    const token = (await cookies()).get(cookieName)?.value;
     if (!token) redirect("/auth");
     headers.Authorization = `Bearer ${token}`;
   }

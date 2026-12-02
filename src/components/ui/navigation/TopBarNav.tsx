@@ -2,21 +2,26 @@
 
 import { BellDot } from "lucide-react";
 import type { IMenuItem } from "@/lib/menu/interface";
+import ConditionalRender from "../ConditionalRender";
 import ThemeToggle from "../ThemeToggle";
 import { NavItem } from "./NavItem";
 import NavMenuItems from "./NavMenuItems";
-import UserAvatar from "./UserAvatar";
+import UserAvatar, { type SessionContext } from "./UserAvatar";
 
 export default function TopBarNav({
   name,
   menu,
+  context = "admin",
+  companyName,
 }: {
   name: string;
   menu: IMenuItem[];
+  context?: SessionContext;
+  companyName?: string;
 }) {
   return (
     <nav className="navbar bg-base-100 border-b border-base-200">
-      <div className="navbar-start">
+      <div className="navbar-start min-w-0 gap-2">
         <div className="dropdown">
           <div
             tabIndex={0}
@@ -44,14 +49,19 @@ export default function TopBarNav({
             className="menu menu-sm dropdown-content bg-base-100 rounded-box z-10 mt-3 w-56 p-2 shadow"
           >
             <NavMenuItems items={menu} />
-            <hr className="my-2 border border-base-200" />
-            <NavItem label="Configuración" route="/app" />
+            <ConditionalRender cond={context === "admin"}>
+              <hr className="my-2 border border-base-200" />
+              <NavItem label="Configuración" route="/app" />
+            </ConditionalRender>
           </ul>
         </div>
+        <ConditionalRender cond={!!companyName}>
+          <span className="min-w-0 truncate px-2 font-semibold">{companyName}</span>
+        </ConditionalRender>
       </div>
       <div className="navbar-end px-4 gap-3 items-center">
         <BellDot />
-        <UserAvatar name={name} />
+        <UserAvatar name={name} context={context} />
         <ThemeToggle />
       </div>
     </nav>

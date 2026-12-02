@@ -3,8 +3,21 @@
 import { LogOut, UserRound } from "lucide-react";
 import Link from "next/link";
 import { logout } from "@/app/actions/auth-actions";
+import { tenantLogout } from "@/app/actions/tenantAuth-actions";
+import ConditionalRender from "../ConditionalRender";
 
-export default function UserAvatar({ name }: { name: string }) {
+export type SessionContext = "admin" | "tenant";
+
+export default function UserAvatar({
+  name,
+  context = "admin",
+}: {
+  name: string;
+  context?: SessionContext;
+}) {
+  // Cada contexto cierra solo su propia sesión
+  const logoutAction = context === "tenant" ? tenantLogout : logout;
+
   return (
     <div className="dropdown dropdown-end">
       <div tabIndex={0} role="button" className="flex cursor-pointer items-center gap-2">
@@ -19,21 +32,24 @@ export default function UserAvatar({ name }: { name: string }) {
         tabIndex={-1}
         className="menu menu-sm dropdown-content bg-base-100 rounded-box z-10 mt-3 w-44 p-2 shadow"
       >
+        {/* La empresa todavía no tiene pantalla de perfil */}
+        <ConditionalRender cond={context === "admin"}>
+          <li>
+            <Link href="/app/profile">
+              <UserRound className="size-4" />
+              Perfil
+            </Link>
+          </li>
+        </ConditionalRender>
         <li>
-          <Link href="/app/profile">
-            <UserRound className="size-4" />
-            Perfil
-          </Link>
-        </li>
-        <li>
-          <form action={logout} className="contents">
-            <button type="submit" className="flex w-full items-center gap-2">
-              <LogOut className="size-4" />
-              Cerrar sesión
-            </button>
-          </form>
+          {/* El botón va directo en el <li> para recibir el estilo del menú, igual que Perfil */}
+          <button type="submit" form="logout-form">
+            <LogOut className="size-4" />
+            Cerrar sesión
+          </button>
         </li>
       </ul>
+      <form id="logout-form" action={logoutAction} className="hidden" />
     </div>
   );
 }

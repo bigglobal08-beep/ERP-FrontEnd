@@ -170,13 +170,20 @@ Reglas del flujo:
 
 Dominios, ya definidos y sin cambiar:
 
-| Entorno | Dominios |
-|---|---|
-| Producción | `admin.`, `app.` y `<slug>.giadministracion.com` |
-| Staging | `admin.`, `app.` y `<slug>.globalbig.com.mx` |
-| Local | Según `BASE_DOMAIN=localhost` |
+| Entorno | Dominios | API |
+|---|---|---|
+| Producción | `admin.` y `<slug>.giadministracion.com.mx` | `https://api.giadministracion.com.mx` |
+| Staging | `admin.` y `<slug>.giadministracion.com` | `https://api-staging.giadministracion.com` |
+| Local | `localhost` o `admin.localhost` y `<slug>.localhost`, con `BASE_DOMAIN=localhost` | La del `.env` |
 
-Nunca usar `<x>.staging.dominio` ni el prefijo `stg-`.
+`globalbig.com.mx` ya no es de este proyecto. Nunca usar `<x>.staging.dominio` ni el prefijo `stg-`.
+
+Separación por host (en `src/proxy.ts`, con `src/lib/tenantHost.ts`):
+
+- `admin.<BASE_DOMAIN>` y los hosts fuera del dominio base: panel admin, cookie `erp_admin_session`.
+- `<slug>.<BASE_DOMAIN>`: app de empresa, cookie `erp_tenant_session`. El proxy reescribe `/auth` y `/app/*` hacia `src/app/tenant/*`. Las rutas del admin responden 404.
+- Subdominios reservados (`app.`, `www.`, etc.) o inválidos: 404. La carpeta `/tenant` no se abre directo desde ningún host.
+- `apiRequest` elige la cookie según el host, así los tokens nunca se mezclan.
 
 Reglas de seguridad:
 
@@ -214,8 +221,8 @@ Reglas de seguridad:
 
 ## 9. Pendientes por definir
 
-- [ ] Cómo se separan en rutas el administrador y la app de empresa, y para qué se usa `app.`.
-- [ ] Login de usuarios de empresa. El backend revisado solo expone `/admin/auth/*`.
+- [ ] Para qué se usa `app.`. Por ahora responde 404.
+- [x] Login de usuarios de empresa: `<slug>.<BASE_DOMAIN>/auth` con `/tenant/auth/*`. El proxy separa admin y empresa por host (sección 6).
 - [ ] Plantillas genéricas de tabla y formulario, equivalentes a `TableTemplate`, `ListView` y `FormView`.
 - [ ] Sistema de diseño según el Figma.
 

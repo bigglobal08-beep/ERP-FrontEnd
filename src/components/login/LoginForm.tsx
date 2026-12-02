@@ -15,13 +15,27 @@ import { useState } from "react";
 import { login } from "@/app/actions/auth-actions";
 import { withLoading } from "../ui/modal/modal";
 import ConditionalRender from "../ui/ConditionalRender";
+import type { ActionResponse } from "@/lib/definitions";
 
-export default function LoginForm() {
+export type LoginAction = (credentials: {
+  email: string;
+  password: string;
+}) => Promise<ActionResponse>;
+
+// Avisos por código fijo: un enlace no puede poner mensajes inventados en el login
+const initialMessage = (searchParams: URLSearchParams) => {
+  if (searchParams.get("suspended")) {
+    return "Tu empresa está suspendida. Contacta a GI Administración.";
+  }
+  if (searchParams.get("expired")) return "Tu sesión expiró. Inicia sesión de nuevo.";
+  return "";
+};
+
+// loginAction: admin por defecto; el login de empresa manda tenantLogin
+export default function LoginForm({ loginAction = login }: { loginAction?: LoginAction }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [error, setError] = useState(
-    searchParams.get("expired") ? "Tu sesión expiró. Inicia sesión de nuevo." : "",
-  );
+  const [error, setError] = useState(() => initialMessage(searchParams));
   const methods = useZodForm(loginSchema, {
     defaultValues: defaultLoginSchema,
   });
@@ -29,7 +43,7 @@ export default function LoginForm() {
   const onSubmit = async (data: LoginSchemaType) => {
     setError("");
     const res = await withLoading(
-      login({ email: data.login, password: data.password }),
+      loginAction({ email: data.login, password: data.password }),
       "Iniciando sesión...",
     );
 

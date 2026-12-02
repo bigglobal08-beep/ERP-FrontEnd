@@ -1,13 +1,19 @@
 "use client";
 
-import { PanelLeftClose, PanelLeftOpen, Settings, UserRound } from "lucide-react";
-import { useState, type MouseEvent } from "react";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { useState, type MouseEvent, type ReactNode } from "react";
 import type { IMenuItem } from "@/lib/menu/interface";
 import ConditionalRender from "../ConditionalRender";
-import { NavItem } from "./NavItem";
 import NavMenuItems from "./NavMenuItems";
 
-export default function SidebarNav({ menu }: { menu: IMenuItem[] }) {
+// footer: accesos fijos al pie (el admin pone Perfil y Configuración; la empresa, nada)
+export default function SidebarNav({
+  menu,
+  footer,
+}: {
+  menu: IMenuItem[];
+  footer?: ReactNode;
+}) {
   const [collapsed, setCollapsed] = useState(false);
   const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
 
@@ -47,18 +53,9 @@ export default function SidebarNav({ menu }: { menu: IMenuItem[] }) {
           <NavMenuItems items={menu} />
         </ul>
       </div>
-      <ul className="menu w-full gap-1 border-t border-base-200 p-2">
-        <NavItem
-          label="Perfil"
-          route="/app/profile"
-          icon={<UserRound className="size-4" aria-hidden="true" />}
-        />
-        <NavItem
-          label="Configuración"
-          route="/app"
-          icon={<Settings className="size-4" aria-hidden="true" />}
-        />
-      </ul>
+      <ConditionalRender cond={!!footer}>
+        <ul className="menu w-full gap-1 border-t border-base-200 p-2">{footer}</ul>
+      </ConditionalRender>
     </aside>
   );
 }

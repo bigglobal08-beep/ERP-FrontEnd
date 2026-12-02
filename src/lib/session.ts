@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { cache } from "react";
 import { apiRequest } from "./api";
 import type { IAdmin } from "./auth/interface";
-import { SESSION_COOKIE } from "./sessionCookie";
+import { SESSION_COOKIE, TENANT_SESSION_COOKIE } from "./sessionCookie";
 
 const FALLBACK_MAX_AGE = 8 * 60 * 60;
 
@@ -19,9 +19,10 @@ function tokenMaxAge(token: string) {
   }
 }
 
-export async function setSessionCookie(token: string) {
+// Sin atributo domain: la cookie queda solo en el host que la creó
+async function writeSessionCookie(name: string, token: string) {
   const isLocal = (process.env.BASE_DOMAIN ?? "localhost") === "localhost";
-  (await cookies()).set(SESSION_COOKIE, token, {
+  (await cookies()).set(name, token, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production" && !isLocal,
@@ -30,8 +31,20 @@ export async function setSessionCookie(token: string) {
   });
 }
 
+export async function setSessionCookie(token: string) {
+  await writeSessionCookie(SESSION_COOKIE, token);
+}
+
 export async function clearSessionCookie() {
   (await cookies()).delete(SESSION_COOKIE);
+}
+
+export async function setTenantSessionCookie(token: string) {
+  await writeSessionCookie(TENANT_SESSION_COOKIE, token);
+}
+
+export async function clearTenantSessionCookie() {
+  (await cookies()).delete(TENANT_SESSION_COOKIE);
 }
 
 // Lee /me una sola vez por render; así los permisos siempre están al día

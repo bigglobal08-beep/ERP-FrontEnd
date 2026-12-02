@@ -1,28 +1,60 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { SESSION_COOKIE } from "@/lib/sessionCookie";
+import { SESSION_COOKIE, TENANT_SESSION_COOKIE } from "@/lib/sessionCookie";
+import { resolveHostContext } from "@/lib/tenantHost";
+
+// Carpeta de las páginas de empresa: solo se llega a ella con el rewrite de abajo
+const TENANT_FOLDER = "/tenant";
+
+const isAppPath = (pathname: string) => pathname === "/app" || pathname.startsWith("/app/");
+
+const redirectTo = (request: NextRequest, pathname: string) => {
+  const url = request.nextUrl.clone();
+  url.pathname = pathname;
+  url.search = "";
+  return NextResponse.redirect(url);
+};
+
+const notFound = () => new NextResponse("No encontrado", { status: 404 });
 
 // Revisión rápida: la validación real del token la hace el backend en cada llamada
 export function proxy(request: NextRequest) {
-  const hasSession = request.cookies.has(SESSION_COOKIE);
   const { pathname } = request.nextUrl;
+  const context = resolveHostContext(request.headers.get("host"), process.env.BASE_DOMAIN);
 
-  if (pathname.startsWith("/app") && !hasSession) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/auth";
-    url.search = "";
-    return NextResponse.redirect(url);
+  // El healthcheck del contenedor responde en cualquier host
+  if (pathname === "/api/health") return NextResponse.next();
+
+  if (
+    context.type === "blocked" ||
+    pathname === TENANT_FOLDER ||
+    pathname.startsWith(`${TENANT_FOLDER}/`)
+  ) {
+    return notFound();
   }
 
-  if (pathname === "/auth" && hasSession) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/app";
-    url.search = "";
-    return NextResponse.redirect(url);
+  // Cada contexto revisa solo su propia cookie
+  if (context.type === "admin") {
+    const hasSession = request.cookies.has(SESSION_COOKIE);
+    if (isAppPath(pathname) && !hasSession) return redirectTo(request, "/auth");
+    if (pathname === "/auth" && hasSession) return redirectTo(request, "/app");
+    return NextResponse.next();
   }
 
-  return NextResponse.next();
+  // Empresa: solo existen /auth y /app. Las rutas del admin no se alcanzan desde aquí
+  const hasSession = request.cookies.has(TENANT_SESSION_COOKIE);
+  if (pathname === "/") return redirectTo(request, hasSession ? "/app" : "/auth");
+  if (isAppPath(pathname) && !hasSession) return redirectTo(request, "/auth");
+  if (pathname === "/auth" && hasSession) return redirectTo(request, "/app");
+  if (!isAppPath(pathname) && pathname !== "/auth" && pathname !== "/auth/expired") {
+    return notFound();
+  }
+
+  const url = request.nextUrl.clone();
+  url.pathname = `${TENANT_FOLDER}${pathname}`;
+  return NextResponse.rewrite(url);
 }
 
 export const config = {
-  matcher: ["/app/:path*", "/auth"],
+  // Todo menos archivos estáticos e internos de Next: el contexto se decide por host en cada ruta
+  matcher: ["/((?!_next/|__nextjs|favicon\\.ico|.*\\.[a-zA-Z0-9]+$).*)"],
 };

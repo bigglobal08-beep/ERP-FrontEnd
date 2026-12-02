@@ -1,0 +1,28 @@
+import type { ReactNode } from "react";
+import { toMenuItems } from "@/lib/tenantAuth/interface";
+import { getCurrentTenant } from "@/lib/tenantSession";
+import SidebarNav from "./SidebarNav";
+import TopBarNav from "./TopBarNav";
+
+// Igual que AppShell, pero con el menú de módulos de la empresa y sin los accesos del admin
+export default async function TenantShell({ children }: { children: ReactNode }) {
+  const { user, company, modules } = await getCurrentTenant();
+  const menu = toMenuItems(modules);
+
+  return (
+    <div className="flex-1 flex min-h-0 w-min-0 overflow-hidden">
+      <SidebarNav menu={menu} />
+      <div className="flex-1 flex flex-col min-w-0 min-h-0">
+        <TopBarNav
+          name={user.name}
+          menu={menu}
+          context="tenant"
+          companyName={company.nameCompany}
+        />
+        <main className="min-h-0 min-w-0 overflow-y-auto p-3 md:p-6 flex-1">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}
