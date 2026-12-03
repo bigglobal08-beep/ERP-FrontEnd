@@ -13,6 +13,9 @@ export interface ITenantUser {
   name: string;
   role: "owner" | "user";
   active: boolean;
+  // true mientras tenga la contraseña temporal que le puso el admin
+  mustChangePassword: boolean;
+  passwordChangedAt: string | null;
   lastLoginAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -36,6 +39,13 @@ export interface ITenantLoginResponse {
   user?: ITenantUser;
   company?: ITenantCompany;
   companies?: { tenant: string; nameCompany: string }[];
+}
+
+// Lo único del usuario que el login regresa al navegador: decide si se pide cambiar la temporal
+export interface ITenantLoginUser {
+  id: string;
+  name: string;
+  mustChangePassword: boolean;
 }
 
 // El back ya filtra y ordena los módulos: solo se cambia la forma para reusar el menú lateral

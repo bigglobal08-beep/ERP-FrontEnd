@@ -4,7 +4,6 @@ import { LogOut, UserRound } from "lucide-react";
 import Link from "next/link";
 import { logout } from "@/app/actions/auth-actions";
 import { tenantLogout } from "@/app/actions/tenantAuth-actions";
-import ConditionalRender from "../ConditionalRender";
 
 export type SessionContext = "admin" | "tenant";
 
@@ -32,15 +31,13 @@ export default function UserAvatar({
         tabIndex={-1}
         className="menu menu-sm dropdown-content bg-base-100 rounded-box z-10 mt-3 w-44 p-2 shadow"
       >
-        {/* La empresa todavía no tiene pantalla de perfil */}
-        <ConditionalRender cond={context === "admin"}>
-          <li>
-            <Link href="/app/profile">
-              <UserRound className="size-4" />
-              Perfil
-            </Link>
-          </li>
-        </ConditionalRender>
+        {/* /app/profile existe en los dos contextos: en empresa el proxy lo reescribe a /tenant/app/profile */}
+        <li>
+          <Link href="/app/profile">
+            <UserRound className="size-4" />
+            Perfil
+          </Link>
+        </li>
         <li>
           {/* El botón va directo en el <li> para recibir el estilo del menú, igual que Perfil */}
           <button type="submit" form="logout-form">

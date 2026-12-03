@@ -16,11 +16,14 @@ import { login } from "@/app/actions/auth-actions";
 import { withLoading } from "../ui/modal/modal";
 import ConditionalRender from "../ui/ConditionalRender";
 import type { ActionResponse } from "@/lib/definitions";
+import type { ITenantLoginUser } from "@/lib/tenantAuth/interface";
+import { wasTemporaryPasswordPostponed } from "@/lib/tenantAuth/temporaryPassword";
 
+// Solo el login de empresa regresa el usuario (para el aviso de contraseña temporal)
 export type LoginAction = (credentials: {
   email: string;
   password: string;
-}) => Promise<ActionResponse>;
+}) => Promise<ActionResponse<ITenantLoginUser | null>>;
 
 // Avisos por código fijo: un enlace no puede poner mensajes inventados en el login
 const initialMessage = (searchParams: URLSearchParams) => {
@@ -32,7 +35,14 @@ const initialMessage = (searchParams: URLSearchParams) => {
 };
 
 // loginAction: admin por defecto; el login de empresa manda tenantLogin
-export default function LoginForm({ loginAction = login }: { loginAction?: LoginAction }) {
+export default function LoginForm({
+  loginAction = login,
+  onTemporaryPassword,
+}: {
+  loginAction?: LoginAction;
+  // Se llama en lugar de entrar a /app cuando el usuario trae contraseña temporal
+  onTemporaryPassword?: (user: ITenantLoginUser) => void;
+}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [error, setError] = useState(() => initialMessage(searchParams));
@@ -50,6 +60,17 @@ export default function LoginForm({ loginAction = login }: { loginAction?: Login
     if (!res.success) {
       setError(res.message);
       return false;
+    }
+
+    // Si ya eligió "Quizá en otro momento" en esta sesión del navegador, entra directo
+    const user = res.data;
+    if (
+      onTemporaryPassword &&
+      user?.mustChangePassword &&
+      !wasTemporaryPasswordPostponed(user.id)
+    ) {
+      onTemporaryPassword(user);
+      return;
     }
 
     router.replace("/app");

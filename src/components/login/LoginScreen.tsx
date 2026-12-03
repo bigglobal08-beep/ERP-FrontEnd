@@ -1,7 +1,9 @@
-import GradientBackground from "@/components/ui/GradientBackground";
+import GradientBackground, { type GradientVariant } from "@/components/ui/GradientBackground";
+import ConditionalRender from "@/components/ui/ConditionalRender";
+import SiteFooter from "@/components/ui/SiteFooter";
 import { Montserrat } from "next/font/google";
-import { Suspense } from "react";
-import LoginForm, { type LoginAction } from "./LoginForm";
+import LoginCard from "./LoginCard";
+import type { LoginAction } from "./LoginForm";
 
 const montserrat = Montserrat({
   subsets: ["latin"],
@@ -9,33 +11,38 @@ const montserrat = Montserrat({
   weight: "700",
 });
 
-// Mismo diseño para el login del admin y el de cada empresa
+// Mismo diseño para el login del admin y el de cada empresa.
+// La empresa usa el fondo azul y el pie del sitio del Figma; el admin conserva el suyo
 export default function LoginScreen({
   subtitle,
   loginAction,
+  variant,
+  showFooter = false,
 }: {
   subtitle?: string;
   loginAction?: LoginAction;
+  variant?: GradientVariant;
+  showFooter?: boolean;
 }) {
   return (
-    <GradientBackground className="flex-1 flex flex-col gap-4">
-      <h1
-        style={montserrat.style}
-        className="text-5xl font-extrabold uppercase text-white text-center px-3 my-8"
+    // El layout raíz no hace scroll: con el pie, el scroll va aquí
+    <div className="flex-1 min-h-0 overflow-y-auto flex flex-col">
+      <GradientBackground
+        variant={variant}
+        className={`flex-1 shrink-0 flex flex-col gap-4 ${showFooter ? "pb-12" : ""}`}
       >
-        Bienvenido
-      </h1>
-      {subtitle && (
-        <p className="-mt-8 px-3 text-center text-lg text-white">{subtitle}</p>
-      )}
-      <div className="mx-auto w-full max-w-sm bg-white p-4 rounded-lg mt-9 shadow-md">
-        <div className="p-4 border border-slate-200 rounded-md">
-          {/* LoginForm lee searchParams para el aviso de sesión expirada */}
-          <Suspense>
-            <LoginForm loginAction={loginAction} />
-          </Suspense>
-        </div>
-      </div>
-    </GradientBackground>
+        <h1
+          style={montserrat.style}
+          className="text-5xl font-extrabold uppercase text-white text-center px-3 my-8"
+        >
+          Bienvenido
+        </h1>
+        {/* Cliente: guarda si después del login hay que pedir cambiar la contraseña temporal */}
+        <LoginCard subtitle={subtitle} loginAction={loginAction} />
+      </GradientBackground>
+      <ConditionalRender cond={showFooter}>
+        <SiteFooter />
+      </ConditionalRender>
+    </div>
   );
 }

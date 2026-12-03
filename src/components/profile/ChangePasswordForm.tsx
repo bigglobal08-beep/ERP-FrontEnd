@@ -7,13 +7,23 @@ import FormLayout from "@/components/ui/form/FormLayout";
 import { modalConfirm, modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import useActionError from "@/hooks/useActionError";
 import useZodForm from "@/hooks/useZodForm";
+import type { ActionResponse } from "@/lib/definitions";
 import {
   changePasswordSchema,
   defaultChangePassword,
   type ChangePasswordSchemaType,
 } from "@/schemas/password.schema";
 
-export default function ChangePasswordForm() {
+export type ChangePasswordAction = (
+  data: ChangePasswordSchemaType,
+) => Promise<ActionResponse>;
+
+// changeAction: admin por defecto; el perfil de empresa manda changeTenantPassword
+export default function ChangePasswordForm({
+  changeAction = changeOwnPassword,
+}: {
+  changeAction?: ChangePasswordAction;
+}) {
   const methods = useZodForm(changePasswordSchema, {
     defaultValues: defaultChangePassword,
   });
@@ -22,13 +32,7 @@ export default function ChangePasswordForm() {
   const onSubmit = async (values: ChangePasswordSchemaType) => {
     if (!(await modalConfirm("¿Seguro que quieres cambiar tu contraseña?"))) return false;
 
-    const res = await withLoading(
-      changeOwnPassword({
-        currentPassword: values.currentPassword,
-        newPassword: values.newPassword,
-      }),
-      "Guardando nueva contraseña...",
-    );
+    const res = await withLoading(changeAction(values), "Guardando nueva contraseña...");
     if (!res.success) {
       await showError(res);
       return false;

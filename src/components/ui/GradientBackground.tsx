@@ -22,6 +22,12 @@ const palettes = {
     blobs: ["bg-[#dc2f2a]/75", "bg-[#ff8a7a]/70", "bg-[#ffc3b8]/80", "bg-[#ec3b34]/90", "bg-[#ffb09f]/90"],
     grain: "opacity-25",
   },
+  // Azul lavanda arriba → azul cielo claro abajo (login de empresa, según el Figma)
+  sky: {
+    base: "bg-linear-to-b from-[#5f7fc7] via-[#7fa0dc] to-[#a9cdf3]",
+    blobs: ["bg-[#5873bf]/70", "bg-[#8fb2ea]/60", "bg-[#c6ddf8]/60", "bg-[#6f90d6]/70", "bg-[#b3d4f5]/90"],
+    grain: "opacity-20",
+  },
   // Negro arriba → azul eléctrico → franja de luz amarilla
   night: {
     base: "bg-linear-to-b from-[#05070d] via-[#0b1d4a] to-[#123a8c]",

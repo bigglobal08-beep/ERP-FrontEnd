@@ -27,3 +27,21 @@ export const defaultChangePassword: ChangePasswordSchemaType = {
   newPassword: "",
   confirmPassword: "",
 };
+
+// Primer inicio de sesión: no pide la actual, el back revisa que no sea igual a la temporal
+export const temporaryPasswordSchema = z
+  .object({
+    newPassword: passwordRule,
+    confirmPassword: z.string().min(1, "Confirma la nueva contraseña"),
+  })
+  .refine((v) => v.newPassword === v.confirmPassword, {
+    path: ["confirmPassword"],
+    message: "Las contraseñas no coinciden",
+  });
+
+export type TemporaryPasswordSchemaType = z.infer<typeof temporaryPasswordSchema>;
+
+export const defaultTemporaryPassword: TemporaryPasswordSchemaType = {
+  newPassword: "",
+  confirmPassword: "",
+};
