@@ -20,6 +20,29 @@ Front del ERP multiempresa: panel del administrador (`admin.<BASE_DOMAIN>`) y ap
 - [ ] Revisar la sesión expirada de empresa: con un 401, `apiRequest` redirige a `/auth/expired` desde el servidor y podría caer en el mismo problema de no pasar por el proxy.
 - [ ] Cobro a las empresas con Stripe (Billing): definir el modelo de cobro (por empresa, módulo o usuario; mensual o anual) antes de integrar. Ver la bitácora del back.
 
+
+### 03/12/2026 (tarde)
+
+**Cambios**
+
+- **Eliminar elementos del menú lateral.** Botón rojo en cada elemento y submenú del editor (solo con `update.menu`), con confirmación. El back no deja eliminar si algún usuario (sin contar al admin principal) tiene el permiso del elemento o de sus submenús, y responde con quiénes lo tienen. Archivos: `src/components/menu/MenuManager.tsx` y la acción `deleteMenuItem` en `src/app/actions/menu-actions.ts`.
+- **Dashboard y Configuración separados.**
+  - `/app` es el **Dashboard**; por ahora solo tiene el título y un mensaje, para el contenido futuro.
+  - `/app/settings` es **Configuración**: tarjetas fijas de **Menú lateral** (para llegar al editor aunque el menú de la base se borre) y **Facturación (SW sapien)**. Empresas, Usuarios, Módulos y Permisos se abren desde el menú lateral.
+  - Los enlaces de "Configuración" (`AppShell.tsx` abajo del menú y `TopBarNav.tsx` en móvil) apuntan a `/app/settings`.
+- **Vista de Facturación (SW sapien)** en `/app/settings/billing`. **Solo es interfaz: todavía no guarda.**
+  - Pestañas: Conexión (ambiente, usuario y contraseña), Datos del emisor (RFC, razón social, régimen, código postal, serie, folio y envío por correo) y Certificado (CSD).
+  - Los secretos nunca regresan al front: si ya están guardados, el campo vacío conserva el actual. El CSD (.cer, .key y contraseña) se pide completo.
+  - Archivos: `src/components/settings/SwSapienSettings.tsx`, `src/schemas/swSapien.schema.ts`, `src/lib/swSapien/interface.ts` (modelo propuesto para el back) y `src/app/(auth)/app/settings/billing/page.tsx`.
+
+**Pendientes**
+
+- [ ] **Docker local:** el front llama al back desde dentro del contenedor, donde `localhost` es el propio contenedor. En el `.env` local poner `NEXT_PUBLIC_API_URL=http://host.docker.internal:4100`, reconstruir (`docker compose up -d --build`) y entrar por `http://admin.localhost:4200` y `http://<slug>.localhost:4200`. Staging y producción siguen con su URL pública.
+- [ ] Actualizar `.env.example` con la opción de Docker local.
+- [ ] Mostrar un mensaje claro cuando el back no responde. Hoy `getCurrentAdmin` lanza el error en el layout y sale la pantalla genérica "This page couldn't load".
+- [ ] **Menú en la base** (compartida con staging): eliminar "Ajustes" (ya está en "Lo ven todos") y "Menú lateral" (primero pasarlo a "Lo ven todos"). Corregir permisos cruzados: Módulos tiene `view-menu.users` y Usuarios tiene `view-menu.menus`.
+- [ ] **Facturación:** conectar el formulario al back cuando exista, habilitar "Probar conexión" y protegerla con un permiso propio (por ejemplo `settings.billing`). Hoy la tarjeta y la página las ven todos los admins.
+
 ---
 
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
