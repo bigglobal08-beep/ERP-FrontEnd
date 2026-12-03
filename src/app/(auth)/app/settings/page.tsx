@@ -1,4 +1,4 @@
-import { Blocks, Building2, KeyRound, ListTree, Receipt, Users } from "lucide-react";
+import { ListTree, Receipt } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import LoadingPage from "@/components/ui/LoadingPage";
@@ -7,13 +7,10 @@ import StateMessage from "@/components/ui/StateMessage";
 import { can } from "@/lib/auth/interface";
 import { getCurrentAdmin } from "@/lib/session";
 
-// Accesos fijos: permiten llegar a "Menú" aunque todavía no exista un menú en la base.
+// Ajustes del sistema. Empresas, Usuarios, Módulos y Permisos se abren desde el menú lateral.
+// "Menú lateral" va fijo aquí: así se llega al editor aunque el menú de la base no exista o se borre.
 // permissions vacío = lo ven todos los administradores
 const shortcuts = [
-  { href: "/app/companies", label: "Empresas", icon: Building2, permissions: ["companies-clients.read"] },
-  { href: "/app/users", label: "Usuarios", icon: Users, permissions: ["admins.read"] },
-  { href: "/app/companyModules", label: "Módulos de empresas", icon: Blocks, permissions: ["company-modules.read"] },
-  { href: "/app/permissions", label: "Permisos", icon: KeyRound, permissions: ["permissions.manage"] },
   { href: "/app/menu", label: "Menú lateral", icon: ListTree, permissions: ["create.menu", "update.menu"] },
   // Pendiente: permiso propio cuando exista la ruta del back
   { href: "/app/settings/billing", label: "Facturación (SW sapien)", icon: Receipt, permissions: [] },
