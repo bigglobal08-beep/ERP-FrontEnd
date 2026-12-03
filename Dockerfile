@@ -1,6 +1,6 @@
 # ---------- Etapa 1: deps ----------
 # Instala TODAS las dependencias (incluidas las de desarrollo: TypeScript, Tailwind, ESLint) para poder compilar.
-FROM node:24-alpine AS deps
+FROM node:24.14.0-alpine AS deps
 WORKDIR /app
 
 # Copiamos primero solo package*.json: si no cambian, Docker reutiliza la capa de `npm ci` (build más rápido).
@@ -9,7 +9,7 @@ RUN npm ci
 
 # ---------- Etapa 2: builder ----------
 # Compila Next.js. Con output: "standalone" deja en .next/standalone un server.js con lo mínimo para correr.
-FROM node:24-alpine AS builder
+FROM node:24.14.0-alpine AS builder
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 
@@ -26,7 +26,7 @@ RUN mkdir -p public && npm run build
 
 # ---------- Etapa 3: runtime ----------
 # Imagen final: solo el servidor standalone y los archivos estáticos. Sin código fuente ni node_modules completos.
-FROM node:24-alpine AS runtime
+FROM node:24.14.0-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
