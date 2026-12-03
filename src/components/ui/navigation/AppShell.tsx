@@ -27,7 +27,7 @@ export default async function AppShell({ children }: { children: ReactNode }) {
             />
             <NavItem
               label="Configuración"
-              route="/app"
+              route="/app/settings"
               icon={<Settings className="size-4" aria-hidden="true" />}
             />
           </>

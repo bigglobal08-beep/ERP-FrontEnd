@@ -1,12 +1,13 @@
 "use client";
 
-import { Pencil, Plus } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   addMenuChild,
   addMenuItem,
   createAdminMenu,
+  deleteMenuItem,
   updateMenuChild,
   updateMenuItem,
 } from "@/app/actions/menu-actions";
@@ -125,11 +126,13 @@ function MenuNode({
   rootId,
   canUpdate,
   onDialog,
+  onDelete,
 }: {
   item: IMenuItem;
   rootId: string | null;
   canUpdate: boolean;
   onDialog: (state: NonNullable<DialogState>) => void;
+  onDelete: (item: IMenuItem) => void;
 }) {
   // Un elemento antiguo sin id no se puede editar; tampoco sus hijos si el principal no tiene id
   const isEditable = canUpdate && !!item.id;
@@ -152,6 +155,9 @@ function MenuNode({
             <button type="button" aria-label={`Editar ${item.span}`} className="btn btn-ghost btn-xs btn-square" onClick={() => onDialog({ mode: "edit", item, rootId })}>
               <Pencil className="size-3.5" />
             </button>
+            <button type="button" aria-label={`Eliminar ${item.span}`} className="btn btn-ghost btn-xs btn-square text-error" onClick={() => onDelete(item)}>
+              <Trash2 className="size-3.5" />
+            </button>
           </div>
         </ConditionalRender>
       </div>
@@ -164,6 +170,7 @@ function MenuNode({
               rootId={rootId ?? item.id ?? ""}
               canUpdate={canUpdate}
               onDialog={onDialog}
+              onDelete={onDelete}
             />
           ))}
         </ul>
@@ -192,6 +199,21 @@ export default function MenuManager({
   const handleCreate = async () => {
     if (!(await modalConfirm("¿Seguro que quieres crear el menú del panel?"))) return;
     const res = await withLoading(createAdminMenu(), "Creando menú...");
+    if (!res.success) return showError(res);
+    await modalSuccess(res.message);
+    router.refresh();
+  };
+
+  // El back no deja eliminar si algún usuario tiene el permiso del elemento o de sus submenús (409)
+  const handleDelete = async (item: IMenuItem) => {
+    if (!menu || !item.id) return;
+    const children = item.children?.length ?? 0;
+    const message = children
+      ? `¿Seguro que quieres eliminar "${item.span}" y sus ${children} submenú(s)?`
+      : `¿Seguro que quieres eliminar "${item.span}"?`;
+    if (!(await modalConfirm(message))) return;
+
+    const res = await withLoading(deleteMenuItem(menu.id, item.id), "Eliminando del menú...");
     if (!res.success) return showError(res);
     await modalSuccess(res.message);
     router.refresh();
@@ -233,6 +255,7 @@ export default function MenuManager({
               rootId={null}
               canUpdate={canUpdate}
               onDialog={setDialog}
+              onDelete={handleDelete}
             />
           ))}
         </ul>

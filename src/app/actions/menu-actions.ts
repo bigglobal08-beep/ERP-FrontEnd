@@ -66,3 +66,11 @@ export async function updateMenuChild(
     revalidate,
   );
 }
+
+// Sirve para elementos principales y submenús. El back responde 409 si algún usuario tiene su permiso
+export async function deleteMenuItem(menuId: string, itemId: string) {
+  return runAction(
+    () => apiRequest<IMenu>("DELETE", `/admin/menu/${pathId(menuId)}/items/${pathId(itemId)}`),
+    revalidate,
+  );
+}
