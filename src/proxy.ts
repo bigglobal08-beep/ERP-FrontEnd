@@ -16,6 +16,12 @@ const redirectTo = (request: NextRequest, pathname: string) => {
 
 const notFound = () => new NextResponse("No encontrado", { status: 404 });
 
+// Solo se redirige de /auth a /app cuando el navegador abre la página. Las server actions son POST
+// a la ruta actual: tras el login de empresa la cookie ya existe y el usuario sigue en /auth (aviso
+// de contraseña temporal). Si se redirigiera ese POST, la acción no llegaría a ejecutarse.
+const isPageRequest = (request: NextRequest) =>
+  request.method === "GET" || request.method === "HEAD";
+
 // Revisión rápida: la validación real del token la hace el backend en cada llamada
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -36,7 +42,9 @@ export function proxy(request: NextRequest) {
   if (context.type === "admin") {
     const hasSession = request.cookies.has(SESSION_COOKIE);
     if (isAppPath(pathname) && !hasSession) return redirectTo(request, "/auth");
-    if (pathname === "/auth" && hasSession) return redirectTo(request, "/app");
+    if (pathname === "/auth" && hasSession && isPageRequest(request)) {
+      return redirectTo(request, "/app");
+    }
     return NextResponse.next();
   }
 
@@ -44,7 +52,9 @@ export function proxy(request: NextRequest) {
   const hasSession = request.cookies.has(TENANT_SESSION_COOKIE);
   if (pathname === "/") return redirectTo(request, hasSession ? "/app" : "/auth");
   if (isAppPath(pathname) && !hasSession) return redirectTo(request, "/auth");
-  if (pathname === "/auth" && hasSession) return redirectTo(request, "/app");
+  if (pathname === "/auth" && hasSession && isPageRequest(request)) {
+    return redirectTo(request, "/app");
+  }
   if (!isAppPath(pathname) && pathname !== "/auth" && pathname !== "/auth/expired") {
     return notFound();
   }

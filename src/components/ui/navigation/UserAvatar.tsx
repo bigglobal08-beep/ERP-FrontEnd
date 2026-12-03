@@ -14,8 +14,17 @@ export default function UserAvatar({
   name: string;
   context?: SessionContext;
 }) {
-  // Cada contexto cierra solo su propia sesión
-  const logoutAction = context === "tenant" ? tenantLogout : logout;
+  // Cada contexto cierra solo su propia sesión. En empresa la navegación es una carga completa
+  // para que pase por proxy.ts y llegue al login de empresa, no al del admin
+  const logoutAction =
+    context === "tenant"
+      ? async () => {
+          await tenantLogout();
+          // Carga completa a propósito: pasa por proxy.ts y descarta la caché del cliente de la sesión anterior
+          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+          window.location.assign("/auth");
+        }
+      : logout;
 
   return (
     <div className="dropdown dropdown-end">

@@ -1,6 +1,5 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { apiRequest, runAction } from "@/lib/api";
 import type { ActionResponse } from "@/lib/definitions";
 import { getHostContext } from "@/lib/hostContext";
@@ -59,15 +58,16 @@ export async function tenantLogin(credentials: {
   };
 }
 
+// Solo borra la cookie. La navegación a /auth la hace el cliente con una carga completa:
+// un redirect desde una server action no pasa por proxy.ts y mostraría el login del admin
 export async function tenantLogout() {
   await clearTenantSessionCookie();
-  redirect("/auth");
 }
 
-// La API respondió 403 a una acción: la empresa se suspendió con la sesión abierta
+// La API respondió 403 a una acción: la empresa se suspendió con la sesión abierta.
+// Igual que tenantLogout: el cliente navega a /auth?suspended=1 con una carga completa
 export async function tenantLogoutSuspended() {
   await clearTenantSessionCookie();
-  redirect("/auth?suspended=1");
 }
 
 // Primer inicio de sesión: cambia la temporal sin pedirla. Un 401 lo redirige apiRequest

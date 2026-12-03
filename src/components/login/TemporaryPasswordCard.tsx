@@ -61,6 +61,9 @@ export default function TemporaryPasswordCard({ user }: { user: ITenantLoginUser
     if (res.status === 403) {
       await modalError(res.message);
       await tenantLogoutSuspended();
+      // Carga completa a propósito: pasa por proxy.ts y muestra el login de empresa
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign("/auth?suspended=1");
       return false;
     }
     if (res.status === 400 && res.fieldErrors?.length) {
