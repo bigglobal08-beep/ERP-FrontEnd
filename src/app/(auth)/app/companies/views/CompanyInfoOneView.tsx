@@ -2,6 +2,15 @@ import {
   fetchCompanyAssignedModules,
   findCompanyById,
 } from "@/app/actions/companies-actions";
+import {
+  cancelCompanyCfdi,
+  fetchCompanyBilling,
+  fetchCompanyCfdis,
+  saveCompanyBilling,
+  stampCompanyTestCfdi,
+  testCompanyBilling,
+  uploadCompanyCsd,
+} from "@/app/actions/companyBilling-actions";
 import { fetchCompanyModules } from "@/app/actions/companyModules-actions";
 import CompanyInfoOne from "@/components/companies/CompanyInfoOne";
 import StateMessage from "@/components/ui/StateMessage";
@@ -15,10 +24,12 @@ export default async function CompanyInfoOneView({
   admin: IAdmin;
 }) {
   const canReadCatalog = can(admin, "company-modules.read");
-  const [company, assigned, catalog] = await Promise.all([
+  const canListBilling = can(admin, "list.companies.billing");
+  const [company, assigned, catalog, billing] = await Promise.all([
     findCompanyById(id),
     fetchCompanyAssignedModules(id),
     canReadCatalog ? fetchCompanyModules() : null,
+    canListBilling ? fetchCompanyBilling(id) : null,
   ]);
 
   if (!company.success || !company.data) {
@@ -42,6 +53,23 @@ export default async function CompanyInfoOneView({
       canUpdate={can(admin, "companies-clients.update")}
       canDelete={can(admin, "companies-clients.delete")}
       canReadCatalog={canReadCatalog}
+      billing={
+        billing && {
+          settings: billing.success ? (billing.data ?? null) : null,
+          error: billing.success ? undefined : billing.message,
+          canCreate: can(admin, "create.companies.billing"),
+          canUpdate: can(admin, "update.companies.billing"),
+          // Ligadas a esta empresa: el formulario no sabe a qué empresa llama
+          actions: {
+            save: saveCompanyBilling.bind(null, id),
+            test: testCompanyBilling.bind(null, id),
+            uploadCsd: uploadCompanyCsd.bind(null, id),
+            testStamp: stampCompanyTestCfdi.bind(null, id),
+            listCfdis: fetchCompanyCfdis.bind(null, id),
+            cancelCfdi: cancelCompanyCfdi.bind(null, id),
+          },
+        }
+      }
     />
   );
 }

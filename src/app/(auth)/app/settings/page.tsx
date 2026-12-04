@@ -12,8 +12,7 @@ import { getCurrentAdmin } from "@/lib/session";
 // permissions vacío = lo ven todos los administradores
 const shortcuts = [
   { href: "/app/menu", label: "Menú lateral", icon: ListTree, permissions: ["create.menu", "update.menu"] },
-  // Pendiente: permiso propio cuando exista la ruta del back
-  { href: "/app/settings/billing", label: "Facturación (SW sapien)", icon: Receipt, permissions: [] },
+  { href: "/app/settings/billing", label: "Facturación (SW sapien)", icon: Receipt, permissions: ["view-card.settings.billing"] },
 ];
 
 async function Shortcuts() {

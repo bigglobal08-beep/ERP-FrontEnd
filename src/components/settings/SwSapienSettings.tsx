@@ -1,6 +1,7 @@
 "use client";
 
-import { FlaskConical, PlugZap, ShieldCheck } from "lucide-react";
+import { FileCheck2, FlaskConical, PlugZap, ShieldCheck } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useWatch } from "react-hook-form";
 import ConditionalRender from "@/components/ui/ConditionalRender";
@@ -12,17 +13,22 @@ import FieldSelect from "@/components/ui/form/FieldSelect";
 import FieldText from "@/components/ui/form/FieldText";
 import FormGroup from "@/components/ui/form/FormGroup";
 import FormLayout from "@/components/ui/form/FormLayout";
-import { modalConfirm, modalWarning } from "@/components/ui/modal/modal";
+import CfdisPanel from "./CfdisPanel";
+import { modalConfirm, modalError, modalSuccess, withLoading } from "@/components/ui/modal/modal";
+import useActionError from "@/hooks/useActionError";
 import useZodForm from "@/hooks/useZodForm";
 import { TAX_REGIMES } from "@/lib/companies/interface";
 import {
+  BILLING_PROVIDERS,
   SW_ENVIRONMENTS,
   swEnvironmentUrl,
+  type BillingActions,
   type ISwSapienSettings,
 } from "@/lib/swSapien/interface";
 import {
   FISCAL_NONE,
   swSapienSchema,
+  toSaveBillingInput,
   toSwSapienValues,
   type SwSapienSchemaType,
 } from "@/schemas/swSapien.schema";
@@ -31,37 +37,141 @@ type Values = SwSapienSchemaType;
 
 const taxOptions = [{ value: FISCAL_NONE, label: "Sin definir" }, ...TAX_REGIMES];
 const environmentOptions = SW_ENVIRONMENTS.map(({ value, label }) => ({ value, label }));
+const providerOptions = BILLING_PROVIDERS.map(({ value, label }) => ({ value, label }));
 
-const tabs = [
+const baseTabs = [
   { id: "connection", label: "Conexión" },
   { id: "issuer", label: "Datos del emisor" },
   { id: "csd", label: "Certificado (CSD)" },
 ];
+// Las facturas solo existen después de guardar la configuración
+const cfdisTab = { id: "cfdis", label: "Facturas" };
 
-// Configuración del PAC con el que GI Administración timbra sus facturas.
-// Por ahora solo la interfaz: el guardado se conecta cuando exista la ruta en el back.
+// Errores del back sobre el CSD: se marcan en el campo de archivo correspondiente
+const mapField = (field: string) =>
+  ({
+    b64Cer: "csd.certificate",
+    b64Key: "csd.privateKey",
+    password: "password",
+  })[field] ?? field;
+
+const formatDate = (value: string | null) =>
+  value ? new Date(value).toLocaleDateString("es-MX", { dateStyle: "long" }) : "—";
+
+// Configuración del proveedor de timbrado (PAC). Se usa en tres lugares, cada uno con sus server actions:
+// GI Administración (factura el ERP a las empresas), una empresa desde el panel admin y el dueño de la
+// empresa desde su perfil (las dos últimas: facturación a su cartera de clientes).
+// El CSD se sube aparte del resto: va directo a la cuenta del proveedor y el ERP no guarda la llave privada.
+// La página lo monta con key={updatedAt}: al guardar se vuelve a montar con lo guardado.
+// Permisos (el back también los valida): crear la primera vez y cambiar lo que ya existe se revisan por
+// separado para la configuración y para el CSD.
 export default function SwSapienSettings({
   settings,
-  canEdit = true,
+  canCreate,
+  canUpdate,
+  actions,
+  description,
 }: {
   settings?: ISwSapienSettings | null;
-  canEdit?: boolean;
+  canCreate: boolean;
+  canUpdate: boolean;
+  actions: BillingActions;
+  // Para qué es esta cuenta, en el encabezado
+  description: string;
 }) {
+  const canSave = settings ? canUpdate : canCreate;
+  const canSetCsd = settings?.csd ? canUpdate : canCreate;
+  // El CSD se sube a la cuenta guardada: sin configuración todavía, primero hay que poder guardarla
+  const canSubmit = canSave || (!!settings && canSetCsd);
+  const router = useRouter();
   const [tab, setTab] = useState("connection");
+  // Sube después de timbrar una factura de prueba para que la pestaña Facturas vuelva a cargar
+  const [cfdisReload, setCfdisReload] = useState(0);
+  const tabs = settings ? [...baseTabs, cfdisTab] : baseTabs;
   const methods = useZodForm(swSapienSchema(settings), {
     defaultValues: toSwSapienValues(settings),
   });
   const environment = useWatch({ control: methods.control, name: "environment" });
   const isProduction = environment === "production";
-  const configured = !!settings?.user && !!settings.csd.certificateNumber;
+  const configured = !!settings?.hasPassword && !!settings.csd;
+  const showError = useActionError(methods.setError, mapField);
 
-  const onSubmit = async () => {
-    if (!(await modalConfirm("¿Seguro que quieres guardar la configuración de SW sapien?"))) {
+  const onSubmit = async (values: Values) => {
+    const withCsd = canSetCsd && !!values.csd.certificate;
+    if (!canSave && !withCsd) {
+      await modalError("Sube el .cer, el .key y su contraseña para cargar el CSD.");
       return false;
     }
-    // Pendiente: llamar a la server action cuando exista la ruta del back
-    await modalWarning("La vista está lista, pero el guardado todavía no está conectado al back.");
-    return false;
+    const message = withCsd
+      ? "¿Seguro que quieres guardar la configuración y subir el CSD a SW sapien?"
+      : "¿Seguro que quieres guardar la configuración de SW sapien?";
+    if (!(await modalConfirm(message))) return false;
+
+    // Sin permiso para editar la configuración solo se sube el CSD
+    const saved = canSave
+      ? await withLoading(actions.save(toSaveBillingInput(values)), "Guardando configuración...")
+      : null;
+    if (saved && !saved.success) {
+      await showError(saved);
+      return false;
+    }
+
+    if (withCsd) {
+      // El back revisa que el CSD sea del RFC del emisor que se acaba de guardar
+      const formData = new FormData();
+      formData.append("certificate", values.csd.certificate as File);
+      formData.append("privateKey", values.csd.privateKey as File);
+      formData.append("keyPassword", values.csd.keyPassword);
+      const csd = await withLoading(actions.uploadCsd(formData), "Subiendo CSD a SW sapien...");
+      if (!csd.success) {
+        await modalError(
+          saved ? `La configuración se guardó, pero el CSD no se pudo cargar. ${csd.message}` : csd.message,
+        );
+        if (saved) router.refresh();
+        return false;
+      }
+    }
+
+    await modalSuccess(
+      saved && withCsd
+        ? "Configuración guardada y CSD cargado correctamente"
+        : (saved?.message ?? "CSD cargado correctamente en SW sapien"),
+    );
+    router.refresh();
+  };
+
+  // Factura de prueba: solo en Pruebas, con CSD y con permiso de editar (el back lo valida igual)
+  const canTestStamp = settings?.environment === "test" && !!settings.csd && canUpdate;
+
+  const onTestStamp = async () => {
+    const confirmed = await modalConfirm(
+      "Se timbrará una factura de prueba de $116.00 al receptor de prueba del SAT. Gasta 1 timbre de prueba.",
+      { title: "¿Timbrar factura de prueba?" },
+    );
+    if (!confirmed) return;
+
+    const res = await withLoading(actions.testStamp(), "Timbrando factura de prueba...");
+    if (!res.success || !res.data) {
+      await modalError(res.message);
+      return;
+    }
+    // Descarga el XML timbrado para revisarlo
+    const { uuid, series, folio, xml } = res.data;
+    const url = URL.createObjectURL(new Blob([xml], { type: "application/xml" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${series}-${folio}-${uuid}.xml`;
+    link.click();
+    URL.revokeObjectURL(url);
+    setCfdisReload((value) => value + 1);
+    await modalSuccess(`Factura ${series}-${folio} timbrada. UUID: ${uuid}. Se descargó su XML.`);
+  };
+
+  // Usa lo guardado, no lo que esté en pantalla sin guardar
+  const onTest = async () => {
+    const res = await withLoading(actions.test(), "Probando conexión con SW sapien...");
+    if (res.success) await modalSuccess(res.message);
+    else await modalError(res.message);
   };
 
   return (
@@ -72,9 +182,7 @@ export default function SwSapienSettings({
         </div>
         <div className="min-w-0 flex-1">
           <h2 className="font-semibold">SW sapien · Timbrado de CFDI 4.0</h2>
-          <p className="text-base-content/60 text-sm">
-            Cuenta con la que GI Administración factura sus servicios a las empresas.
-          </p>
+          <p className="text-base-content/60 text-sm">{description}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <span className={`badge badge-soft badge-sm ${configured ? "badge-success" : "badge-neutral"}`}>
@@ -102,10 +210,26 @@ export default function SwSapienSettings({
           ))}
         </div>
 
-        <fieldset disabled={!canEdit} className="min-w-0">
+        <ConditionalRender cond={!canSubmit}>
+          <div role="alert" className="alert alert-soft mb-3 text-sm">
+            <span>
+              {settings
+                ? "Solo puedes consultar esta configuración: no tienes permiso para editarla."
+                : "Todavía no hay configuración y no tienes permiso para definirla."}
+            </span>
+          </div>
+        </ConditionalRender>
+
+        <fieldset disabled={!canSave} className="min-w-0">
           {/* Las pestañas se ocultan sin desmontar: sus campos siguen en la validación */}
           <div className={tab === "connection" ? "flex flex-col gap-4" : "hidden"}>
             <FormGroup md={2}>
+              <FieldSelect<Values>
+                name="provider"
+                label="Proveedor de timbrado (PAC)"
+                options={providerOptions}
+                hint="Por ahora solo SW sapien"
+              />
               <FieldRadio<Values>
                 name="environment"
                 label="Ambiente"
@@ -121,7 +245,7 @@ export default function SwSapienSettings({
                 <ShieldCheck className="size-4" />
                 <span>
                   En producción las facturas tienen validez fiscal ante el SAT y cada timbrado consume un
-                  timbre real. Usa las credenciales y el CSD reales de GI Administración.
+                  timbre real. Usa las credenciales y el CSD reales del emisor.
                 </span>
               </div>
             </ConditionalRender>
@@ -155,7 +279,7 @@ export default function SwSapienSettings({
           <div className={tab === "issuer" ? "flex flex-col gap-4" : "hidden"}>
             <FormGroup
               title="Emisor"
-              description="Datos de GI Administración tal como aparecen en su constancia de situación fiscal."
+              description="Datos del emisor tal como aparecen en su constancia de situación fiscal."
               md={2}
             >
               <FieldText<Values> name="issuer.rfc" label="RFC *" maxLength={13} />
@@ -180,23 +304,30 @@ export default function SwSapienSettings({
               />
             </FormGroup>
           </div>
+        </fieldset>
 
+        {/* El CSD tiene su propio permiso: el primero pide create y reemplazarlo pide update */}
+        <fieldset disabled={!canSetCsd || (!settings && !canSave)} className="min-w-0">
           <div className={tab === "csd" ? "flex flex-col gap-4" : "hidden"}>
-            <ConditionalRender cond={!!settings?.csd.certificateNumber}>
-              <dl className="rounded-box border-base-300 grid gap-4 border p-4 sm:grid-cols-2">
+            <ConditionalRender cond={!!settings?.csd}>
+              <dl className="rounded-box border-base-300 grid gap-4 border p-4 sm:grid-cols-3">
                 <div className="min-w-0">
                   <dt className="text-base-content/60 text-xs">Número de certificado</dt>
-                  <dd className="font-medium break-words">{settings?.csd.certificateNumber}</dd>
+                  <dd className="font-medium break-words">{settings?.csd?.certificateNumber}</dd>
+                </div>
+                <div>
+                  <dt className="text-base-content/60 text-xs">RFC</dt>
+                  <dd className="font-medium">{settings?.csd?.rfc}</dd>
                 </div>
                 <div>
                   <dt className="text-base-content/60 text-xs">Vigente hasta</dt>
-                  <dd className="font-medium">{settings?.csd.validUntil ?? "—"}</dd>
+                  <dd className="font-medium">{formatDate(settings?.csd?.validUntil ?? null)}</dd>
                 </div>
               </dl>
             </ConditionalRender>
             <FormGroup
-              title={settings?.csd.certificateNumber ? "Reemplazar certificado" : "Certificado de Sello Digital"}
-              description="El CSD lo emite el SAT y no es la e.firma. Se suben juntos el .cer, el .key y la contraseña de la llave."
+              title={settings?.csd ? "Reemplazar certificado" : "Certificado de Sello Digital"}
+              description="El CSD lo emite el SAT y no es la e.firma. Se sube directo a la cuenta de SW sapien junto con el .key y la contraseña de la llave; el ERP no guarda la llave. Debe ser del RFC del emisor. Es opcional al guardar: puedes subirlo después."
               md={2}
             >
               <FieldFile<Values>
@@ -221,24 +352,48 @@ export default function SwSapienSettings({
           </div>
         </fieldset>
 
-        <ConditionalRender cond={canEdit}>
+        <ConditionalRender cond={canSubmit && tab !== "cfdis"}>
           <div className="mt-4 flex flex-wrap justify-end gap-2">
-            {/* Pendiente: probar la conexión cuando exista la ruta del back */}
+            {/* Prueba lo guardado: primero hay que guardar la cuenta */}
             <button
               type="button"
               className="btn btn-outline btn-sm"
-              disabled
-              title="Disponible cuando se conecte el back"
+              disabled={!settings?.hasPassword}
+              title={settings?.hasPassword ? "Prueba la cuenta guardada (no gasta timbres)" : "Guarda la configuración primero"}
+              onClick={onTest}
             >
               <PlugZap className="size-4" />
               Probar conexión
             </button>
+            <ConditionalRender cond={canTestStamp}>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                title="Timbra una factura de prueba con lo guardado (gasta 1 timbre de prueba)"
+                onClick={onTestStamp}
+              >
+                <FileCheck2 className="size-4" />
+                Timbrar factura de prueba
+              </button>
+            </ConditionalRender>
             <button type="submit" className="btn btn-primary btn-sm">
               Guardar configuración
             </button>
           </div>
         </ConditionalRender>
       </FormLayout>
+
+      {/* Fuera del formulario: el diálogo de cancelación tiene su propio <form> */}
+      <ConditionalRender cond={!!settings}>
+        <div className={tab === "cfdis" ? "" : "hidden"}>
+          <CfdisPanel
+            actions={actions}
+            canCancel={canUpdate}
+            active={tab === "cfdis"}
+            reloadKey={cfdisReload}
+          />
+        </div>
+      </ConditionalRender>
     </div>
   );
 }

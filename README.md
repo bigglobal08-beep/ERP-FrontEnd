@@ -43,6 +43,29 @@ Front del ERP multiempresa: panel del administrador (`admin.<BASE_DOMAIN>`) y ap
 - [ ] **Menú en la base** (compartida con staging): eliminar "Ajustes" (ya está en "Lo ven todos") y "Menú lateral" (primero pasarlo a "Lo ven todos"). Corregir permisos cruzados: Módulos tiene `view-menu.users` y Usuarios tiene `view-menu.menus`.
 - [ ] **Facturación:** conectar el formulario al back cuando exista, habilitar "Probar conexión" y protegerla con un permiso propio (por ejemplo `settings.billing`). Hoy la tarjeta y la página las ven todos los admins.
 
+### Pendiente: reglas de los módulos básicos del ERP
+
+Antes de programar compras, ventas, inventario, productos y facturación hay que definir sus reglas de negocio con el equipo (datos, estados, qué afecta a qué, qué no se permite y permisos). El detalle y el orden sugerido están en la bitácora del README del back.
+
+### 04/12/2026
+
+**Cambios**
+
+- **Facturación (SW sapien)** con un solo componente, `src/components/settings/SwSapienSettings.tsx`, que se usa en tres lugares, cada uno con sus server actions (el componente las recibe por props):
+  - **GI Administración:** Configuración → Facturación (`/app/settings/billing`, acciones en `settings-actions.ts`). Permisos `view-card`, `list`, `create` y `update.settings.billing`.
+  - **Una empresa desde el panel:** Empresas → (empresa) → pestaña **Facturación** (`CompanyInfoOne.tsx`, acciones en `companyBilling-actions.ts` ligadas a la empresa con `.bind`). Permisos `list`, `create` y `update.companies.billing`.
+  - **El dueño de la empresa:** sección Facturación en su **Perfil** (`src/app/tenant/app/profile/page.tsx`, acciones en `tenantBilling-actions.ts`). Solo el usuario `owner` la ve.
+- Pestañas del componente: **Conexión** (proveedor, ambiente, usuario y contraseña), **Datos del emisor**, **Certificado (CSD)** y **Facturas** (solo con configuración guardada).
+- Botones: **Probar conexión**, **Timbrar factura de prueba** (solo en Pruebas, con CSD y permiso de editar; descarga el XML) y **Guardar configuración** (guarda y, si se eligieron archivos, sube el CSD).
+- **Facturas:** lista de CFDI timbrados con su estatus (Vigente, Cancelación solicitada, Cancelada) y botón **Cancelar** con motivo del SAT; el motivo 01 pide el UUID que sustituye (`src/components/settings/CfdisPanel.tsx`, esquema en `src/schemas/cancelCfdi.schema.ts`).
+- Los archivos del CSD pasan por la server action en base64 (`src/lib/swSapien/csd.ts`) y nunca se guardan en el ERP.
+
+**Pendientes**
+
+- [ ] Probar en el navegador la cancelación de `PRUEBA-1` en los tres lugares.
+- [ ] Mostrar el PDF del CFDI y su descarga desde la lista de facturas.
+- [ ] Actualizar el estatus de una cancelación solicitada cuando exista la consulta al SAT en el back.
+
 ---
 
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).

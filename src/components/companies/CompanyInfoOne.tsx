@@ -15,6 +15,8 @@ import type {
   ICompanyModule,
   ICompanyModuleAssigned,
 } from "@/lib/companyModules/interface";
+import SwSapienSettings from "@/components/settings/SwSapienSettings";
+import type { BillingActions, ISwSapienSettings } from "@/lib/swSapien/interface";
 import CompanyForm from "./CompanyForm";
 import CompanyModulesAssign from "./CompanyModulesAssign";
 
@@ -27,6 +29,7 @@ export default function CompanyInfoOne({
   canUpdate,
   canDelete,
   canReadCatalog,
+  billing,
 }: {
   company: ICompany;
   baseDomain: string;
@@ -36,10 +39,18 @@ export default function CompanyInfoOne({
   canUpdate: boolean;
   canDelete: boolean;
   canReadCatalog: boolean;
+  // null = sin permiso list.companies.billing (no se muestra la sección)
+  billing: {
+    settings: ISwSapienSettings | null;
+    error?: string;
+    canCreate: boolean;
+    canUpdate: boolean;
+    actions: BillingActions;
+  } | null;
 }) {
   const router = useRouter();
   const showError = useActionError();
-  const [section, setSection] = useState<"data" | "modules">("data");
+  const [section, setSection] = useState<"data" | "modules" | "billing">("data");
 
   const handleDelete = async () => {
     const reason = await modalPrompt(
@@ -95,6 +106,15 @@ export default function CompanyInfoOne({
         >
           Módulos
         </button>
+        <ConditionalRender cond={!!billing}>
+          <button
+            type="button"
+            className={`btn btn-sm join-item ${section === "billing" ? "btn-neutral" : ""}`}
+            onClick={() => setSection("billing")}
+          >
+            Facturación
+          </button>
+        </ConditionalRender>
       </div>
 
       <div className={section === "data" ? "" : "hidden"}>
@@ -135,6 +155,23 @@ export default function CompanyInfoOne({
           />
         )}
       </div>
+
+      {billing && (
+        <div className={section === "billing" ? "" : "hidden"}>
+          {billing.error ? (
+            <StateMessage variant="error" message={billing.error} />
+          ) : (
+            <SwSapienSettings
+              key={billing.settings?.updatedAt ?? "nueva"}
+              settings={billing.settings}
+              canCreate={billing.canCreate}
+              canUpdate={billing.canUpdate}
+              actions={billing.actions}
+              description={`Cuenta con la que ${company.nameCompany} factura a su cartera de clientes. Su dueño también puede configurarla desde su perfil.`}
+            />
+          )}
+        </div>
+      )}
     </>
   );
 }

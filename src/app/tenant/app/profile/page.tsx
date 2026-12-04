@@ -1,5 +1,17 @@
 import { Suspense } from "react";
 import { changeTenantPassword } from "@/app/actions/tenantAuth-actions";
+import {
+  cancelTenantCfdi,
+  fetchTenantBilling,
+  fetchTenantCfdis,
+  saveTenantBilling,
+  stampTenantTestCfdi,
+  testTenantBilling,
+  uploadTenantCsd,
+} from "@/app/actions/tenantBilling-actions";
+import SwSapienSettings from "@/components/settings/SwSapienSettings";
+import ConditionalRender from "@/components/ui/ConditionalRender";
+import StateMessage from "@/components/ui/StateMessage";
 import ChangePasswordForm from "@/components/profile/ChangePasswordForm";
 import LoadingPage from "@/components/ui/LoadingPage";
 import PageTitle from "@/components/ui/PageTitle";
@@ -10,7 +22,10 @@ const roleLabels = { owner: "Propietario", user: "Usuario" } as const;
 
 async function TenantProfileView() {
   // Misma llamada que el layout: cache de React la hace una sola vez por render
-  const { user } = await getCurrentTenant();
+  const { user, company } = await getCurrentTenant();
+  // Solo el dueño configura la facturación de la empresa (el back también lo valida)
+  const isOwner = user.role === "owner";
+  const billing = isOwner ? await fetchTenantBilling() : null;
 
   return (
     <>
@@ -32,6 +47,31 @@ async function TenantProfileView() {
         </div>
       </dl>
       <ChangePasswordForm changeAction={changeTenantPassword} />
+
+      <ConditionalRender cond={!!billing}>
+        <section className="mt-10">
+          <h2 className="mb-3 text-xl font-semibold">Facturación</h2>
+          {billing && !billing.success ? (
+            <StateMessage variant="error" message={billing.message} />
+          ) : (
+            <SwSapienSettings
+              key={billing?.data?.updatedAt ?? "nueva"}
+              settings={billing?.data ?? null}
+              canCreate
+              canUpdate
+              actions={{
+                save: saveTenantBilling,
+                test: testTenantBilling,
+                uploadCsd: uploadTenantCsd,
+                testStamp: stampTenantTestCfdi,
+                listCfdis: fetchTenantCfdis,
+                cancelCfdi: cancelTenantCfdi,
+              }}
+              description={`Cuenta con la que ${company.nameCompany} factura a su cartera de clientes.`}
+            />
+          )}
+        </section>
+      </ConditionalRender>
     </>
   );
 }

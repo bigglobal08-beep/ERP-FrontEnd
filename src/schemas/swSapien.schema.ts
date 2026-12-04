@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { FileValue } from "@/components/ui/form/FieldFile";
-import type { ISwSapienSettings } from "@/lib/swSapien/interface";
+import type { ISwSapienSettings, SaveBillingInput } from "@/lib/swSapien/interface";
 
 // Mismo valor que en company.schema: el select nativo no acepta "" como opción
 export const FISCAL_NONE = "__none__";
@@ -13,6 +13,7 @@ const hasExtension = (file: FileValue, extension: string) =>
 export const swSapienSchema = (current?: ISwSapienSettings | null) =>
   z
     .object({
+      provider: z.enum(["sw-sapien"]),
       environment: z.enum(["test", "production"]),
       user: z.email("Ingresa el correo de la cuenta de SW sapien"),
       // Vacío = conservar la guardada
@@ -48,15 +49,25 @@ export const swSapienSchema = (current?: ISwSapienSettings | null) =>
       const issue = (path: (string | number)[], message: string) =>
         ctx.addIssue({ code: "custom", path, message });
 
-      if (!current?.hasPassword && !values.password) {
-        issue(["password"], "Escribe la contraseña de la cuenta de SW sapien");
+      // Cada ambiente tiene su propia cuenta: cambiar ambiente o usuario pide la contraseña otra vez
+      const accountChanged =
+        !!current &&
+        (current.provider !== values.provider ||
+          current.environment !== values.environment ||
+          current.user !== values.user.toLowerCase());
+      if (!values.password && (!current?.hasPassword || accountChanged)) {
+        issue(
+          ["password"],
+          accountChanged
+            ? "Escribe la contraseña: cambiaste el proveedor, el ambiente o el usuario"
+            : "Escribe la contraseña de la cuenta de SW sapien",
+        );
       }
 
-      // El CSD se sube completo: certificado, llave y contraseña van juntos
+      // El CSD es opcional al guardar (se puede subir después), pero si se captura algo va completo:
+      // certificado, llave y contraseña juntos
       const { certificate, privateKey, keyPassword } = values.csd;
-      const changingCsd = !!certificate || !!privateKey || !!keyPassword;
-      const hasCsd = !!current?.csd.certificateNumber;
-      if (!changingCsd && hasCsd) return;
+      if (!certificate && !privateKey && !keyPassword) return;
 
       if (!certificate) issue(["csd", "certificate"], "Sube el certificado (.cer)");
       else if (!hasExtension(certificate, ".cer")) issue(["csd", "certificate"], "El certificado debe ser un archivo .cer");
@@ -67,7 +78,25 @@ export const swSapienSchema = (current?: ISwSapienSettings | null) =>
 
 export type SwSapienSchemaType = z.infer<ReturnType<typeof swSapienSchema>>;
 
+// Lo que se manda a PUT /admin/settings/billing (el CSD se sube aparte)
+export const toSaveBillingInput = (values: SwSapienSchemaType): SaveBillingInput => ({
+  provider: values.provider,
+  environment: values.environment,
+  user: values.user.trim().toLowerCase(),
+  password: values.password,
+  issuer: {
+    rfc: values.issuer.rfc.trim().toUpperCase(),
+    businessName: values.issuer.businessName.trim(),
+    taxRegime: values.issuer.taxRegime,
+    zipCode: values.issuer.zipCode.trim(),
+    series: values.issuer.series.trim(),
+    nextFolio: values.issuer.nextFolio,
+  },
+  sendEmailToCustomer: values.sendEmailToCustomer,
+});
+
 export const toSwSapienValues = (settings?: ISwSapienSettings | null): SwSapienSchemaType => ({
+  provider: settings?.provider ?? "sw-sapien",
   environment: settings?.environment ?? "test",
   user: settings?.user ?? "",
   password: "",
