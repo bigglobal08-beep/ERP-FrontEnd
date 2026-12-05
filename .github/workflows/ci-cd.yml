@@ -31,14 +31,14 @@ jobs:
         run: docker build --build-arg NEXT_PUBLIC_API_URL=https://api-staging.giadministracion.com -t erp-front-ci .
 
   # Push a staging -> entorno staging. Push a main -> entorno production.
-  # Solo si lo anterior pasó. Corre en el runner self-hosted del servidor.
-  # Mismo esquema que el backend: una carpeta por entorno con su .env adentro.
-  #   production: ~/Documents/ERP-FrontEnd          staging: ~/Documents/staging/ERP-FrontEnd
+  # Solo si lo anterior pasó. Cada entorno tiene su propio servidor y su runner, separados por etiqueta:
+  #   production: droplet de producción, runner con etiqueta erp-production, carpeta ~/Documents/ERP-FrontEnd
+  #   staging:    servidor de staging,   runner con etiqueta erp-staging,    carpeta ~/Documents/staging/ERP-FrontEnd
   deploy:
     name: Deploy (${{ github.ref_name == 'main' && 'production' || 'staging' }})
     needs: test
     if: github.event_name == 'push' && (github.ref_name == 'main' || github.ref_name == 'staging')
-    runs-on: [self-hosted, linux]
+    runs-on: [self-hosted, linux, "${{ github.ref_name == 'main' && 'erp-production' || 'erp-staging' }}"]
     environment: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
     # Nunca dos deploys del mismo entorno a la vez; si llega otro push, espera a que termine el actual.
     concurrency:

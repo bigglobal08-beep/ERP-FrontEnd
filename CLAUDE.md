@@ -230,7 +230,20 @@ Sesión y HTTP del panel: cookie `httpOnly` con `src/lib/session.ts` y `fetch` c
 
 ---
 
-## 10. Checklist antes de entregar
+## 10. Despliegue
+
+Cada entorno tiene servidor y runner self-hosted propios. El job `deploy` de `.github/workflows/ci-cd.yml` pide la etiqueta del entorno, así cada rama solo despliega en su servidor:
+
+| Rama | Entorno | Servidor | Etiqueta del runner | Carpeta |
+|---|---|---|---|---|
+| `main` | production | Droplet de producción (`GIAdministracion-prod`) | `erp-production` | `~/Documents/ERP-FrontEnd` |
+| `staging` | staging | Servidor actual | `erp-staging` | `~/Documents/staging/ERP-FrontEnd` |
+
+El `.env` de producción del droplet debe tener `COMPOSE_PROJECT_NAME=erp-front-production` y `NEXT_PUBLIC_API_URL=https://api.giadministracion.com.mx`.
+
+---
+
+## 11. Checklist antes de entregar
 
 1. Sigue el patrón de módulo de la sección 5.
 2. Ninguna llamada a la API sale del navegador.
