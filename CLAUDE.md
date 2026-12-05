@@ -234,12 +234,22 @@ Sesión y HTTP del panel: cookie `httpOnly` con `src/lib/session.ts` y `fetch` c
 
 Cada entorno tiene servidor y runner self-hosted propios. El job `deploy` de `.github/workflows/ci-cd.yml` pide la etiqueta del entorno, así cada rama solo despliega en su servidor:
 
-| Rama | Entorno | Servidor | Etiqueta del runner | Carpeta |
+| Rama | Entorno | Runner | Etiqueta | Carpeta |
 |---|---|---|---|---|
-| `main` | production | Droplet de producción (`GIAdministracion-prod`) | `erp-production` | `~/Documents/ERP-FrontEnd` |
-| `staging` | staging | Servidor actual | `erp-staging` | `~/Documents/staging/ERP-FrontEnd` |
+| `staging` | staging | `servidor` (servidor actual) | `erp-staging` | `~/Documents/staging/ERP-FrontEnd` |
+| `main` | production | `GIAdministracion-prod` (droplet) | `erp-production` | `/home/runner/Documents/ERP-FrontEnd` |
 
 El `.env` de producción del droplet debe tener `COMPOSE_PROJECT_NAME=erp-front-production` y `NEXT_PUBLIC_API_URL=https://api.giadministracion.com.mx`.
+
+Droplet de producción (Ubuntu 24.04):
+
+- El runner corre como el usuario `runner`, sin sudo y en el grupo `docker`. Nunca como root.
+- El servicio del front es `actions.runner.bigglobal08-beep-ERP-FrontEnd.GIAdministracion-prod` y vive en `/home/runner/actions-runner-erp-production-front`.
+- El firewall (ufw) solo permite SSH. Los dominios `*.giadministracion.com.mx` entran por un túnel de Cloudflare propio del droplet, separado del de staging.
+- Los contenedores publican sus puertos solo en `127.0.0.1`. Nunca uses `"3000:3000"` en el compose, porque Docker se salta ufw.
+- La red Docker `gama-net` ya existe en el droplet.
+- Estado: en preparación. Los runners de producción están instalados pero sin arrancar, hasta que estén la base de producción, el `.env` y el túnel.
+- Confirmado en staging: los deploys de staging corren en el runner `servidor`.
 
 ---
 
