@@ -10,6 +10,7 @@ import {
   type RegisterOptions,
 } from "react-hook-form";
 import FieldWrapper, { type FieldDirection } from "./FieldWrapper";
+import { useFormEditing } from "./formEditing";
 import useFieldChange, { type FieldChangeHandler } from "./useFieldChange";
 import useFieldDefault from "./useFieldDefault";
 
@@ -66,6 +67,9 @@ export default function FieldImage<
     null as PathValue<TFieldValues, FieldPath<TFieldValues>>,
   );
 
+  // En un FormLayout con readMode, en solo lectura no se puede cambiar ni quitar
+  const { editing } = useFormEditing();
+  const locked = !!disabled || !editing;
   const image = value as ImageValue | undefined;
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -105,7 +109,7 @@ export default function FieldImage<
         <button
           ref={ref}
           type="button"
-          disabled={disabled}
+          disabled={locked}
           aria-label={previewUrl ? "Cambiar imagen" : "Elegir imagen"}
           onClick={() => inputRef.current?.click()}
           onDragOver={(e) => {
@@ -116,7 +120,7 @@ export default function FieldImage<
           onDrop={(e) => {
             e.preventDefault();
             setDragging(false);
-            if (!disabled) select(e.dataTransfer.files[0]);
+            if (!locked) select(e.dataTransfer.files[0]);
           }}
           className={`group bg-base-200 flex size-full cursor-pointer items-center justify-center overflow-hidden border-2 border-dashed transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${rounded} ${
             error
@@ -141,7 +145,7 @@ export default function FieldImage<
           )}
         </button>
 
-        {previewUrl && !disabled && (
+        {previewUrl && !locked && (
           <button
             type="button"
             aria-label="Quitar imagen"

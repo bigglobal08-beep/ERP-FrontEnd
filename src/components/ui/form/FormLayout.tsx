@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { Pencil, X } from "lucide-react";
 import {
   useEffect,
   useRef,
@@ -18,6 +18,7 @@ import {
 } from "react-hook-form";
 import useUnsavedChangesGuard from "@/hooks/useUnsavedChangesGuard";
 import { ErrorModeContext, type ErrorMode } from "./errorMode";
+import { FormEditingContext } from "./formEditing";
 import useErrorToasts from "./useErrorToasts";
 
 type FormLayoutProps<
@@ -33,6 +34,15 @@ type FormLayoutProps<
   guardUnsaved?: boolean;
   // toast (defecto): los errores de validación se muestran en toasts | inline: debajo de cada campo
   errorMode?: ErrorMode;
+  // Modo ver/editar: el form abre en solo lectura y FormLayout pone los botones Editar / Cancelar / Guardar.
+  // Los campos van dentro de <FormFields> para que se deshabiliten. Sin la prop, el form siempre se edita
+  readMode?: boolean;
+  // Con readMode: sin permiso no aparece el botón Editar
+  canEdit?: boolean;
+  submitLabel?: string;
+  // Formularios de alta: después de guardar regresan a sus valores iniciales (vacíos). Next conserva el
+  // estado de las páginas visitadas, así que sin esto al volver a "Nuevo" seguiría el registro anterior
+  resetAfterSave?: boolean;
   children: ReactNode;
 };
 
@@ -45,6 +55,10 @@ export default function FormLayout<
   onInvalid,
   guardUnsaved = true,
   errorMode = "toast",
+  readMode,
+  canEdit = true,
+  submitLabel = "Guardar",
+  resetAfterSave = false,
   children,
   className = "flex flex-col gap-2",
   ...props
@@ -62,6 +76,8 @@ export default function FormLayout<
   const dialogRef = useRef<HTMLDialogElement>(null);
   // Navegación pendiente mientras el usuario decide en el diálogo
   const [pendingLeave, setPendingLeave] = useState<(() => void) | null>(null);
+  const withModes = readMode !== undefined;
+  const [editing, setEditing] = useState(!readMode);
 
   useUnsavedChangesGuard(guardUnsaved && hasChanges, (proceed) =>
     setPendingLeave(() => proceed),
@@ -85,7 +101,10 @@ export default function FormLayout<
           setPendingLeave(null);
           return;
         }
-        methods.reset(methods.getValues());
+        if (resetAfterSave) methods.reset();
+        else methods.reset(methods.getValues());
+        // Solo la ficha de un registro vuelve a solo lectura; el alta sigue editable
+        if (readMode) setEditing(false);
         afterSave?.();
       },
       (errors) => {
@@ -101,12 +120,63 @@ export default function FormLayout<
     proceed?.();
   };
 
+  // Botones del modo ver/editar: Editar, o Cancelar y Guardar mientras se edita
+  const actions = (place: "top" | "bottom") =>
+    (editing || canEdit) && (
+      <div className={place === "top" ? "mb-2 flex flex-wrap justify-end gap-2" : "mt-4 flex flex-wrap justify-center gap-2"}>
+        {editing ? (
+          <>
+            {readMode && (
+              <button
+                key="cancel"
+                type="button"
+                className="btn btn-outline btn-sm min-w-28"
+                disabled={isSubmitting}
+                onClick={() => {
+                  methods.reset();
+                  setEditing(false);
+                }}
+              >
+                Cancelar
+              </button>
+            )}
+            <button
+              key="save"
+              type="submit"
+              className={`btn btn-neutral btn-sm ${place === "top" ? "min-w-28" : "w-full max-w-xs"}`}
+              disabled={isSubmitting}
+            >
+              {isSubmitting && <span className="loading loading-spinner loading-xs" />}
+              {submitLabel}
+            </button>
+          </>
+        ) : (
+          <button key="edit" type="button" className="btn btn-neutral btn-sm min-w-28" onClick={() => setEditing(true)}>
+            <Pencil className="size-4" /> Editar
+          </button>
+        )}
+      </div>
+    );
+
   return (
     <FormProvider {...methods}>
       <ErrorModeContext value={errorMode}>
-        <form noValidate className={className} onSubmit={submit()} {...props}>
-          {children}
-        </form>
+        <FormEditingContext value={{ editing }}>
+          <form
+            noValidate
+            className={className}
+            onSubmit={submit()}
+            // Solo lectura: los campos bloqueados se ven como texto normal (globals.css), no grises
+            data-readonly={withModes && !editing ? "true" : undefined}
+            {...props}
+          >
+            {/* Ficha de un registro (readMode): los botones van al inicio del formulario */}
+            {readMode && actions("top")}
+            {children}
+            {/* Alta: Guardar al final */}
+            {withModes && !readMode && actions("bottom")}
+          </form>
+        </FormEditingContext>
       </ErrorModeContext>
 
       {/* Fuera del <form> para no anidar elementos de formulario */}

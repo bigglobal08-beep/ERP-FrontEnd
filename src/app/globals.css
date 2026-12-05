@@ -123,3 +123,41 @@
         color: color-mix(in oklab, var(--color-base-content) 40%, transparent);
     }
 }
+
+/*
+ * Formularios en solo lectura (FormLayout con readMode, antes de presionar Editar): los campos bloqueados
+ * se ven como texto normal y no en gris tenue, para que el contenido se lea bien. Solo aplica a ese modo;
+ * un campo deshabilitado mientras se edita conserva el gris de daisyUI.
+ */
+form[data-readonly="true"] :is(.input, .select, .textarea):is(:disabled, :has(:disabled)),
+form[data-readonly="true"] :is(.input, .select, .textarea)[disabled] {
+  background-color: var(--color-base-100);
+  border-color: var(--color-base-300);
+  color: var(--color-base-content);
+  opacity: 1;
+  cursor: default;
+  box-shadow: none;
+}
+
+form[data-readonly="true"] :is(input, select, textarea):disabled {
+  color: var(--color-base-content);
+  /* Safari pinta el texto deshabilitado con su propio color */
+  -webkit-text-fill-color: var(--color-base-content);
+  opacity: 1;
+  cursor: default;
+}
+
+/* Sin flecha del select: en solo lectura no se despliega */
+form[data-readonly="true"] .select:disabled {
+  background-image: none;
+}
+
+form[data-readonly="true"] :is(.toggle, .checkbox):disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+form[data-readonly="true"] :is(input, textarea)::placeholder {
+  color: transparent;
+}
+

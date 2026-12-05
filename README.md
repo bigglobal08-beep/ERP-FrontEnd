@@ -66,6 +66,48 @@ Antes de programar compras, ventas, inventario, productos y facturación hay que
 - [ ] Mostrar el PDF del CFDI y su descarga desde la lista de facturas.
 - [ ] Actualizar el estatus de una cancelación solicitada cuando exista la consulta al SAT en el back.
 
+### 04/12/2026 (tarde): módulo de Productos (primera versión)
+
+**Cambios**
+
+- **Páginas** (host de empresa, el proxy reescribe `/app` a `/tenant/app`):
+  - `/app/products/list`: lista en tarjetas o tabla, búsqueda, filtro activos/inactivos, paginación y botón "Nuevo"; con `?id=` muestra la ficha.
+  - `/app/products/create`: alta.
+  - Si la empresa no tiene el módulo `products` se muestra un aviso; solo el dueño ve "Nuevo" y "Editar" (el back también lo valida).
+- **Ficha del producto** (`src/components/products/ProductForm.tsx`): abre en solo lectura; **Editar** habilita los campos del mismo producto, con **Cancelar** y **Guardar**. Pestañas: Información general, Clasificación (categoría, marca, etiquetas) y Fiscal (clave SAT).
+- Acciones en `src/app/actions/products-actions.ts`; esquema en `src/schemas/product.schema.ts`; tipos en `src/lib/products/interface.ts`.
+- **Componentes genéricos nuevos** (`src/components/ui/form/`):
+  - `FormLayout` con modo ver/editar: props `readMode`, `canEdit`, `submitLabel` y `resetAfterSave` (el alta queda limpia después de guardar; Next conserva el estado de las páginas visitadas). Los campos van dentro de `<FormFields>` para deshabilitarse; el estado se lee con `useFormEditing()`.
+  - `useCombobox`: lista desplegable con búsqueda sin acentos, flechas, Enter, Escape y opción "Crear". Base del futuro `FieldMany2one`.
+  - `FieldAutocomplete`: selector tipo m2o sobre textos (marca, categoría) con los valores que ya existen.
+  - `FieldTags`: etiquetas como chips, tipo m2m sobre textos.
+
+**Pendientes**
+
+- [x] ~~**Prioritario: unificar rutas.**~~ Hecho el 05/12/2026. Una sola página `/app/products/products` para lista (`?`), ficha (`?id=`) y alta (`?view_type=form`), como Empresas; cada catálogo con su ruta (`/app/products/uom`, ...). Juntar `products/list` y `products/create`, actualizar enlaces y quitar las carpetas viejas. En el admin, ajustar los submenús del módulo (quitar "Nuevo", "Todos" → `/app/products/products`).
+- [ ] Probar en el navegador el alta, la edición, la desactivación y los selectores de marca, categoría y etiquetas.
+- [ ] Ponerle `resetAfterSave` al alta de Empresas (mismo problema de estado conservado).
+- [ ] Componentes para los catálogos que siguen: `FieldMany2one` (búsqueda contra el back), `FieldMany2many` y `FieldOne2many` (tabla editable).
+- [ ] Pantallas de los catálogos: Impuestos, Unidades de medida, Listas de precio, Atributos y variantes.
+
+### 05/12/2026: rutas unificadas, R2 y galería de productos
+
+**Cambios**
+
+- **Rutas de Productos unificadas** en `/app/products/products` (`src/app/tenant/app/products/products/page.tsx`): lista (sin parámetros), ficha (`?id=`) y alta (`?view_type=form`), como Empresas. Se borraron `products/list` y `products/create`. En el admin, el submenú "Nuevo" quedó inactivo y "Todos" apunta a `/app/products/products`. Cada catálogo tendrá su ruta (`/app/products/uom`, ...).
+- **Galería de imágenes del producto** (hasta 5; la primera es la principal):
+  - Componente genérico nuevo `FieldImages` (`src/components/ui/form/FieldImages.tsx`): agregar varias (clic o arrastrar), quitar y mover con flechas; respeta el modo solo lectura de `FormLayout`.
+  - Todo se aplica al presionar **Guardar** (Cancelar no toca R2), en este orden para no pasar de 5: quitar las eliminadas, subir las nuevas y acomodar el orden final (`saveGallery` en `ProductForm.tsx`; acciones `addProductImage` y `setProductImages`).
+  - La lista en tarjetas muestra la imagen principal.
+- `FieldImage` (una sola imagen) también respeta el modo solo lectura.
+- `apiRequest` acepta `file` para mandar bytes en lugar de JSON (`Content-Type` del archivo y `X-File-Name`).
+- `next.config.ts`: `experimental.serverActions.bodySizeLimit = "3mb"` (las imágenes pasan por server actions).
+
+**Pendientes**
+
+- [ ] `docker compose up -d --build` del front (cambió `next.config.ts`).
+- [ ] Catálogo de **Unidades de medida** y el componente `FieldMany2one`; después, más campos del producto.
+
 ---
 
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).

@@ -25,15 +25,21 @@ type RequestOptions = {
   query?: Record<string, string | number | boolean | undefined>;
   // Solo el login se llama sin sesión
   auth?: boolean;
+  // Archivo tal cual (bytes) en lugar de JSON, ej. la imagen de un producto. No se combina con body
+  file?: { data: ArrayBuffer; contentType: string; name?: string };
 };
 
 export async function apiRequest<T>(
   method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
   path: string,
-  { body, query, auth = true }: RequestOptions = {},
+  { body, query, auth = true, file }: RequestOptions = {},
 ): Promise<ApiResponse<T>> {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (file) {
+    headers["Content-Type"] = file.contentType;
+    if (file.name) headers["X-File-Name"] = encodeURIComponent(file.name);
+  }
   // Va antes de validar la URL: leer cookies evita que el build prerenderice datos de sesión
   if (auth) {
     // Cada contexto manda solo su token: en un host de empresa nunca sale el del admin, ni al revés
@@ -58,7 +64,7 @@ export async function apiRequest<T>(
     response = await fetch(url, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: file ? file.data : body === undefined ? undefined : JSON.stringify(body),
       cache: "no-store",
     });
   } catch {

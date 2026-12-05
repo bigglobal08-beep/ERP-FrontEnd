@@ -15,3 +15,26 @@ export function parseListParams(params: RawSearchParams) {
   const view = first(params.view) === "table" ? "table" : "cards";
   return { page, limit, search, active, id, view } as const;
 }
+
+// Filtros de la lista que viajan a la ficha y de regreso (el paginador ‹ › y el breadcrumb los respetan)
+const LIST_KEYS = ["search", "active", "page", "limit", "view"];
+
+/**
+ * URL de la lista o de un registro conservando los filtros de la lista.
+ *   listHref("/app/products/products", params)              -> la lista con sus filtros
+ *   listHref("/app/products/products", params, { id: "x" }) -> la ficha de x con los mismos filtros
+ */
+export function listHref(path: string, params: RawSearchParams | URLSearchParams, changes: Record<string, string | null> = {}) {
+  const query = new URLSearchParams();
+  const get = (key: string) => (params instanceof URLSearchParams ? params.get(key) : first(params[key]));
+  for (const key of LIST_KEYS) {
+    const value = get(key);
+    if (value) query.set(key, value);
+  }
+  for (const [key, value] of Object.entries(changes)) {
+    if (value) query.set(key, value);
+    else query.delete(key);
+  }
+  const text = query.toString();
+  return text ? `${path}?${text}` : path;
+}
