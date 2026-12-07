@@ -87,8 +87,8 @@ Antes de programar compras, ventas, inventario, productos y facturación hay que
 - [x] ~~**Prioritario: unificar rutas.**~~ Hecho el 05/12/2026. Una sola página `/app/products/products` para lista (`?`), ficha (`?id=`) y alta (`?view_type=form`), como Empresas; cada catálogo con su ruta (`/app/products/uom`, ...). Juntar `products/list` y `products/create`, actualizar enlaces y quitar las carpetas viejas. En el admin, ajustar los submenús del módulo (quitar "Nuevo", "Todos" → `/app/products/products`).
 - [ ] Probar en el navegador el alta, la edición, la desactivación y los selectores de marca, categoría y etiquetas.
 - [ ] Ponerle `resetAfterSave` al alta de Empresas (mismo problema de estado conservado).
-- [ ] Componentes para los catálogos que siguen: `FieldMany2one` (búsqueda contra el back), `FieldMany2many` y `FieldOne2many` (tabla editable).
-- [ ] Pantallas de los catálogos: Impuestos, Unidades de medida, Listas de precio, Atributos y variantes.
+- [x] ~~Componentes `FieldMany2one` (con búsqueda contra el back), `FieldMany2many` y `FieldOne2many`.~~
+- [x] ~~Pantallas de Unidades de medida e Impuestos~~ (las listas de precio pasaron a precios dentro del producto). Falta **Atributos y variantes**.
 
 ### 05/12/2026: rutas unificadas, R2 y galería de productos
 
@@ -105,8 +105,39 @@ Antes de programar compras, ventas, inventario, productos y facturación hay que
 
 **Pendientes**
 
-- [ ] `docker compose up -d --build` del front (cambió `next.config.ts`).
-- [ ] Catálogo de **Unidades de medida** y el componente `FieldMany2one`; después, más campos del producto.
+- [x] ~~`docker compose up -d --build` del front.~~
+- [x] ~~Catálogo de **Unidades de medida**, `FieldMany2one` y más campos del producto~~ (ver 05/12/2026 tarde).
+
+### 05/12/2026 (tarde): unidades, empaques, precios y vista de fichas
+
+**Cambios**
+
+- **Unidades de medida** (`/app/products/uom`): lista agrupada por categoría con su equivalencia ("1 g = 0.001 kg"), ficha ver/editar y alta. Categoría y factor se bloquean en la referencia y en las unidades en uso.
+- **Pestaña Unidades del producto** (`ProductUomsTab.tsx`): unidad base, de compra y de venta (solo opciones válidas; al cambiar la base, compra y venta regresan a la base), tabla de empaques y **Peso y medidas** (kg, m³, cm) con el botón "Calcular volumen con las medidas".
+- **Pestaña Precios de venta** (`ProductPricesTab.tsx`): renglones de `pricelist` (nombre, cantidad mínima, precio fijo). El primero es el "Precio de venta" que sale en tarjetas y tabla.
+- **Pestaña Contabilidad** (antes Fiscal): política de facturación (Cantidades ordenadas / entregadas) y clave SAT.
+- **Componentes genéricos nuevos** (`src/components/ui/form/`):
+  - `FieldMany2one`: id de un registro con lista filtrable (sin acentos), grupos, `onChange`; modo texto con `allowCreate` (marca, categoría).
+  - `FieldOne2many`: tabla editable con `useFieldArray` (`keyName: "_key"` para no pisar el `id` de los renglones).
+- **Ficha de cualquier registro (`FormLayout` con `readMode`)**: Editar / Cancelar / Guardar arriba del formulario; en solo lectura los campos se ven como texto normal y no en gris (`globals.css`, `form[data-readonly]`).
+- **Paginador "3 / 25 ‹ ›"** en la ficha (`RecordPager` en `components/ui/navigation`) con los mismos filtros de la lista; `listHref` (`lib/listParams.ts`) conserva búsqueda, estatus, página y vista al ir y volver.
+- **Tarjetas de productos compactas**: imagen arriba, de 2 a 6 por fila según la pantalla; toda la tarjeta abre la ficha.
+- **Regla:** las rutas y constantes que usan páginas de servidor van en `lib/` (ej. `lib/products/routes.ts`), nunca exportadas desde un componente `"use client"` (en el servidor llegan como función).
+
+### 07/12/2026: catálogos del SAT e impuestos
+
+**Cambios**
+
+- **Clave SAT con búsqueda** en el producto y en la unidad: `FieldMany2one` ahora acepta `loadOptions` (busca en el back mientras escribes, 250 ms después de la última tecla), `emptyValue`, `showRawValue`, `emptySearchText` y `suggestionsTitle`. Sin escribir muestra las claves "Más usadas en tu empresa".
+- **Impuestos** (`/app/products/taxes`): lista, ficha y alta. La tasa se captura en % (16) y se guarda de 0 a 1; Cuota en pesos por unidad; Exento sin tasa. Los datos fiscales se bloquean si ya lo usan productos.
+- **Componente genérico `FieldMany2many`**: ids de varios registros como chips con X, lista con búsqueda y grupos, Retroceso quita el último.
+- **Contabilidad del producto**: objeto de impuesto, impuestos de venta y de compra (IVA 16% por defecto). Con objeto 01 o 03 se quitan los impuestos de venta.
+- **Precio con impuestos** (de referencia, con los impuestos de venta del producto): columna "Con impuestos" en Precios de venta y en la tabla de productos, y una línea en cada tarjeta. El cálculo exacto del CFDI lo hace Facturación (`priceWithTaxes` en `lib/taxes/interface.ts`).
+
+**Pendientes**
+
+- [ ] Agregar en el admin el submenú **Impuestos → `/app/products/taxes`**.
+- [ ] **Atributos y variantes**.
 
 ---
 

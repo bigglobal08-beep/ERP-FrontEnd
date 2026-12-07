@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, ChevronDown, Plus, X } from "lucide-react";
-import { useId, useState, type KeyboardEvent } from "react";
+import { useId, useRef, useState, type KeyboardEvent } from "react";
 import {
   useController,
   type FieldPath,
@@ -39,14 +39,27 @@ type FieldMany2oneProps<TFieldValues extends FieldValues> = {
   onChange?: FieldChangeHandler<string | null, TFieldValues>;
   rules?: RegisterOptions<TFieldValues>;
   maxItems?: number;
+  // Búsqueda contra el back para catálogos grandes (claves SAT, clientes...): recibe lo escrito y regresa
+  // las opciones. Con ella, `options` solo sirve para mostrar el registro ya elegido.
+  loadOptions?: (search: string) => Promise<Many2oneOption[]>;
+  // Valor del campo vacío (al quitarlo con la X). Por defecto null, o "" con allowCreate
+  emptyValue?: string | null;
+  // Si el valor no está entre las opciones, mostrarlo tal cual (ej. una clave que aún no está en el catálogo)
+  showRawValue?: boolean;
+  // Texto de la lista cuando todavía no se ha escrito nada y no hay opciones (ej. "Escribe para buscar")
+  emptySearchText?: string;
+  // Encabezado de las opciones que salen sin escribir (ej. "Más usadas en tu empresa")
+  suggestionsTitle?: string;
 };
+
+const SEARCH_DELAY_MS = 250;
 
 /**
  * Selector many2one: guarda el id (string | null) de un registro y muestra su nombre. Al entrar despliega
  * las opciones, filtra mientras escribes (sin acentos) y se navega con flechas, Enter y Escape.
  * Con allowCreate el valor es el texto y se puede crear uno nuevo (marca, categoría).
- * Las opciones las trae la página (catálogos chicos como unidades); para catálogos grandes se agregará
- * búsqueda contra el back.
+ * Las opciones las trae la página (catálogos chicos como unidades) o, con loadOptions, se buscan en el back
+ * mientras escribes (catálogos grandes como las claves del SAT).
  */
 export default function FieldMany2one<TFieldValues extends FieldValues = FieldValues>({
   name,
@@ -61,6 +74,11 @@ export default function FieldMany2one<TFieldValues extends FieldValues = FieldVa
   onChange: onChangeProp,
   rules,
   maxItems = 100,
+  loadOptions,
+  emptyValue,
+  showRawValue = false,
+  emptySearchText,
+  suggestionsTitle,
 }: FieldMany2oneProps<TFieldValues>) {
   const listId = useId();
   const { editing } = useFormEditing();
@@ -74,14 +92,40 @@ export default function FieldMany2one<TFieldValues extends FieldValues = FieldVa
   const [open, setOpen] = useState(false);
   const [highlighted, setHighlighted] = useState(0);
 
-  const selected = options.find((option) => option.value === value) ?? null;
-  // Vacío: null en modo id, "" en modo texto (allowCreate)
-  const empty = allowCreate ? "" : null;
+  // ---- Búsqueda contra el back (loadOptions) ----
+  const [remote, setRemote] = useState<Many2oneOption[] | null>(null);
+  const [loading, setLoading] = useState(false);
+  // El registro elegido de una búsqueda, para seguir mostrando su nombre aunque ya no esté en los resultados
+  const [picked, setPicked] = useState<Many2oneOption | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastRequest = useRef(0);
+  const searchRemote = (query: string, delay = SEARCH_DELAY_MS) => {
+    if (!loadOptions) return;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(async () => {
+      const request = ++lastRequest.current;
+      setLoading(true);
+      try {
+        const found = await loadOptions(query);
+        // Solo la respuesta de la última búsqueda (las anteriores pudieron llegar tarde)
+        if (request === lastRequest.current) setRemote(found);
+      } catch {
+        if (request === lastRequest.current) setRemote([]);
+      } finally {
+        if (request === lastRequest.current) setLoading(false);
+      }
+    }, delay);
+  };
+
+  const known = picked && !options.some((option) => option.value === picked.value) ? [...options, picked] : options;
+  const selected = known.find((option) => option.value === value) ?? null;
+  // Vacío: null en modo id, "" en modo texto (allowCreate), o lo que diga emptyValue
+  const empty = emptyValue !== undefined ? emptyValue : allowCreate ? "" : null;
   const text = (typing ?? "").replace(/\s+/g, " ").trim();
   const search = normalizeText(text);
-  const matches = options
-    .filter((option) => normalizeText(`${option.label} ${option.hint ?? ""}`).includes(search))
-    .slice(0, maxItems);
+  const matches = loadOptions
+    ? (remote ?? []).slice(0, maxItems)
+    : options.filter((option) => normalizeText(`${option.label} ${option.hint ?? ""}`).includes(search)).slice(0, maxItems);
   const canCreate = allowCreate && !!text && !options.some((option) => sameText(option.label, text));
   const items: (Many2oneOption & { create?: boolean })[] = canCreate
     ? [...matches, { value: text, label: text, create: true }]
@@ -90,6 +134,7 @@ export default function FieldMany2one<TFieldValues extends FieldValues = FieldVa
 
   const choose = (option: Many2oneOption | undefined) => {
     if (!option) return;
+    if (loadOptions) setPicked(option);
     if (option.value !== value) onChange(option.value);
     setTyping(null);
     setOpen(false);
@@ -142,14 +187,19 @@ export default function FieldMany2one<TFieldValues extends FieldValues = FieldVa
             placeholder={editing ? (selected ? selected.label : placeholder) : ""}
             // Mientras escribes se ve lo escrito; si no, el nombre del registro elegido
             maxLength={maxLength}
-            value={typing ?? (selected ? selected.label : value ? (allowCreate ? String(value) : "(registro no disponible)") : "")}
+            value={
+              typing ??
+              (selected ? selected.label : value ? (allowCreate || showRawValue ? String(value) : "(registro no disponible)") : "")
+            }
             onFocus={(event) => {
               event.target.select();
+              searchRemote("", 0);
               setHighlighted(Math.max(items.findIndex((item) => item.value === value), 0));
               setOpen(true);
             }}
             onChange={(event) => {
               setTyping(event.target.value);
+              searchRemote(event.target.value);
               setHighlighted(0);
               setOpen(true);
             }}
@@ -181,7 +231,15 @@ export default function FieldMany2one<TFieldValues extends FieldValues = FieldVa
             role="listbox"
             className="bg-base-100 border-base-300 rounded-box absolute top-full z-30 mt-1 max-h-64 w-full overflow-y-auto border p-1 shadow-lg"
           >
-            {!items.length && <li className="text-base-content/50 px-3 py-2 text-sm">Sin resultados</li>}
+            {loading && !items.length && <li className="text-base-content/50 px-3 py-2 text-sm">Buscando...</li>}
+            {!loading && !items.length && (
+              <li className="text-base-content/50 px-3 py-2 text-sm">{!text && emptySearchText ? emptySearchText : "Sin resultados"}</li>
+            )}
+            {!text && suggestionsTitle && items.length > 0 && (
+              <li role="presentation" className="text-base-content/50 px-3 pt-2 pb-1 text-xs font-semibold tracking-wide uppercase">
+                {suggestionsTitle}
+              </li>
+            )}
             {items.map((option, index) => (
               <li key={`${option.create ? "nuevo" : "opcion"}-${option.value}`} role="presentation">
                 {option.group && option.group !== items[index - 1]?.group && (

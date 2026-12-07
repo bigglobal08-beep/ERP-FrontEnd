@@ -78,6 +78,6 @@ export async function fetchProductLabels(): Promise<ProductLabels> {
     const res = await runAction(() => apiRequest<string[]>("GET", `/tenant/products/${label}`));
     return res.success ? (res.data ?? []) : [];
   };
-  const [brands, categories, tags] = await Promise.all([load("brands"), load("categories"), load("tags")]);
-  return { brands, categories, tags };
+  const [brands, categories, tags, families] = await Promise.all([load("brands"), load("categories"), load("tags"), load("families")]);
+  return { brands, categories, tags, families };
 }

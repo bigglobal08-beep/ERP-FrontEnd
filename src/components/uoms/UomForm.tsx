@@ -2,9 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useWatch } from "react-hook-form";
+import { fetchUsedSatUnitKeys, searchSatUnitKeys } from "@/app/actions/sat-actions";
 import { createUom, updateUom } from "@/app/actions/uoms-actions";
 import ConditionalRender from "@/components/ui/ConditionalRender";
 import FieldBoolean from "@/components/ui/form/FieldBoolean";
+import FieldMany2one from "@/components/ui/form/FieldMany2one";
 import FieldNumber from "@/components/ui/form/FieldNumber";
 import FieldSelect from "@/components/ui/form/FieldSelect";
 import FieldText from "@/components/ui/form/FieldText";
@@ -14,11 +16,18 @@ import FormLayout from "@/components/ui/form/FormLayout";
 import { modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import useActionError from "@/hooks/useActionError";
 import useZodForm from "@/hooks/useZodForm";
+import { satUnitKeyOption, type ISatUnitKey } from "@/lib/sat/interface";
 import { UOM_CATEGORIES, uomEquivalence, type IUom, type UomReferences } from "@/lib/uoms/interface";
 import { toUomInput, toUomValues, uomSchema, type UomSchemaInput, type UomSchemaType } from "@/schemas/uom.schema";
 import { UOMS_PATH, uomHref } from "@/lib/uoms/routes";
 
 type Values = UomSchemaInput;
+
+// Búsqueda de claves de unidad del SAT contra el back. Sin texto: las que más usan las unidades de la empresa
+const loadSatUnitKeys = async (search: string) => {
+  const res = search.trim() ? await searchSatUnitKeys(search) : await fetchUsedSatUnitKeys();
+  return res.success ? (res.data ?? []).map(satUnitKeyOption) : [];
+};
 
 /**
  * Alta y ficha de una unidad de medida. Con `uom` abre en solo lectura y Editar habilita los campos.
@@ -27,10 +36,13 @@ type Values = UomSchemaInput;
 export default function UomForm({
   uom,
   references,
+  satUnitKey = null,
   canEdit,
 }: {
   uom?: IUom;
   references: UomReferences;
+  // Clave SAT que ya tiene la unidad, para mostrar su nombre (null si no está en el catálogo)
+  satUnitKey?: ISatUnitKey | null;
   canEdit: boolean;
 }) {
   const isCreate = !uom;
@@ -62,12 +74,17 @@ export default function UomForm({
           <FormGroup md={2}>
             <FieldText<Values> name="name" label="Nombre *" maxLength={40} />
             <FieldText<Values> name="abbreviation" label="Abreviatura *" maxLength={10} hint="Ej. kg, m, pza, cja" />
-            <FieldText<Values>
+            <FieldMany2one<Values>
               name="satUnitKey"
               label="Clave de unidad SAT *"
-              maxLength={3}
-              className="uppercase"
-              hint="c_ClaveUnidad, la que viaja en el CFDI (ej. H87, KGM, XBX)"
+              options={satUnitKey ? [satUnitKeyOption(satUnitKey)] : []}
+              loadOptions={loadSatUnitKeys}
+              emptyValue=""
+              showRawValue
+              placeholder="Busca por clave o nombre, ej. H87 o pieza"
+              emptySearchText="Escribe la clave o el nombre para buscar"
+              suggestionsTitle="Más usadas en tu empresa"
+              hint="c_ClaveUnidad, la que viaja en el CFDI"
             />
             <FieldNumber<Values>
               name="decimals"

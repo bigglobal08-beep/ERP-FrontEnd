@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { findSatUnitKey } from "@/app/actions/sat-actions";
 import { fetchUoms, findUomById } from "@/app/actions/uoms-actions";
 import UomForm from "@/components/uoms/UomForm";
 import UomsList from "@/components/uoms/UomsList";
@@ -46,6 +47,7 @@ async function UomsView({ searchParams }: { searchParams: Promise<RawSearchParam
   if (detail) {
     if (!detail.success || !detail.data) return <StateMessage variant="error" message={detail.message} />;
     const uom = detail.data;
+    const satKey = uom.satUnitKey ? await findSatUnitKey(uom.satUnitKey) : null;
     // Paginador: la misma lista (y orden) que se ve en la pantalla de unidades, con sus filtros
     const list = (filtered?.success ? filtered.data : all.data) ?? [];
     const index = list.findIndex((item) => item.id === uom.id);
@@ -66,7 +68,13 @@ async function UomsView({ searchParams }: { searchParams: Promise<RawSearchParam
           )}
         </PageTitle>
         {/* Se vuelve a montar con los datos nuevos después de guardar */}
-        <UomForm key={uom.updatedAt} uom={uom} references={references} canEdit={canEdit} />
+        <UomForm
+          key={uom.updatedAt}
+          uom={uom}
+          references={references}
+          satUnitKey={satKey?.success ? (satKey.data ?? null) : null}
+          canEdit={canEdit}
+        />
       </>
     );
   }

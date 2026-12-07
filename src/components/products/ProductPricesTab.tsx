@@ -4,6 +4,7 @@ import { useWatch } from "react-hook-form";
 import FieldNumber from "@/components/ui/form/FieldNumber";
 import FieldOne2many from "@/components/ui/form/FieldOne2many";
 import FieldText from "@/components/ui/form/FieldText";
+import { priceWithTaxes, type ITax } from "@/lib/taxes/interface";
 import type { IUom } from "@/lib/uoms/interface";
 import type { ProductSchemaType } from "@/schemas/product.schema";
 
@@ -13,8 +14,18 @@ type Values = ProductSchemaType;
  * Pestaña "Precios de venta": renglones de pricelist dentro del producto (nombre, cantidad mínima y precio fijo).
  * Los precios van sin IVA; los impuestos de compra y venta se definen con el módulo de Facturación.
  */
-export default function ProductPricesTab({ uoms }: { uoms: IUom[] }) {
-  const baseUomId = useWatch<Values, "baseUomId">({ name: "baseUomId" });
+const money = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
+
+export default function ProductPricesTab({ uoms, taxes }: { uoms: IUom[]; taxes: ITax[] }) {
+  const [baseUomId, pricelist, saleTaxIds] = useWatch<Values, ["baseUomId", "pricelist", "saleTaxIds"]>({
+    name: ["baseUomId", "pricelist", "saleTaxIds"],
+  });
+  // Precio con los impuestos de venta del producto (de referencia; el CFDI lo calcula Facturación)
+  const saleTaxes = taxes.filter((tax) => (saleTaxIds ?? []).includes(tax.id));
+  const withTaxes = (index: number) => {
+    const price = pricelist?.[index]?.fixedPrice;
+    return typeof price === "number" ? money.format(priceWithTaxes(price, saleTaxes)) : "-";
+  };
   const base = uoms.find((uom) => uom.id === baseUomId);
   const baseAbbr = base?.abbreviation ?? "unidades base";
   const decimals = base?.decimals ?? 0;
@@ -23,7 +34,7 @@ export default function ProductPricesTab({ uoms }: { uoms: IUom[] }) {
     <FieldOne2many<Values>
       name="pricelist"
       label="Precios de venta"
-      hint={`Precio fijo por ${base ? base.name.toLowerCase() : "unidad base"} (${baseAbbr}), sin IVA. La cantidad mínima dice desde cuántas ${baseAbbr} aplica: 0 = desde la primera.`}
+      hint={`Con impuestos: ${saleTaxes.length ? saleTaxes.map((tax) => tax.name).join(", ") : "sin impuestos de venta"} (pestaña Contabilidad), solo de referencia. Precio fijo por ${base ? base.name.toLowerCase() : "unidad base"} (${baseAbbr}), sin IVA. La cantidad mínima dice desde cuántas ${baseAbbr} aplica: 0 = desde la primera.`}
       addLabel="Agregar precio"
       emptyText="Sin precios de venta."
       max={50}
@@ -51,6 +62,16 @@ export default function ProductPricesTab({ uoms }: { uoms: IUom[] }) {
           label: "Precio fijo (MXN)",
           className: "min-w-36",
           render: (path) => <FieldNumber<Values> name={`${path}.fixedPrice` as "pricelist.0.fixedPrice"} widget="monetary" currency="MXN" />,
+        },
+        {
+          key: "withTaxes",
+          label: "Con impuestos",
+          className: "min-w-32 text-right",
+          render: (_path, index) => (
+            <p className="pt-3 font-semibold whitespace-nowrap" title={saleTaxes.map((tax) => tax.name).join(", ") || "Sin impuestos de venta"}>
+              {withTaxes(index)}
+            </p>
+          ),
         },
       ]}
     />

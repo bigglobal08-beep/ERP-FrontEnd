@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { fetchUsedSatProductKeys, searchSatProductKeys } from "@/app/actions/sat-actions";
 import {
   addProductImage,
   createProduct,
@@ -11,6 +12,7 @@ import {
 import ConditionalRender from "@/components/ui/ConditionalRender";
 import FieldBoolean from "@/components/ui/form/FieldBoolean";
 import FieldImages, { type GalleryItem } from "@/components/ui/form/FieldImages";
+import FieldMany2many from "@/components/ui/form/FieldMany2many";
 import FieldMany2one from "@/components/ui/form/FieldMany2one";
 import FieldSelect from "@/components/ui/form/FieldSelect";
 import FieldTags from "@/components/ui/form/FieldTags";
@@ -26,10 +28,13 @@ import type { ActionResponse } from "@/lib/definitions";
 import {
   INVOICE_POLICIES,
   MAX_PRODUCT_IMAGES,
+  TAX_OBJECTS,
   PRODUCT_TYPES,
   type IProduct,
   type ProductLabels,
 } from "@/lib/products/interface";
+import { satProductKeyOption, type ISatProductKey } from "@/lib/sat/interface";
+import { taxOption, type ITax } from "@/lib/taxes/interface";
 import type { IUom } from "@/lib/uoms/interface";
 import { productSchema, toProductInput, toProductValues, type ProductSchemaType } from "@/schemas/product.schema";
 import ProductPricesTab from "./ProductPricesTab";
@@ -48,6 +53,12 @@ const TABS = [
 
 // Marcas y categorías no tienen colección propia: el valor y el texto son el mismo
 const toOptions = (values: string[]) => values.map((value) => ({ value, label: value }));
+
+// Búsqueda de claves SAT contra el back (el catálogo tiene más de 50,000). Sin texto: las que más usa la empresa
+const loadSatProductKeys = async (search: string) => {
+  const res = search.trim() ? await searchSatProductKeys(search) : await fetchUsedSatProductKeys();
+  return res.success ? (res.data ?? []).map(satProductKeyOption) : [];
+};
 
 const dateText = (date: string) =>
   new Date(date).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" });
@@ -94,12 +105,18 @@ export default function ProductForm({
   product,
   labels,
   uoms,
+  taxes,
+  satProductKey = null,
   canEdit,
 }: {
   product?: IProduct;
   labels: ProductLabels;
   // Catálogo de unidades de la empresa (pestaña Unidades)
   uoms: IUom[];
+  // Catálogo de impuestos de la empresa (pestaña Contabilidad)
+  taxes: ITax[];
+  // Clave SAT que ya tiene el producto, para mostrar su descripción (null si no tiene o no está en el catálogo)
+  satProductKey?: ISatProductKey | null;
   canEdit: boolean;
 }) {
   const isCreate = !product;
@@ -107,7 +124,13 @@ export default function ProductForm({
   const [tab, setTab] = useState("general");
   // Unidad base por defecto: Pieza (la referencia de la categoría Unidad)
   const defaultUomId = uoms.find((uom) => uom.category === "unit" && uom.isReference)?.id ?? "";
-  const methods = useZodForm(productSchema, { defaultValues: toProductValues(product, defaultUomId) });
+  // Impuesto por defecto: IVA 16% (el precargado con código iva16)
+  const defaultTaxId = taxes.find((tax) => tax.code === "iva16")?.id ?? "";
+  const methods = useZodForm(productSchema, { defaultValues: toProductValues(product, defaultUomId, defaultTaxId) });
+  // Se ofrecen los activos, más los que ya tenga el producto aunque estén inactivos
+  const taxOptions = taxes
+    .filter((tax) => tax.active || product?.saleTaxIds.includes(tax.id) || product?.purchaseTaxIds.includes(tax.id))
+    .map(taxOption);
   const showError = useActionError(methods.setError);
 
   // Primero los datos; la galería va después porque necesita el id del producto
@@ -206,6 +229,15 @@ export default function ProductForm({
               maxLength={80}
               placeholder="Buscar o crear marca"
             />
+            <FieldMany2one<Values>
+              name="family"
+              label="Familia"
+              options={toOptions(labels.families)}
+              allowCreate
+              maxLength={120}
+              placeholder="Buscar o crear, ej. Electrodo 7018"
+              hint="Agrupa las presentaciones de un mismo artículo (medidas, diámetros...)"
+            />
           </FormGroup>
           <FormGroup>
             <FieldTags<Values> name="tags" label="Etiquetas" options={labels.tags} />
@@ -217,23 +249,45 @@ export default function ProductForm({
         </div>
 
         <div className={tab === "prices" ? "" : "hidden"}>
-          <ProductPricesTab uoms={uoms} />
+          <ProductPricesTab uoms={uoms} taxes={taxes} />
         </div>
 
         <div className={tab === "accounting" ? "" : "hidden"}>
-          <FormGroup md={2}>
+          <FormGroup md={2} title="Impuestos" description="Los precios se capturan sin impuestos. El cálculo fiscal del CFDI lo hace Facturación.">
+            <FieldSelect<Values>
+              name="taxObject"
+              label="Objeto de impuesto *"
+              options={TAX_OBJECTS}
+              hint="02 lleva impuestos de venta; 01 y 03 no los desglosan en el CFDI"
+              // 01 y 03 no llevan impuestos de venta; al regresar a 02 se propone IVA 16%
+              onChange={(value, form) => {
+                if (value !== "02") form.setValue("saleTaxIds", [], { shouldDirty: true });
+                else if (!form.getValues("saleTaxIds").length && defaultTaxId) form.setValue("saleTaxIds", [defaultTaxId], { shouldDirty: true });
+              }}
+            />
+            <div className="hidden md:block" />
+            <FieldMany2many<Values> name="saleTaxIds" label="Impuestos de venta" options={taxOptions} emptyText="Sin impuestos" />
+            <FieldMany2many<Values> name="purchaseTaxIds" label="Impuestos de compra" options={taxOptions} emptyText="Sin impuestos" />
+          </FormGroup>
+          <FormGroup md={2} title="Facturación">
             <FieldSelect<Values>
               name="invoicePolicy"
               label="Política de facturación *"
               options={INVOICE_POLICIES}
               hint="Ordenadas: se factura lo pedido. Entregadas: solo lo que ya se surtió"
             />
-            <FieldText<Values>
+            <FieldMany2one<Values>
               name="satProductKey"
               label="Clave de producto SAT"
-              inputMode="numeric"
-              maxLength={8}
-              hint="c_ClaveProdServ, 8 dígitos. Se usará al facturar"
+              options={satProductKey ? [satProductKeyOption(satProductKey)] : []}
+              loadOptions={loadSatProductKeys}
+              allowClear
+              emptyValue=""
+              showRawValue
+              placeholder="Busca por clave o por palabras, ej. electrodo"
+              emptySearchText="Escribe la clave o una palabra para buscar"
+              suggestionsTitle="Más usadas en tu empresa"
+              hint="c_ClaveProdServ: se usará al facturar"
             />
           </FormGroup>
         </div>

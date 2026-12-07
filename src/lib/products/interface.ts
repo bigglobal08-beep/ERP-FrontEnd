@@ -5,6 +5,15 @@ export const PRODUCT_TYPES: { value: ProductType; label: string }[] = [
   { value: "service", label: "Servicio" },
 ];
 
+// Objeto de impuesto del SAT (c_ObjetoImp)
+export type TaxObject = "01" | "02" | "03";
+
+export const TAX_OBJECTS: { value: TaxObject; label: string }[] = [
+  { value: "02", label: "02 · Sí objeto de impuesto" },
+  { value: "01", label: "01 · No objeto de impuesto" },
+  { value: "03", label: "03 · Sí objeto, no obligado al desglose" },
+];
+
 // Política de facturación: se factura lo pedido o solo lo entregado
 export type InvoicePolicy = "ordered" | "delivered";
 
@@ -63,9 +72,16 @@ export interface IProduct {
   description: string;
   category: string | null;
   brand: string | null;
+  // Agrupa las presentaciones de un mismo artículo (ej. "Electrodo 7018"); texto con sugerencias, como la marca
+  family: string | null;
   tags: string[];
   satProductKey: string | null;
   invoicePolicy: InvoicePolicy;
+  // Ids de la colección taxes; un producto nuevo lleva IVA 16% en los dos
+  saleTaxIds: string[];
+  purchaseTaxIds: string[];
+  // null solo en productos creados antes de los impuestos (al guardarlos toma 02 + IVA 16%)
+  taxObject: TaxObject | null;
   // null solo en productos creados antes de las unidades (el back toma Pieza al guardarlos)
   baseUomId: string | null;
   purchaseUomId: string | null;
@@ -91,4 +107,4 @@ export interface IProduct {
 export type ProductInput = Omit<IProduct, "id" | "images" | "createdBy" | "updatedBy" | "createdAt" | "updatedAt">;
 
 // Marcas, categorías y etiquetas que ya usan los productos (sugerencias del formulario)
-export type ProductLabels = { brands: string[]; categories: string[]; tags: string[] };
+export type ProductLabels = { brands: string[]; categories: string[]; tags: string[]; families: string[] };

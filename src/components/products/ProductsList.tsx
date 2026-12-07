@@ -11,6 +11,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import StateMessage from "@/components/ui/StateMessage";
 import StatusBadge from "@/components/ui/StatusBadge";
 import { productTypeLabel, type IProduct } from "@/lib/products/interface";
+import { priceWithTaxes, type ITax } from "@/lib/taxes/interface";
 import type { IUom } from "@/lib/uoms/interface";
 
 
@@ -27,6 +28,7 @@ export default function ProductsList({
   view,
   canCreate,
   uoms,
+  taxes,
 }: {
   products: IProduct[];
   total: number;
@@ -36,7 +38,10 @@ export default function ProductsList({
   canCreate: boolean;
   // Catálogo de unidades, para mostrar la unidad base de cada producto
   uoms: IUom[];
+  // Catálogo de impuestos, para el precio con impuestos de venta
+  taxes: ITax[];
 }) {
+  const taxById = new Map(taxes.map((tax) => [tax.id, tax]));
   // La ficha se abre con los filtros de la lista: el paginador ‹ › y el regreso los respetan
   const searchParams = useSearchParams();
   const detailHref = (id: string) => listHref(PRODUCTS_PATH, searchParams, { id });
@@ -50,6 +55,13 @@ export default function ProductsList({
     if (!first) return null;
     const uom = baseUom(product);
     return `${money.format(first.fixedPrice)}${uom ? ` / ${uom.abbreviation}` : ""}`;
+  };
+  // Con los impuestos de venta del producto (de referencia); null si no tiene precio
+  const salePriceWithTaxes = (product: IProduct) => {
+    const first = product.pricelist?.[0];
+    if (!first) return null;
+    const productTaxes = (product.saleTaxIds ?? []).map((id) => taxById.get(id)).filter((tax): tax is ITax => !!tax);
+    return money.format(priceWithTaxes(first.fixedPrice, productTaxes));
   };
   const uomText = (product: IProduct) => {
     const uom = baseUom(product);
@@ -74,7 +86,9 @@ export default function ProductsList({
                 <th>Tipo</th>
                 <th>UdM</th>
                 <th className="text-right">Precio de venta</th>
+                <th className="text-right">Con impuestos</th>
                 <th>Marca</th>
+                <th>Familia</th>
                 <th>Categoría</th>
               </tr>
             </thead>
@@ -91,7 +105,9 @@ export default function ProductsList({
                   <td>{productTypeLabel(product.type)}</td>
                   <td className="whitespace-nowrap">{uomText(product)}</td>
                   <td className="text-right whitespace-nowrap">{salePrice(product) ?? "-"}</td>
+                  <td className="text-right whitespace-nowrap">{salePriceWithTaxes(product) ?? "-"}</td>
                   <td>{product.brand || "-"}</td>
+                  <td className="max-w-48 truncate">{product.family || "-"}</td>
                   <td className="max-w-64 truncate">{product.category || "-"}</td>
                 </tr>
               ))}
@@ -137,6 +153,7 @@ export default function ProductsList({
                   <p className="mt-auto pt-1 text-sm font-semibold">
                     {price ?? <span className="text-base-content/50 font-normal">Sin precio</span>}
                   </p>
+                  {price && <p className="text-base-content/60 text-xs">{salePriceWithTaxes(product)} con impuestos</p>}
                 </div>
               </Link>
             );

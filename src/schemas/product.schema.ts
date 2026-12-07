@@ -47,7 +47,8 @@ const priceRow = z.object({
   minQty: z.number("Indica la cantidad mínima").min(0, "La cantidad mínima no puede ser negativa"),
 });
 
-export const productSchema = z.object({
+export const productSchema = z
+  .object({
   name: z
     .string()
     .trim()
@@ -59,12 +60,16 @@ export const productSchema = z.object({
   description: z.string().trim().max(2000, "La descripción admite máximo 2000 caracteres"),
   category: z.string().trim().max(200, "La categoría admite máximo 200 caracteres"),
   brand: z.string().trim().max(80, "La marca admite máximo 80 caracteres"),
+  family: z.string().trim().max(120, "La familia admite máximo 120 caracteres"),
   tags: z.array(z.string().trim().min(1).max(40)).max(20, "Máximo 20 etiquetas"),
   satProductKey: z
     .string()
     .trim()
     .regex(/^(\d{8})?$/, "La clave del SAT son 8 dígitos (c_ClaveProdServ)"),
   invoicePolicy: z.enum(["ordered", "delivered"], "Elige la política de facturación"),
+  taxObject: z.enum(["01", "02", "03"], "Elige el objeto de impuesto"),
+  saleTaxIds: z.array(z.string()).max(10, "Máximo 10 impuestos"),
+  purchaseTaxIds: z.array(z.string()).max(10, "Máximo 10 impuestos"),
   baseUomId: z.string().min(1, "Elige la unidad base"),
   purchaseUomId: z.string().min(1, "Elige la unidad de compra"),
   saleUomId: z.string().min(1, "Elige la unidad de venta"),
@@ -77,12 +82,22 @@ export const productSchema = z.object({
   height: measure("El alto"),
   images: z.array(galleryItem).max(MAX_PRODUCT_IMAGES, `Máximo ${MAX_PRODUCT_IMAGES} imágenes`),
   active: z.boolean(),
-});
+})
+  // Objeto 02 lleva al menos un impuesto de venta; 01 y 03 ninguno (mismas reglas que el back)
+  .superRefine((values, ctx) => {
+    if (values.taxObject === "02" && !values.saleTaxIds.length) {
+      ctx.addIssue({ code: "custom", path: ["saleTaxIds"], message: "Con objeto de impuesto 02 agrega al menos un impuesto de venta" });
+    }
+    if (values.taxObject !== "02" && values.saleTaxIds.length) {
+      ctx.addIssue({ code: "custom", path: ["saleTaxIds"], message: `Con objeto ${values.taxObject} el producto no lleva impuestos de venta` });
+    }
+  });
 
 export type ProductSchemaType = z.infer<typeof productSchema>;
 
-// defaultUomId: unidad base de un producto nuevo (o de uno creado antes de las unidades), normalmente Pieza
-export const toProductValues = (product?: IProduct, defaultUomId = ""): ProductSchemaType => ({
+// defaultUomId: unidad base de un producto nuevo (o de uno creado antes de las unidades), normalmente Pieza.
+// defaultTaxId: impuesto de venta y compra de un producto nuevo (o anterior a los impuestos), IVA 16%
+export const toProductValues = (product?: IProduct, defaultUomId = "", defaultTaxId = ""): ProductSchemaType => ({
   name: product?.name ?? "",
   type: product?.type ?? "good",
   sku: product?.sku ?? "",
@@ -90,9 +105,13 @@ export const toProductValues = (product?: IProduct, defaultUomId = ""): ProductS
   description: product?.description ?? "",
   category: product?.category ?? "",
   brand: product?.brand ?? "",
+  family: product?.family ?? "",
   tags: product?.tags ?? [],
   satProductKey: product?.satProductKey ?? "",
   invoicePolicy: product?.invoicePolicy ?? "ordered",
+  taxObject: product?.taxObject ?? "02",
+  saleTaxIds: product?.taxObject ? product.saleTaxIds : defaultTaxId ? [defaultTaxId] : [],
+  purchaseTaxIds: product?.taxObject ? product.purchaseTaxIds : defaultTaxId ? [defaultTaxId] : [],
   baseUomId: product?.baseUomId ?? defaultUomId,
   purchaseUomId: product?.purchaseUomId ?? product?.baseUomId ?? defaultUomId,
   saleUomId: product?.saleUomId ?? product?.baseUomId ?? defaultUomId,
@@ -120,6 +139,7 @@ export const toProductInput = (values: ProductSchemaType): ProductInput => ({
   barcode: orNull(values.barcode),
   category: orNull(values.category),
   brand: orNull(values.brand),
+  family: orNull(values.family),
   satProductKey: orNull(values.satProductKey),
   weight: values.weight,
   volume: values.volume,
@@ -127,6 +147,9 @@ export const toProductInput = (values: ProductSchemaType): ProductInput => ({
   width: values.width,
   height: values.height,
   invoicePolicy: values.invoicePolicy,
+  taxObject: values.taxObject,
+  saleTaxIds: values.saleTaxIds,
+  purchaseTaxIds: values.purchaseTaxIds,
   pricelist: values.pricelist.map((price) => ({ ...price, fixedPrice: price.fixedPrice ?? 0 })),
   baseUomId: values.baseUomId,
   purchaseUomId: values.purchaseUomId,

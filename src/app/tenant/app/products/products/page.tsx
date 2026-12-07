@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { fetchProductLabels, fetchProductNeighbors, fetchProducts, findProductById } from "@/app/actions/products-actions";
+import { findSatProductKey } from "@/app/actions/sat-actions";
+import { fetchTaxes } from "@/app/actions/taxes-actions";
 import { fetchUoms } from "@/app/actions/uoms-actions";
 import ProductForm from "@/components/products/ProductForm";
 import ProductsList from "@/components/products/ProductsList";
@@ -27,15 +29,18 @@ const Breadcrumbs = ({ current, params = {} }: { current: string; params?: RawSe
 
 async function ProductDetail({ id, canEdit, params }: { id: string; canEdit: boolean; params: RawSearchParams }) {
   const { search, active } = parseListParams(params);
-  const [res, labels, uoms, neighbors] = await Promise.all([
+  const [res, labels, uoms, taxes, neighbors] = await Promise.all([
     findProductById(id),
     fetchProductLabels(),
     fetchUoms(),
+    fetchTaxes(),
     // Anterior y siguiente con los mismos filtros con los que se abrió desde la lista
     fetchProductNeighbors(id, { search, active }),
   ]);
   if (!res.success || !res.data) return <StateMessage variant="error" message={res.message} />;
   const product = res.data;
+  // Descripción de su clave SAT (si el catálogo ya está cargado)
+  const satKey = product.satProductKey ? await findSatProductKey(product.satProductKey) : null;
   const pager = neighbors.success ? neighbors.data : null;
   const recordHref = (otherId: string | null) => (otherId ? listHref(PRODUCTS_PATH, params, { id: otherId }) : null);
 
@@ -54,7 +59,15 @@ async function ProductDetail({ id, canEdit, params }: { id: string; canEdit: boo
         )}
       </PageTitle>
       {/* Se vuelve a montar con los datos nuevos después de guardar */}
-      <ProductForm key={product.updatedAt} product={product} labels={labels} uoms={uoms.data ?? []} canEdit={canEdit} />
+      <ProductForm
+        key={product.updatedAt}
+        product={product}
+        labels={labels}
+        uoms={uoms.data ?? []}
+        taxes={taxes.data ?? []}
+        satProductKey={satKey?.success ? (satKey.data ?? null) : null}
+        canEdit={canEdit}
+      />
     </>
   );
 }
@@ -64,12 +77,12 @@ async function NewProduct({ canEdit }: { canEdit: boolean }) {
   if (!canEdit) {
     return <StateMessage variant="forbidden" message="Por ahora solo el dueño de la empresa puede crear productos." />;
   }
-  const [labels, uoms] = await Promise.all([fetchProductLabels(), fetchUoms()]);
+  const [labels, uoms, taxes] = await Promise.all([fetchProductLabels(), fetchUoms(), fetchTaxes()]);
   return (
     <>
       <Breadcrumbs current="Nuevo" />
       <PageTitle title="Nuevo producto" />
-      <ProductForm key="new" labels={labels} uoms={uoms.data ?? []} canEdit />
+      <ProductForm key="new" labels={labels} uoms={uoms.data ?? []} taxes={taxes.data ?? []} canEdit />
     </>
   );
 }
@@ -87,7 +100,7 @@ async function ProductsView({ searchParams }: { searchParams: Promise<RawSearchP
   if (id) return <ProductDetail id={id} canEdit={canEdit} params={params} />;
   if (params.view_type === "form") return <NewProduct canEdit={canEdit} />;
 
-  const [res, uoms] = await Promise.all([fetchProducts({ page, limit, search, active }), fetchUoms()]);
+  const [res, uoms, taxes] = await Promise.all([fetchProducts({ page, limit, search, active }), fetchUoms(), fetchTaxes()]);
   if (!res.success) return <StateMessage variant="error" message={res.message} />;
 
   return (
@@ -99,6 +112,7 @@ async function ProductsView({ searchParams }: { searchParams: Promise<RawSearchP
       view={view}
       canCreate={canEdit}
       uoms={uoms.data ?? []}
+      taxes={taxes.data ?? []}
     />
   );
 }
