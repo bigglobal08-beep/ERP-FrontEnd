@@ -1,3 +1,5 @@
+import type { IProductFilters } from "./filters";
+
 export type ProductType = "good" | "service";
 
 export const PRODUCT_TYPES: { value: ProductType; label: string }[] = [
@@ -108,3 +110,15 @@ export type ProductInput = Omit<IProduct, "id" | "images" | "createdBy" | "updat
 
 // Marcas, categorías y etiquetas que ya usan los productos (sugerencias del formulario)
 export type ProductLabels = { brands: string[]; categories: string[]; tags: string[]; families: string[] };
+
+/** A qué productos aplica una acción en lote: los seleccionados, o todos los que cumplen el filtro de la lista
+ * (expected = cuántos mostraba la pantalla; si ya no coincide el back responde 409). */
+export type ProductTarget = { ids: string[] } | { filters: IProductFilters; expected: number };
+
+/** Producto que no se pudo eliminar porque ya se usó (el motivo lo da el back). */
+export interface IProductBlocked {
+  id: string;
+  name: string;
+  sku: string | null;
+  reason: string;
+}

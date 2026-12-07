@@ -1,10 +1,11 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import Link from "next/link";
+import { PendingLink as Link } from "./PendingNavigation";
 
 /**
  * Paginador de la ficha de un registro ("3 / 25 ‹ ›"), como en Odoo: avanza y retrocede entre los registros
  * de la lista con sus mismos filtros, sin regresar a la lista. null en un extremo deshabilita esa flecha.
- * Si hay cambios sin guardar, FormLayout pregunta antes de salir.
+ * Si hay cambios sin guardar, FormLayout pregunta antes de salir. Mientras llega el otro registro, el
+ * formulario muestra su skeleton (PendingSwap dentro de un PendingNavigationRoot).
  */
 export default function RecordPager({
   position,

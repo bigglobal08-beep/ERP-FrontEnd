@@ -20,9 +20,33 @@ export class ApiError extends Error {
   }
 }
 
+// Una lista se manda como parámetro repetido (?brand=a&brand=b)
+type Query = Record<string, string | number | boolean | string[] | undefined>;
+
+// Cada contexto manda solo su token: en un host de empresa nunca sale el del admin, ni al revés
+async function sessionAuthorization(): Promise<string> {
+  const context = await getHostContext();
+  if (context.type === "blocked") throw new ApiError(404, "Esta página no está disponible.");
+  const cookieName = context.type === "tenant" ? TENANT_SESSION_COOKIE : SESSION_COOKIE;
+  const token = (await cookies()).get(cookieName)?.value;
+  if (!token) redirect("/auth");
+  return `Bearer ${token}`;
+}
+
+function apiUrl(path: string, query?: Query): URL {
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL;
+  if (!baseUrl) throw new ApiError(500, "La API no está configurada.");
+  const url = new URL(path, baseUrl);
+  for (const [key, value] of Object.entries(query ?? {})) {
+    if (Array.isArray(value)) value.filter(Boolean).forEach((item) => url.searchParams.append(key, item));
+    else if (value !== undefined && value !== "") url.searchParams.set(key, String(value));
+  }
+  return url;
+}
+
 type RequestOptions = {
   body?: unknown;
-  query?: Record<string, string | number | boolean | undefined>;
+  query?: Query;
   // Solo el login se llama sin sesión
   auth?: boolean;
   // Archivo tal cual (bytes) en lugar de JSON, ej. la imagen de un producto. No se combina con body
@@ -41,23 +65,8 @@ export async function apiRequest<T>(
     if (file.name) headers["X-File-Name"] = encodeURIComponent(file.name);
   }
   // Va antes de validar la URL: leer cookies evita que el build prerenderice datos de sesión
-  if (auth) {
-    // Cada contexto manda solo su token: en un host de empresa nunca sale el del admin, ni al revés
-    const context = await getHostContext();
-    if (context.type === "blocked") throw new ApiError(404, "Esta página no está disponible.");
-    const cookieName = context.type === "tenant" ? TENANT_SESSION_COOKIE : SESSION_COOKIE;
-    const token = (await cookies()).get(cookieName)?.value;
-    if (!token) redirect("/auth");
-    headers.Authorization = `Bearer ${token}`;
-  }
-
-  const baseUrl = process.env.NEXT_PUBLIC_API_URL;
-  if (!baseUrl) throw new ApiError(500, "La API no está configurada.");
-
-  const url = new URL(path, baseUrl);
-  for (const [key, value] of Object.entries(query ?? {})) {
-    if (value !== undefined && value !== "") url.searchParams.set(key, String(value));
-  }
+  if (auth) headers.Authorization = await sessionAuthorization();
+  const url = apiUrl(path, query);
 
   let response: Response;
   try {
@@ -83,6 +92,32 @@ export async function apiRequest<T>(
     );
   }
   return payload;
+}
+
+// Descarga un archivo del API con la sesión (ej. el Excel de productos). Lo usan los route handlers de
+// descarga: el navegador recibe los bytes tal cual, sin pasar por base64 ni por una server action
+export async function apiDownload(
+  path: string,
+  query?: Query,
+): Promise<{ data: ArrayBuffer; contentType: string; disposition: string | null }> {
+  const authorization = await sessionAuthorization();
+  const url = apiUrl(path, query);
+  let response: Response;
+  try {
+    response = await fetch(url, { headers: { Authorization: authorization }, cache: "no-store" });
+  } catch {
+    throw new ApiError(503, "No se pudo conectar con el servidor.");
+  }
+  if (response.status === 401) redirect("/auth/expired");
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as ApiResponse<null> | null;
+    throw new ApiError(response.status, payload?.message ?? "No se pudo descargar el archivo.");
+  }
+  return {
+    data: await response.arrayBuffer(),
+    contentType: response.headers.get("content-type") ?? "application/octet-stream",
+    disposition: response.headers.get("content-disposition"),
+  };
 }
 
 // Convierte la llamada en ActionResponse y revalida las rutas si tuvo éxito

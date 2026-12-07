@@ -9,10 +9,13 @@ export default function FormDialog({
   title,
   onClose,
   children,
+  wide = false,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
+  // Más ancho, para tablas (ej. el resumen de una importación)
+  wide?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
 
@@ -24,7 +27,7 @@ export default function FormDialog({
 
   return (
     <dialog ref={ref} className="modal" aria-label={title} onClose={onClose}>
-      <div className="modal-box max-w-lg">
+      <div className={`modal-box ${wide ? "max-w-4xl" : "max-w-lg"}`}>
         <div className="mb-3 flex items-center justify-between gap-2">
           <h3 className="text-lg font-semibold">{title}</h3>
           <button

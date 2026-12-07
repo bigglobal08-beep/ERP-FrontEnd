@@ -139,6 +139,30 @@ Antes de programar compras, ventas, inventario, productos y facturación hay que
 - [ ] Agregar en el admin el submenú **Impuestos → `/app/products/taxes`**.
 - [ ] **Atributos y variantes**.
 
+### 07/12/2026 (tarde): importación/exportación, búsqueda en tiempo real, skeletons y acciones de lista
+
+**Cambios** (probado y validado en local: importación de 403 productos)
+
+- **Componentes genéricos nuevos de listas** (`src/components/ui/list/`):
+  - `ListSearch`: buscador en tiempo real (en todas las listas): busca desde 3 letras y 400 ms después de la última tecla, sin llenar el historial; con 1-2 letras avisa "Escribe al menos 3 letras". En qué campos busca lo decide el back. Con `filterGroups` muestra el menú **Filtros** (resaltado con el número de filtros activos). `ListToolbar` acepta `filterGroups` y `searchPlaceholder`.
+  - `ListActionsMenu`: menú de engrane con acciones (deshabilitadas sin selección, en rojo las peligrosas).
+  - `useListSelection` + `SelectionBar`: checks de la tabla, "Seleccionar los N que cumplen el filtro"; se limpia al cambiar de página, filtros u orden.
+  - `SortableHeader`: encabezado que ordena en el back (`?order=columna:asc|desc`): asc, desc y por defecto.
+- **Skeletons al navegar** (`components/ui/navigation/PendingNavigation.tsx` y `components/ui/skeleton/ListSkeletons.tsx`): `PendingNavigationRoot` marca el área, `PendingSwap` cambia el contenido por su skeleton mientras llega la página y `PendingLink` navega dentro del área. Productos: skeleton de tabla o tarjetas al buscar, filtrar, ordenar o paginar, y de formulario al usar ‹ › en la ficha.
+- **`ImportDialog`** (`src/components/ui/import/`): importación en dos pasos para cualquier módulo. Al elegir el archivo se copia en memoria y se revisa; con errores pide elegir el archivo corregido; se confirma lo mismo que se revisó.
+- **Productos:**
+  - Engrane: en tarjetas Exportar e Importar; en la lista además Archivar, Reactivar y Eliminar sobre los seleccionados (confirmación con el número; los que no se pueden eliminar se ofrecen archivar).
+  - Checks solo en la vista de lista. Orden por Nombre, Estatus, SKU, Tipo, Precio de venta, Marca, Familia y Categoría.
+  - Descargas por route handler `/app/products/products/download` (`apiDownload` en `lib/api.ts`; el token no llega al navegador).
+- **`lib/listParams.ts`:** `listHref` conserva todos los parámetros de la lista menos los del registro (`id`, `view_type`); nuevos `allValues` y `parseListOrder`.
+- **Corregido:** el buscador pisaba lo que se escribía mientras llegaba el resultado (ahora solo se iguala a la URL cuando ésta cambia por fuera), y `fetchProducts` no mandaba `search` ni `active` al back (el orden de los parámetros los dejaba vacíos).
+- Probado y validado en local: búsqueda en tiempo real, filtros, orden, skeletons y acciones de lista.
+- `next.config.ts`: `bodySizeLimit` de server actions a 6 MB (Excel de hasta 5 MB).
+
+**Pendientes**
+
+- [ ] Conectar buscador, orden y acciones a otras listas cuando se definan sus columnas (Empresas, Usuarios...).
+
 ---
 
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).

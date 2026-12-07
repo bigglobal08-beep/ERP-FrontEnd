@@ -6,6 +6,13 @@ import { useSearchParams } from "next/navigation";
 import { listHref } from "@/lib/listParams";
 import { newProductHref, PRODUCTS_PATH } from "@/lib/products/routes";
 import ListToolbar from "@/components/ui/list/ListToolbar";
+import { PendingSwap } from "@/components/ui/navigation/PendingNavigation";
+import { CardsSkeleton, TableSkeleton } from "@/components/ui/skeleton/ListSkeletons";
+import SelectionBar from "@/components/ui/list/SelectionBar";
+import SortableHeader from "@/components/ui/list/SortableHeader";
+import useListSelection from "@/components/ui/list/useListSelection";
+import { PRODUCT_FILTER_GROUPS } from "@/lib/products/filters";
+import ProductsActions from "./ProductsActions";
 import Pagination from "@/components/ui/list/Pagination";
 import PageTitle from "@/components/ui/PageTitle";
 import StateMessage from "@/components/ui/StateMessage";
@@ -14,6 +21,9 @@ import { productTypeLabel, type IProduct } from "@/lib/products/interface";
 import { priceWithTaxes, type ITax } from "@/lib/taxes/interface";
 import type { IUom } from "@/lib/uoms/interface";
 
+
+// Columnas de las tarjetas (las comparte su skeleton)
+const CARDS_GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 2xl:grid-cols-6";
 
 const money = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 
@@ -45,6 +55,14 @@ export default function ProductsList({
   // La ficha se abre con los filtros de la lista: el paginador ‹ › y el regreso los respetan
   const searchParams = useSearchParams();
   const detailHref = (id: string) => listHref(PRODUCTS_PATH, searchParams, { id });
+  // Checks de la tabla: la selección se limpia al cambiar de página o de filtros (cambiar de vista no cuenta)
+  const resetParams = new URLSearchParams(searchParams.toString());
+  resetParams.delete("view");
+  const selection = useListSelection(
+    products.map((product) => product.id),
+    total,
+    resetParams.toString(),
+  );
   const byId = new Map(uoms.map((uom) => [uom.id, uom]));
   // Los productos creados antes de las unidades no tienen base: el back les pone Pieza al guardarlos
   const fallback = uoms.find((uom) => uom.category === "unit" && uom.isReference);
@@ -71,30 +89,64 @@ export default function ProductsList({
   return (
     <>
       <PageTitle title="Productos" />
-      <ListToolbar showViewToggle createLabel="Nuevo" createHref={canCreate ? newProductHref : undefined} />
+      <ListToolbar
+        showViewToggle
+        createLabel="Nuevo"
+        createHref={canCreate ? newProductHref : undefined}
+        filterGroups={PRODUCT_FILTER_GROUPS}
+        searchPlaceholder="Buscar por SKU, nombre, marca, categoría o etiqueta..."
+        actions={<ProductsActions view={view} canEdit={canCreate} selection={selection} />}
+      />
 
+      {/* Mientras llega una búsqueda, filtro, orden o página: skeleton de la vista actual */}
+      <PendingSwap
+        skeleton={view === "table" ? <TableSkeleton columns={10} checkbox /> : <CardsSkeleton gridClassName={CARDS_GRID} />}
+      >
       {!products.length ? (
         <StateMessage message="No se encontraron productos." />
       ) : view === "table" ? (
         <div className="overflow-x-auto">
+          <SelectionBar selection={selection} noun="productos" />
           <table className="table table-sm">
             <thead>
               <tr>
-                <th>Nombre</th>
-                <th>Estatus</th>
-                <th>SKU</th>
-                <th>Tipo</th>
+                <th className="w-8">
+                  <input
+                    type="checkbox"
+                    className="checkbox checkbox-sm"
+                    aria-label="Seleccionar la página"
+                    checked={selection.allOnPage}
+                    ref={(input) => {
+                      if (input) input.indeterminate = selection.someOnPage;
+                    }}
+                    onChange={selection.togglePage}
+                  />
+                </th>
+                <SortableHeader field="name" label="Nombre" />
+                <SortableHeader field="active" label="Estatus" />
+                <SortableHeader field="sku" label="SKU" />
+                <SortableHeader field="type" label="Tipo" />
+                {/* UdM y con impuestos dependen de otros catálogos: no se ordenan aquí (se trabajan exportando) */}
                 <th>UdM</th>
-                <th className="text-right">Precio de venta</th>
+                <SortableHeader field="price" label="Precio de venta" className="text-right" align="right" />
                 <th className="text-right">Con impuestos</th>
-                <th>Marca</th>
-                <th>Familia</th>
-                <th>Categoría</th>
+                <SortableHeader field="brand" label="Marca" />
+                <SortableHeader field="family" label="Familia" />
+                <SortableHeader field="category" label="Categoría" />
               </tr>
             </thead>
             <tbody>
               {products.map((product) => (
-                <tr key={product.id} className="hover:bg-base-200">
+                <tr key={product.id} className={`hover:bg-base-200 ${selection.isSelected(product.id) ? "bg-base-200" : ""}`}>
+                  <td>
+                    <input
+                      type="checkbox"
+                      className="checkbox checkbox-sm"
+                      aria-label={`Seleccionar ${product.name}`}
+                      checked={selection.allMatching || selection.isSelected(product.id)}
+                      onChange={() => selection.toggle(product.id)}
+                    />
+                  </td>
                   <td className="font-medium">
                     <Link href={detailHref(product.id)} className="link link-hover">
                       {product.name}
@@ -116,7 +168,7 @@ export default function ProductsList({
         </div>
       ) : (
         // Tarjetas compactas: la imagen arriba y los datos abajo; más columnas mientras más ancha la pantalla
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 2xl:grid-cols-6">
+        <div className={CARDS_GRID}>
           {products.map((product) => {
             const Icon = product.type === "service" ? Wrench : Package;
             const price = salePrice(product);
@@ -160,6 +212,8 @@ export default function ProductsList({
           })}
         </div>
       )}
+
+      </PendingSwap>
 
       <Pagination page={page} limit={limit} total={total} />
     </>

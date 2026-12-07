@@ -6,13 +6,16 @@ import { fetchTaxes } from "@/app/actions/taxes-actions";
 import { fetchUoms } from "@/app/actions/uoms-actions";
 import ProductForm from "@/components/products/ProductForm";
 import ProductsList from "@/components/products/ProductsList";
+import { parseProductFilters } from "@/lib/products/filters";
 import { PRODUCTS_PATH } from "@/lib/products/routes";
 import LoadingPage from "@/components/ui/LoadingPage";
 import PageTitle from "@/components/ui/PageTitle";
 import StateMessage from "@/components/ui/StateMessage";
+import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/PendingNavigation";
 import RecordPager from "@/components/ui/navigation/RecordPager";
+import { FormSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StatusBadge from "@/components/ui/StatusBadge";
-import { listHref, parseListParams, type RawSearchParams } from "@/lib/listParams";
+import { listHref, parseListOrder, parseListParams, type RawSearchParams } from "@/lib/listParams";
 import { getCurrentTenant } from "@/lib/tenantSession";
 
 const PRODUCTS_MODULE = "products";
@@ -28,14 +31,13 @@ const Breadcrumbs = ({ current, params = {} }: { current: string; params?: RawSe
 );
 
 async function ProductDetail({ id, canEdit, params }: { id: string; canEdit: boolean; params: RawSearchParams }) {
-  const { search, active } = parseListParams(params);
   const [res, labels, uoms, taxes, neighbors] = await Promise.all([
     findProductById(id),
     fetchProductLabels(),
     fetchUoms(),
     fetchTaxes(),
     // Anterior y siguiente con los mismos filtros con los que se abrió desde la lista
-    fetchProductNeighbors(id, { search, active }),
+    fetchProductNeighbors(id, parseProductFilters(params), parseListOrder(params)),
   ]);
   if (!res.success || !res.data) return <StateMessage variant="error" message={res.message} />;
   const product = res.data;
@@ -44,8 +46,9 @@ async function ProductDetail({ id, canEdit, params }: { id: string; canEdit: boo
   const pager = neighbors.success ? neighbors.data : null;
   const recordHref = (otherId: string | null) => (otherId ? listHref(PRODUCTS_PATH, params, { id: otherId }) : null);
 
+  // ‹ › navega con skeleton del formulario mientras llega el otro registro
   return (
-    <>
+    <PendingNavigationRoot>
       <Breadcrumbs current={product.name} params={params} />
       <PageTitle title={product.name}>
         <StatusBadge active={product.active} />
@@ -59,6 +62,7 @@ async function ProductDetail({ id, canEdit, params }: { id: string; canEdit: boo
         )}
       </PageTitle>
       {/* Se vuelve a montar con los datos nuevos después de guardar */}
+      <PendingSwap skeleton={<FormSkeleton />}>
       <ProductForm
         key={product.updatedAt}
         product={product}
@@ -68,7 +72,8 @@ async function ProductDetail({ id, canEdit, params }: { id: string; canEdit: boo
         satProductKey={satKey?.success ? (satKey.data ?? null) : null}
         canEdit={canEdit}
       />
-    </>
+      </PendingSwap>
+    </PendingNavigationRoot>
   );
 }
 
@@ -96,14 +101,16 @@ async function ProductsView({ searchParams }: { searchParams: Promise<RawSearchP
   const canEdit = user.role === "owner";
 
   // ?id= ficha | ?view_type=form (sin id) alta | sin nada la lista
-  const { id, page, limit, search, active, view } = parseListParams(params);
+  const { id, page, limit, view } = parseListParams(params);
   if (id) return <ProductDetail id={id} canEdit={canEdit} params={params} />;
   if (params.view_type === "form") return <NewProduct canEdit={canEdit} />;
 
-  const [res, uoms, taxes] = await Promise.all([fetchProducts({ page, limit, search, active }), fetchUoms(), fetchTaxes()]);
+  const [res, uoms, taxes] = await Promise.all([fetchProducts({ page, limit }, parseProductFilters(params), parseListOrder(params)), fetchUoms(), fetchTaxes()]);
   if (!res.success) return <StateMessage variant="error" message={res.message} />;
 
+  // Buscar, filtrar, ordenar y paginar muestran el skeleton de la lista mientras llega el resultado
   return (
+    <PendingNavigationRoot>
     <ProductsList
       products={res.data ?? []}
       total={res.total ?? 0}
@@ -114,6 +121,7 @@ async function ProductsView({ searchParams }: { searchParams: Promise<RawSearchP
       uoms={uoms.data ?? []}
       taxes={taxes.data ?? []}
     />
+    </PendingNavigationRoot>
   );
 }
 

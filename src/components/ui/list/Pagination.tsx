@@ -1,9 +1,10 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import Link from "next/link";
+import { PendingLink as Link } from "@/components/ui/navigation/PendingNavigation";
 import { usePathname, useSearchParams } from "next/navigation";
 
+// Los enlaces navegan con el skeleton del área (PendingNavigation)
 // Páginas a mostrar: primera, última y las vecinas de la actual
 function visiblePages(page: number, pages: number) {
   const set = new Set([1, pages, page - 1, page, page + 1]);

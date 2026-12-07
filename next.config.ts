@@ -7,9 +7,10 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: true,
-  // Las imágenes de productos (hasta 2 MB) pasan por server actions, cuyo tope por defecto es 1 MB
+  // Las imágenes de productos (hasta 2 MB) y el Excel de importación (hasta 5 MB) pasan por server actions,
+  // cuyo tope por defecto es 1 MB
   experimental: {
-    serverActions: { bodySizeLimit: "3mb" },
+    serverActions: { bodySizeLimit: "6mb" },
   },
   turbopack: {
     rules: {

@@ -1,8 +1,12 @@
 "use client";
 
-import { LayoutGrid, List, Plus, Search } from "lucide-react";
+import { LayoutGrid, List, Plus } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { usePendingNavigation } from "@/components/ui/navigation/PendingNavigation";
+import type { ReactNode } from "react";
+import type { FilterGroup } from "@/lib/listSearch";
+import ListSearch from "./ListSearch";
 import ConditionalRender from "../ConditionalRender";
 
 type ListToolbarProps = {
@@ -10,14 +14,23 @@ type ListToolbarProps = {
   createLabel?: string;
   // Solo empresas tiene vista de tarjetas y de tabla
   showViewToggle?: boolean;
+  // Botones extra antes de "Nuevo" (ej. el menú de acciones)
+  actions?: ReactNode;
+  // Menú Filtros (Estatus, Tipo...). Sin esto: selector simple de estatus
+  filterGroups?: FilterGroup[];
+  // Texto del buscador, ej. "Buscar por SKU, nombre, marca..."
+  searchPlaceholder?: string;
 };
 
 export default function ListToolbar({
   createHref,
   createLabel = "Nueva",
   showViewToggle = false,
+  actions,
+  filterGroups,
+  searchPlaceholder,
 }: ListToolbarProps) {
-  const router = useRouter();
+  const { navigate } = usePendingNavigation();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const view = searchParams.get("view") === "table" ? "table" : "cards";
@@ -30,7 +43,7 @@ export default function ListToolbar({
       else params.delete(key);
     }
     params.delete("page");
-    router.push(`${pathname}?${params.toString()}`);
+    navigate(`${pathname}?${params.toString()}`);
   };
 
   return (
@@ -58,38 +71,22 @@ export default function ListToolbar({
         </div>
       </ConditionalRender>
 
-      <select
-        aria-label="Filtrar por estatus"
-        className="select select-sm w-32"
-        value={searchParams.get("active") ?? ""}
-        onChange={(e) => update({ active: e.target.value })}
-      >
-        <option value="">Todos</option>
-        <option value="true">Activos</option>
-        <option value="false">Inactivos</option>
-      </select>
+      {filterGroups ? null : (
+        <select
+          aria-label="Filtrar por estatus"
+          className="select select-sm w-32"
+          value={searchParams.get("active") ?? ""}
+          onChange={(e) => update({ active: e.target.value })}
+        >
+          <option value="">Todos</option>
+          <option value="true">Activos</option>
+          <option value="false">Inactivos</option>
+        </select>
+      )}
 
-      <form
-        className="min-w-40 flex-1"
-        role="search"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const value = new FormData(e.currentTarget).get("search");
-          update({ search: String(value ?? "").trim() });
-        }}
-      >
-        <label className="input input-sm w-full rounded-full">
-          <Search className="size-4 opacity-60" aria-hidden="true" />
-          <input
-            key={searchParams.get("search") ?? ""}
-            name="search"
-            type="search"
-            maxLength={100}
-            placeholder="BUSCAR..."
-            defaultValue={searchParams.get("search") ?? ""}
-          />
-        </label>
-      </form>
+      <ListSearch filterGroups={filterGroups} placeholder={searchPlaceholder} />
+
+      {actions}
 
       <ConditionalRender cond={!!createHref}>
         <Link href={createHref ?? "#"} className="btn btn-neutral btn-sm" aria-label={createLabel}>

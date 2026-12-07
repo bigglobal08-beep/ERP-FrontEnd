@@ -2,6 +2,9 @@
 
 import { apiRequest, listQuery, pathId, runAction } from "@/lib/api";
 import type { ActionResponse, ListArgs } from "@/lib/definitions";
+import { productFiltersQuery, type IProductFilters } from "@/lib/products/filters";
+import type { IProductBlocked, ProductTarget } from "@/lib/products/interface";
+import { MAX_IMPORT_FILE_BYTES, XLSX_TYPE, type IImportSummary } from "@/lib/import/interface";
 import {
   MAX_PRODUCT_IMAGE_BYTES,
   PRODUCT_IMAGE_TYPES,
@@ -15,8 +18,15 @@ import {
 // Ruta real en disco: el proxy reescribe /app hacia /tenant/app
 const revalidate = { path: "/tenant/app/products", type: "layout" } as const;
 
-export async function fetchProducts(args: ListArgs = {}) {
-  return runAction(() => apiRequest<IProduct[]>("GET", "/tenant/products", { query: listQuery(args) }));
+// args: página y límite. filters: búsqueda (?search=), estatus, tipo y selección
+// order: "columna:asc|desc" (sin él, por nombre)
+export async function fetchProducts(args: ListArgs = {}, filters: IProductFilters = {}, order?: string) {
+  return runAction(() =>
+    apiRequest<IProduct[]>("GET", "/tenant/products", {
+      // filters va DESPUÉS: listQuery trae search y active aunque vengan vacíos, y no deben pisar los de filters
+      query: { ...listQuery(args), ...productFiltersQuery(filters), order },
+    }),
+  );
 }
 
 export async function findProductById(id: string) {
@@ -62,12 +72,12 @@ export async function setProductImages(id: string, ids: string[]) {
 }
 
 // Anterior y siguiente del producto en la lista, con los mismos filtros (paginador de la ficha)
-export async function fetchProductNeighbors(id: string, args: ListArgs = {}) {
+export async function fetchProductNeighbors(id: string, filters: IProductFilters = {}, order?: string) {
   return runAction(() =>
     apiRequest<{ position: number; total: number; previousId: string | null; nextId: string | null }>(
       "GET",
       `/tenant/products/${pathId(id)}/neighbors`,
-      { query: { search: args.search, active: args.active } },
+      { query: { ...productFiltersQuery(filters), order } },
     ),
   );
 }
@@ -80,4 +90,50 @@ export async function fetchProductLabels(): Promise<ProductLabels> {
   };
   const [brands, categories, tags, families] = await Promise.all([load("brands"), load("categories"), load("tags"), load("families")]);
   return { brands, categories, tags, families };
+}
+
+// Importación por plantilla (FormData con "file", el .xlsx). review solo revisa y regresa el resumen;
+// apply vuelve a revisar y, si no hay errores, guarda todo junto (con un error no guarda nada)
+async function importProducts(formData: FormData, mode: "review" | "apply"): Promise<ActionResponse<IImportSummary>> {
+  const file = formData.get("file");
+  if (!(file instanceof File) || !file.size) return { success: false, status: 400, message: "Elige el archivo de Excel" };
+  if (!file.name.toLowerCase().endsWith(".xlsx")) {
+    return { success: false, status: 415, message: "El archivo debe ser de Excel (.xlsx)" };
+  }
+  if (file.size > MAX_IMPORT_FILE_BYTES) return { success: false, status: 413, message: "El archivo pesa más de 5 MB" };
+
+  const data = await file.arrayBuffer();
+  return runAction(
+    () =>
+      apiRequest<IImportSummary>("POST", "/tenant/products/import", {
+        query: { mode },
+        file: { data, contentType: XLSX_TYPE, name: file.name },
+      }),
+    mode === "apply" ? revalidate : undefined,
+  );
+}
+
+export async function reviewProductsImport(formData: FormData) {
+  return importProducts(formData, "review");
+}
+
+export async function applyProductsImport(formData: FormData) {
+  return importProducts(formData, "apply");
+}
+
+// Eliminación definitiva: solo los que no se han usado en otros documentos; los demás regresan en blocked
+// (con su motivo) para ofrecer archivarlos. Las imágenes se borran también del bucket
+export async function deleteProducts(target: ProductTarget) {
+  return runAction(
+    () => apiRequest<{ deleted: number; blocked: IProductBlocked[] }>("POST", "/tenant/products/bulk-delete", { body: target }),
+    revalidate,
+  );
+}
+
+// Archivar (false) o reactivar (true) varios productos
+export async function setProductsActive(target: ProductTarget, active: boolean) {
+  return runAction(
+    () => apiRequest<{ updated: number }>("POST", "/tenant/products/bulk-active", { body: { ...target, active } }),
+    revalidate,
+  );
 }
