@@ -142,7 +142,7 @@ export default function FieldFile<
   const Icon = kind ? kindIcons[kind] : FileIcon;
 
   return (
-    <FieldWrapper
+    <FieldWrapper name={name}
       label={label}
       hint={hint}
       error={error?.message}

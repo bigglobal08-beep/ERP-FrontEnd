@@ -9,6 +9,7 @@ import ConditionalRender from "@/components/ui/ConditionalRender";
 import FieldBoolean from "@/components/ui/form/FieldBoolean";
 import FieldSelect from "@/components/ui/form/FieldSelect";
 import FieldText from "@/components/ui/form/FieldText";
+import FieldsAddress from "@/components/ui/form/FieldsAddress";
 import FormGroup from "@/components/ui/form/FormGroup";
 import FormLayout from "@/components/ui/form/FormLayout";
 import { modalConfirm, modalSuccess, withLoading } from "@/components/ui/modal/modal";
@@ -123,16 +124,7 @@ export default function CompanyForm({
               <FieldBoolean<Values> name="active" label="Empresa activa" variant="toggle" />
             </ConditionalRender>
           </FormGroup>
-          <FormGroup title="Domicilio" md={2} lg={3}>
-            <FieldText<Values> name="address.street" label="Calle *" />
-            <FieldText<Values> name="address.exteriorNumber" label="Número exterior *" />
-            <FieldText<Values> name="address.interiorNumber" label="Número interior" />
-            <FieldText<Values> name="address.neighborhood" label="Colonia *" />
-            <FieldText<Values> name="address.city" label="Ciudad *" />
-            <FieldText<Values> name="address.state" label="Estado *" />
-            <FieldText<Values> name="address.zipCode" label="Código postal *" inputMode="numeric" maxLength={5} />
-            <FieldText<Values> name="address.country" label="País *" />
-          </FormGroup>
+          <FieldsAddress<Values> name="address" />
         </div>
 
         <div className={tab === "billing" ? "" : "hidden"}>

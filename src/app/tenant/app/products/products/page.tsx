@@ -16,7 +16,9 @@ import RecordPager from "@/components/ui/navigation/RecordPager";
 import { FormSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StatusBadge from "@/components/ui/StatusBadge";
 import { listHref, parseListOrder, parseListParams, type RawSearchParams } from "@/lib/listParams";
+import { moduleAccess } from "@/lib/tenantAuth/access";
 import { getCurrentTenant } from "@/lib/tenantSession";
+import type { IModuleAccess } from "@/lib/tenantAuth/interface";
 
 const PRODUCTS_MODULE = "products";
 
@@ -30,7 +32,7 @@ const Breadcrumbs = ({ current, params = {} }: { current: string; params?: RawSe
   </div>
 );
 
-async function ProductDetail({ id, canEdit, params }: { id: string; canEdit: boolean; params: RawSearchParams }) {
+async function ProductDetail({ id, access, params }: { id: string; access: IModuleAccess; params: RawSearchParams }) {
   const [res, labels, uoms, taxes, neighbors] = await Promise.all([
     findProductById(id),
     fetchProductLabels(),
@@ -70,24 +72,25 @@ async function ProductDetail({ id, canEdit, params }: { id: string; canEdit: boo
         uoms={uoms.data ?? []}
         taxes={taxes.data ?? []}
         satProductKey={satKey?.success ? (satKey.data ?? null) : null}
-        canEdit={canEdit}
+        canEdit={access.update}
+        fieldAccess={access.fields}
       />
       </PendingSwap>
     </PendingNavigationRoot>
   );
 }
 
-async function NewProduct({ canEdit }: { canEdit: boolean }) {
-  // Por ahora solo el dueño crea productos (el back también lo valida)
-  if (!canEdit) {
-    return <StateMessage variant="forbidden" message="Por ahora solo el dueño de la empresa puede crear productos." />;
+async function NewProduct({ access }: { access: IModuleAccess }) {
+  // El back también lo valida
+  if (!access.create) {
+    return <StateMessage variant="forbidden" message="No tienes permiso para crear productos." />;
   }
   const [labels, uoms, taxes] = await Promise.all([fetchProductLabels(), fetchUoms(), fetchTaxes()]);
   return (
     <>
       <Breadcrumbs current="Nuevo" />
       <PageTitle title="Nuevo producto" />
-      <ProductForm key="new" labels={labels} uoms={uoms.data ?? []} taxes={taxes.data ?? []} canEdit />
+      <ProductForm key="new" labels={labels} uoms={uoms.data ?? []} taxes={taxes.data ?? []} canEdit fieldAccess={access.fields} />
     </>
   );
 }
@@ -97,13 +100,13 @@ async function ProductsView({ searchParams }: { searchParams: Promise<RawSearchP
   if (!modules.some((module) => module.key === PRODUCTS_MODULE)) {
     return <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el módulo de productos." />;
   }
-  // Por ahora solo el dueño crea y edita (el back también lo valida)
-  const canEdit = user.role === "owner";
+  // Permisos del usuario en Productos (el dueño todo; el back también lo valida)
+  const access = moduleAccess(user, PRODUCTS_MODULE);
 
   // ?id= ficha | ?view_type=form (sin id) alta | sin nada la lista
   const { id, page, limit, view } = parseListParams(params);
-  if (id) return <ProductDetail id={id} canEdit={canEdit} params={params} />;
-  if (params.view_type === "form") return <NewProduct canEdit={canEdit} />;
+  if (id) return <ProductDetail id={id} access={access} params={params} />;
+  if (params.view_type === "form") return <NewProduct access={access} />;
 
   const [res, uoms, taxes] = await Promise.all([fetchProducts({ page, limit }, parseProductFilters(params), parseListOrder(params)), fetchUoms(), fetchTaxes()]);
   if (!res.success) return <StateMessage variant="error" message={res.message} />;
@@ -117,7 +120,7 @@ async function ProductsView({ searchParams }: { searchParams: Promise<RawSearchP
       page={res.page ?? page}
       limit={res.limit ?? limit}
       view={view}
-      canCreate={canEdit}
+      access={access}
       uoms={uoms.data ?? []}
       taxes={taxes.data ?? []}
     />

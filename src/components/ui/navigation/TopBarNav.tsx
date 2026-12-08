@@ -2,6 +2,8 @@
 
 import { BellDot } from "lucide-react";
 import type { IMenuItem } from "@/lib/menu/interface";
+import type { ISessionBranch } from "@/lib/tenantAuth/interface";
+import BranchSwitcher from "./BranchSwitcher";
 import ConditionalRender from "../ConditionalRender";
 import ThemeToggle from "../ThemeToggle";
 import { NavItem } from "./NavItem";
@@ -13,11 +15,16 @@ export default function TopBarNav({
   menu,
   context = "admin",
   companyName,
+  branches = [],
+  currentBranchId = null,
 }: {
   name: string;
   menu: IMenuItem[];
   context?: SessionContext;
   companyName?: string;
+  // Empresas con Sucursales: el selector de sucursal actual
+  branches?: ISessionBranch[];
+  currentBranchId?: string | null;
 }) {
   return (
     <nav className="navbar bg-base-100 border-b border-base-200">
@@ -60,6 +67,7 @@ export default function TopBarNav({
         </ConditionalRender>
       </div>
       <div className="navbar-end px-4 gap-3 items-center">
+        <BranchSwitcher branches={branches} currentBranchId={currentBranchId} />
         <BellDot />
         <UserAvatar name={name} context={context} />
         <ThemeToggle />

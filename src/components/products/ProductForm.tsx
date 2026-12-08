@@ -20,7 +20,9 @@ import FieldText from "@/components/ui/form/FieldText";
 import FieldTextarea from "@/components/ui/form/FieldTextarea";
 import FormFields from "@/components/ui/form/FormFields";
 import FormGroup from "@/components/ui/form/FormGroup";
+import type { FieldAccess } from "@/components/ui/form/fieldAccess";
 import FormLayout from "@/components/ui/form/FormLayout";
+import FormTabs from "@/components/ui/form/FormTabs";
 import { modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import useActionError from "@/hooks/useActionError";
 import useZodForm from "@/hooks/useZodForm";
@@ -108,6 +110,7 @@ export default function ProductForm({
   taxes,
   satProductKey = null,
   canEdit,
+  fieldAccess = {},
 }: {
   product?: IProduct;
   labels: ProductLabels;
@@ -118,6 +121,8 @@ export default function ProductForm({
   // Clave SAT que ya tiene el producto, para mostrar su descripción (null si no tiene o no está en el catálogo)
   satProductKey?: ISatProductKey | null;
   canEdit: boolean;
+  // Campos ocultos o de solo lectura para el usuario de la sesión
+  fieldAccess?: FieldAccess;
 }) {
   const isCreate = !product;
   const router = useRouter();
@@ -139,7 +144,8 @@ export default function ProductForm({
       ? await updateProduct(product.id, toProductInput(values))
       : await createProduct(toProductInput(values));
     const id = product?.id ?? res.data?.id;
-    if (!res.success || !id) return { res, gallery: null };
+    // Sin permiso sobre las imágenes no se toca la galería (el back lo rechazaría)
+    if (!res.success || !id || fieldAccess.images) return { res, gallery: null };
     return { res, gallery: await saveGallery(id, product?.images.map((image) => image.id) ?? [], values.images) };
   };
 
@@ -169,23 +175,11 @@ export default function ProductForm({
       onSubmit={onSubmit}
       readMode={!isCreate}
       canEdit={canEdit}
+      fieldAccess={fieldAccess}
       resetAfterSave={isCreate}
     >
       {/* Las pestañas van fuera de FormFields: funcionan en solo lectura */}
-      <div role="tablist" className="tabs tabs-border mb-3 flex-nowrap overflow-x-auto">
-        {TABS.map(({ id, label }) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            className={`tab whitespace-nowrap ${tab === id ? "tab-active" : ""}`}
-            onClick={() => setTab(id)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <FormTabs tabs={TABS} value={tab} onChange={setTab} />
 
       <FormFields disabled={!canEdit}>
         {/* Las pestañas se ocultan sin desmontar: sus campos siguen en la validación */}

@@ -108,7 +108,7 @@ export default function FieldNumber<
     draft ?? (value == null ? "" : getFormatter(locale, decimals, currency).format(value));
 
   return (
-    <FieldWrapper
+    <FieldWrapper name={name}
       label={label}
       hint={hint}
       error={error?.message}

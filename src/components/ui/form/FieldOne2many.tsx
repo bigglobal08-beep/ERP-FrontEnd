@@ -1,5 +1,6 @@
 "use client";
 
+import FieldRestricted from "./FieldRestricted";
 import { Plus, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 import {
@@ -39,7 +40,7 @@ type FieldOne2manyProps<TFieldValues extends FieldValues> = {
  * no se agregan ni quitan.
  * Ojo: usa keyName "_key" para no pisar el campo `id` de los renglones.
  */
-export default function FieldOne2many<TFieldValues extends FieldValues = FieldValues>({
+function FieldOne2manyFields<TFieldValues extends FieldValues = FieldValues>({
   name,
   label,
   hint,
@@ -116,5 +117,13 @@ export default function FieldOne2many<TFieldValues extends FieldValues = FieldVa
         </button>
       )}
     </div>
+  );
+}
+
+export default function FieldOne2many<TFieldValues extends FieldValues = FieldValues>(props: Parameters<typeof FieldOne2manyFields<TFieldValues>>[0]) {
+  return (
+    <FieldRestricted name={props.name}>
+      <FieldOne2manyFields<TFieldValues> {...props} />
+    </FieldRestricted>
   );
 }

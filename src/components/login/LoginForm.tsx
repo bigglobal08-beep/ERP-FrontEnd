@@ -62,12 +62,13 @@ export default function LoginForm({
       return false;
     }
 
-    // Si ya eligió "Quizá en otro momento" en esta sesión del navegador, entra directo
+    // Si ya eligió "Quizá en otro momento" en esta sesión del navegador, entra directo,
+    // salvo que ya no pueda posponerlo
     const user = res.data;
     if (
       onTemporaryPassword &&
       user?.mustChangePassword &&
-      !wasTemporaryPasswordPostponed(user.id)
+      (user.mustChangePasswordNow || !wasTemporaryPasswordPostponed(user.id))
     ) {
       onTemporaryPassword(user);
       return;

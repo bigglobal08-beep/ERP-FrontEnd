@@ -85,7 +85,7 @@ export default function FieldImages<TFieldValues extends FieldValues = FieldValu
   const canAdd = editing && items.length < max;
 
   return (
-    <FieldWrapper
+    <FieldWrapper name={name}
       label={label}
       hint={hint ?? `Hasta ${max} imágenes. ${firstLabel ? `La primera es la ${firstLabel.toLowerCase()}; muévelas con las flechas.` : ""}`}
       error={error?.message}

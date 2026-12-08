@@ -56,7 +56,7 @@ export default function FieldSelect<
   );
 
   return (
-    <FieldWrapper
+    <FieldWrapper name={name}
       label={label}
       hint={hint}
       error={error?.message}

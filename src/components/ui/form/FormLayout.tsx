@@ -18,6 +18,7 @@ import {
 } from "react-hook-form";
 import useUnsavedChangesGuard from "@/hooks/useUnsavedChangesGuard";
 import { ErrorModeContext, type ErrorMode } from "./errorMode";
+import { FieldAccessContext, type FieldAccess } from "./fieldAccess";
 import { FormEditingContext } from "./formEditing";
 import useErrorToasts from "./useErrorToasts";
 
@@ -43,8 +44,12 @@ type FormLayoutProps<
   // Formularios de alta: después de guardar regresan a sus valores iniciales (vacíos). Next conserva el
   // estado de las páginas visitadas, así que sin esto al volver a "Nuevo" seguiría el registro anterior
   resetAfterSave?: boolean;
+  // Campos ocultos o de solo lectura para el usuario de la sesión (permisos del módulo; ver fieldAccess.ts)
+  fieldAccess?: FieldAccess;
   children: ReactNode;
 };
+
+const NO_RESTRICTIONS: FieldAccess = {};
 
 export default function FormLayout<
   TFieldValues extends FieldValues,
@@ -59,6 +64,7 @@ export default function FormLayout<
   canEdit = true,
   submitLabel = "Guardar",
   resetAfterSave = false,
+  fieldAccess = NO_RESTRICTIONS,
   children,
   className = "flex flex-col gap-2",
   ...props
@@ -162,6 +168,7 @@ export default function FormLayout<
     <FormProvider {...methods}>
       <ErrorModeContext value={errorMode}>
         <FormEditingContext value={{ editing }}>
+        <FieldAccessContext value={fieldAccess}>
           <form
             noValidate
             className={className}
@@ -176,6 +183,7 @@ export default function FormLayout<
             {/* Alta: Guardar al final */}
             {withModes && !readMode && actions("bottom")}
           </form>
+        </FieldAccessContext>
         </FormEditingContext>
       </ErrorModeContext>
 

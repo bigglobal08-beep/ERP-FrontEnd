@@ -1,5 +1,6 @@
 "use client";
 
+import type { IModuleAccess } from "@/lib/tenantAuth/interface";
 import { Package, Wrench } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -36,7 +37,7 @@ export default function ProductsList({
   page,
   limit,
   view,
-  canCreate,
+  access,
   uoms,
   taxes,
 }: {
@@ -45,7 +46,8 @@ export default function ProductsList({
   page: number;
   limit: number;
   view: "cards" | "table";
-  canCreate: boolean;
+  // Permisos del usuario en Productos: alta, importar, archivar y eliminar
+  access: IModuleAccess;
   // Catálogo de unidades, para mostrar la unidad base de cada producto
   uoms: IUom[];
   // Catálogo de impuestos, para el precio con impuestos de venta
@@ -92,10 +94,10 @@ export default function ProductsList({
       <ListToolbar
         showViewToggle
         createLabel="Nuevo"
-        createHref={canCreate ? newProductHref : undefined}
+        createHref={access.create ? newProductHref : undefined}
         filterGroups={PRODUCT_FILTER_GROUPS}
         searchPlaceholder="Buscar por SKU, nombre, marca, categoría o etiqueta..."
-        actions={<ProductsActions view={view} canEdit={canCreate} selection={selection} />}
+        actions={<ProductsActions view={view} access={access} selection={selection} />}
       />
 
       {/* Mientras llega una búsqueda, filtro, orden o página: skeleton de la vista actual */}

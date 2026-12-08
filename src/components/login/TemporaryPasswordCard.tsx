@@ -6,6 +6,7 @@ import { useState } from "react";
 import toast from "react-hot-toast";
 import {
   replaceTemporaryPassword,
+  tenantLogout,
   tenantLogoutSuspended,
 } from "@/app/actions/tenantAuth-actions";
 import ConditionalRender from "@/components/ui/ConditionalRender";
@@ -24,8 +25,17 @@ import {
 
 type Phase = "form" | "saving" | "done";
 
-// Primer inicio de sesión con la contraseña que puso el admin: se ofrece cambiarla antes de entrar
-export default function TemporaryPasswordCard({ user }: { user: ITenantLoginUser }) {
+const formatDate = (value: string) =>
+  new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(value));
+
+// Inicio de sesión con la contraseña que puso alguien más: se ofrece cambiarla antes de entrar. Se puede posponer
+// unas cuantas sesiones (mustChangePasswordNow: ya no) y la temporal vence (temporaryPasswordExpiresAt)
+export default function TemporaryPasswordCard({
+  user,
+}: {
+  user: Pick<ITenantLoginUser, "id" | "name" | "mustChangePasswordNow" | "passwordPostponesLeft" | "temporaryPasswordExpiresAt">;
+}) {
+  const forced = user.mustChangePasswordNow;
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>("form");
   const methods = useZodForm(temporaryPasswordSchema, {
@@ -79,6 +89,14 @@ export default function TemporaryPasswordCard({ user }: { user: ITenantLoginUser
     goToApp();
   };
 
+  // Ya sin poder posponerlo, la tarjeta sale dentro de la app: Salir cierra la sesión
+  const onLogout = async () => {
+    await tenantLogout();
+    // Carga completa a propósito: pasa por proxy.ts y llega al login de empresa
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign("/auth");
+  };
+
   const busy = phase !== "form";
 
   return (
@@ -89,14 +107,31 @@ export default function TemporaryPasswordCard({ user }: { user: ITenantLoginUser
           <span aria-hidden="true" className="text-center text-4xl font-extrabold leading-none text-primary">
             !
           </span>
-          <p className="text-sm xl:text-base">
-            Hola <strong>{user.name}</strong>, ¿te gustaría cambiar tu{" "}
-            <strong>contraseña temporal</strong> por una <strong>nueva</strong> hecha por
-            ti? Altamente recomendado para mejorar la seguridad de tu cuenta.
-          </p>
-          <p className="text-sm xl:text-base">
-            Si deseas hacerlo en otro momento, puedes hacerlo desde tu perfil.
-          </p>
+          {forced ? (
+            <p className="text-sm xl:text-base">
+              Hola <strong>{user.name}</strong>, ya pospusiste varias veces el cambio de tu{" "}
+              <strong>contraseña temporal</strong>. Para seguir usando el sistema, elige una{" "}
+              <strong>nueva</strong> hecha por ti.
+            </p>
+          ) : (
+            <>
+              <p className="text-sm xl:text-base">
+                Hola <strong>{user.name}</strong>, ¿te gustaría cambiar tu{" "}
+                <strong>contraseña temporal</strong> por una <strong>nueva</strong> hecha por
+                ti? Altamente recomendado para mejorar la seguridad de tu cuenta.
+              </p>
+              <p className="text-sm xl:text-base">
+                {user.passwordPostponesLeft > 0
+                  ? `Puedes dejarlo para después ${user.passwordPostponesLeft === 1 ? "una vez más" : `${user.passwordPostponesLeft} veces más`}; luego será obligatorio.`
+                  : "Es la última vez que puedes dejarlo para después: en tu próximo inicio de sesión será obligatorio."}
+              </p>
+            </>
+          )}
+          {user.temporaryPasswordExpiresAt && (
+            <p className="text-sm text-base-content/70">
+              Tu contraseña temporal vence el {formatDate(user.temporaryPasswordExpiresAt)}; después ya no podrás entrar con ella.
+            </p>
+          )}
         </div>
 
         <div className="mt-4 p-4 border border-slate-200 rounded-md">
@@ -127,13 +162,19 @@ export default function TemporaryPasswordCard({ user }: { user: ITenantLoginUser
               <button type="submit" className="btn btn-neutral btn-sm w-full font-thin text-sm">
                 Cambiar Contraseña
               </button>
-              <button
-                type="button"
-                onClick={onPostpone}
-                className="link link-primary mt-2 self-start text-sm"
-              >
-                Quizá en otro momento
-              </button>
+              {forced ? (
+                <button type="button" onClick={onLogout} className="link link-primary mt-2 self-start text-sm">
+                  Salir
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onPostpone}
+                  className="link link-primary mt-2 self-start text-sm"
+                >
+                  Quizá en otro momento
+                </button>
+              )}
             </fieldset>
           </FormLayout>
         </div>

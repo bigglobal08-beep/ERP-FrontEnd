@@ -1,10 +1,13 @@
 import { useId, type ReactNode } from "react";
 import { useErrorMode } from "./errorMode";
+import { useFieldRestriction } from "./fieldAccess";
 
 // col: label arriba del control | row: label a la izquierda y control a la derecha
 export type FieldDirection = "row" | "col";
 
 type FieldWrapperProps = {
+  // name del campo: con permisos por campo (FormLayout fieldAccess) se oculta o queda de solo lectura
+  name?: string;
   label?: string;
   hint?: string;
   error?: string;
@@ -13,6 +16,7 @@ type FieldWrapperProps = {
 };
 
 export default function FieldWrapper({
+  name,
   label,
   hint,
   error,
@@ -22,11 +26,15 @@ export default function FieldWrapper({
   const labelId = useId();
   const errorMode = useErrorMode();
   const isRow = direction === "row";
+  const restriction = useFieldRestriction(name);
+  if (restriction === "hidden") return null;
 
   return (
     // El label es un <div> y no <legend> porque el legend no participa en el grid del fieldset
     <fieldset
       aria-labelledby={label ? labelId : undefined}
+      // Solo lectura por permiso: bloqueado aunque el formulario se esté editando
+      disabled={restriction === "readonly" || undefined}
       // min-w-0: el fieldset por defecto no se encoge por debajo de su contenido y se desborda en grids
       className="fieldset @container min-w-0"
     >

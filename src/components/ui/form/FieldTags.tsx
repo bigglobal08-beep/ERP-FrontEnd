@@ -77,7 +77,7 @@ export default function FieldTags<TFieldValues extends FieldValues = FieldValues
   };
 
   return (
-    <FieldWrapper label={label} hint={hint} error={error?.message} direction={direction}>
+    <FieldWrapper name={name} label={label} hint={hint} error={error?.message} direction={direction}>
       <div className="relative">
         <div
           className={`input h-auto min-h-10 w-full flex-wrap gap-1 py-1.5 ${error ? "input-error" : ""}`}

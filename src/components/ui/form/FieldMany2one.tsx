@@ -170,7 +170,7 @@ export default function FieldMany2one<TFieldValues extends FieldValues = FieldVa
   };
 
   return (
-    <FieldWrapper label={label} hint={hint} error={error?.message} direction={direction}>
+    <FieldWrapper name={name} label={label} hint={hint} error={error?.message} direction={direction}>
       <div className="relative">
         <label className={`input w-full ${error ? "input-error" : ""}`}>
           <input

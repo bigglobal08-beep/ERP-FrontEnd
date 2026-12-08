@@ -52,7 +52,7 @@ export default function FieldRadio<
   const isHorizontal = orientation === "horizontal";
 
   return (
-    <FieldWrapper
+    <FieldWrapper name={name}
       label={label}
       hint={hint}
       error={error?.message}

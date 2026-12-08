@@ -10,6 +10,7 @@ import StateMessage from "@/components/ui/StateMessage";
 import StatusBadge from "@/components/ui/StatusBadge";
 import { listHref, parseListParams, type RawSearchParams } from "@/lib/listParams";
 import { TAXES_PATH } from "@/lib/taxes/routes";
+import { moduleAccess } from "@/lib/tenantAuth/access";
 import { getCurrentTenant } from "@/lib/tenantSession";
 
 // El regreso a la lista conserva sus filtros
@@ -27,8 +28,10 @@ async function TaxesView({ searchParams }: { searchParams: Promise<RawSearchPara
   if (!modules.some((module) => module.key === "products")) {
     return <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el módulo de productos." />;
   }
-  // Por ahora solo el dueño administra los catálogos (el back también lo valida)
-  const canEdit = user.role === "owner";
+  // Submenú con permisos propios (el back también lo valida)
+  const access = moduleAccess(user, "products-taxes");
+  if (!access.read) return <StateMessage variant="forbidden" message="No tienes permiso para ver impuestos." />;
+  const canEdit = access.update;
   const { id, search, active } = parseListParams(params);
   const isNew = !id && params.view_type === "form";
 
@@ -63,7 +66,7 @@ async function TaxesView({ searchParams }: { searchParams: Promise<RawSearchPara
   }
 
   if (isNew) {
-    if (!canEdit) return <StateMessage variant="forbidden" message="Por ahora solo el dueño de la empresa puede crear impuestos." />;
+    if (!access.create) return <StateMessage variant="forbidden" message="No tienes permiso para crear impuestos." />;
     return (
       <>
         <Breadcrumbs current="Nuevo" />
@@ -73,7 +76,7 @@ async function TaxesView({ searchParams }: { searchParams: Promise<RawSearchPara
     );
   }
 
-  return <TaxesList taxes={taxes} canCreate={canEdit} />;
+  return <TaxesList taxes={taxes} canCreate={access.create} />;
 }
 
 export default function PageTaxes({ searchParams }: { searchParams: Promise<RawSearchParams> }) {

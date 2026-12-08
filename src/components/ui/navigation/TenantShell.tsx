@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import TemporaryPasswordCard from "@/components/login/TemporaryPasswordCard";
 import { toMenuItems } from "@/lib/tenantAuth/interface";
 import { getCurrentTenant } from "@/lib/tenantSession";
 import SidebarNav from "./SidebarNav";
@@ -6,7 +7,15 @@ import TopBarNav from "./TopBarNav";
 
 // Igual que AppShell, pero con el menú de módulos de la empresa y sin los accesos del admin
 export default async function TenantShell({ children }: { children: ReactNode }) {
-  const { user, company, modules } = await getCurrentTenant();
+  const { user, company, modules, branches, currentBranchId } = await getCurrentTenant();
+  // Ya pospuso el cambio de su contraseña temporal las veces permitidas: solo puede cambiarla (el back responde 428)
+  if (user.mustChangePasswordNow) {
+    return (
+      <main className="flex-1 overflow-y-auto p-3 md:p-6">
+        <TemporaryPasswordCard user={user} />
+      </main>
+    );
+  }
   const menu = toMenuItems(modules);
 
   return (
@@ -18,6 +27,8 @@ export default async function TenantShell({ children }: { children: ReactNode })
           menu={menu}
           context="tenant"
           companyName={company.nameCompany}
+          branches={branches ?? []}
+          currentBranchId={currentBranchId ?? null}
         />
         <main className="min-h-0 min-w-0 overflow-y-auto p-3 md:p-6 flex-1">
           {children}

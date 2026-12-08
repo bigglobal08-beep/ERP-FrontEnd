@@ -53,7 +53,14 @@ export async function tenantLogin(credentials: {
     status: res.status,
     message: res.message,
     data: user
-      ? { id: user.id, name: user.name, mustChangePassword: user.mustChangePassword === true }
+      ? {
+          id: user.id,
+          name: user.name,
+          mustChangePassword: user.mustChangePassword === true,
+          mustChangePasswordNow: user.mustChangePasswordNow === true,
+          passwordPostponesLeft: user.passwordPostponesLeft ?? 0,
+          temporaryPasswordExpiresAt: user.temporaryPasswordExpiresAt ?? null,
+        }
       : undefined,
   };
 }

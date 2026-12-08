@@ -79,7 +79,7 @@ export default function FieldChoice<
   };
 
   return (
-    <FieldWrapper
+    <FieldWrapper name={name}
       label={label}
       hint={hint}
       error={error?.message}

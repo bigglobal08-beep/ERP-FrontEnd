@@ -99,7 +99,7 @@ export default function FieldImage<
   const rounded = shape === "circle" ? "rounded-full" : "rounded-box";
 
   return (
-    <FieldWrapper
+    <FieldWrapper name={name}
       label={label}
       hint={hint}
       error={error?.message}

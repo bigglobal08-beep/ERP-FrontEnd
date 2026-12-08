@@ -8,7 +8,7 @@ import type {
   ListArgs,
 } from "./definitions";
 import { getHostContext } from "./hostContext";
-import { SESSION_COOKIE, TENANT_SESSION_COOKIE } from "./sessionCookie";
+import { CURRENT_BRANCH_COOKIE, SESSION_COOKIE, TENANT_SESSION_COOKIE } from "./sessionCookie";
 
 export class ApiError extends Error {
   constructor(
@@ -65,7 +65,12 @@ export async function apiRequest<T>(
     if (file.name) headers["X-File-Name"] = encodeURIComponent(file.name);
   }
   // Va antes de validar la URL: leer cookies evita que el build prerenderice datos de sesión
-  if (auth) headers.Authorization = await sessionAuthorization();
+  if (auth) {
+    headers.Authorization = await sessionAuthorization();
+    // Sucursal actual (empresas con Sucursales): el back la valida contra las del usuario
+    const branch = (await cookies()).get(CURRENT_BRANCH_COOKIE)?.value;
+    if (branch) headers["X-Branch-Id"] = branch;
+  }
   const url = apiUrl(path, query);
 
   let response: Response;

@@ -137,7 +137,7 @@ Antes de programar compras, ventas, inventario, productos y facturación hay que
 **Pendientes**
 
 - [ ] Agregar en el admin el submenú **Impuestos → `/app/products/taxes`**.
-- [ ] **Atributos y variantes**.
+- [x] **Atributos y variantes:** resuelto sin variantes; las presentaciones se agrupan con el campo Familia (08/12/2026).
 
 ### 07/12/2026 (tarde): importación/exportación, búsqueda en tiempo real, skeletons y acciones de lista
 
@@ -162,6 +162,38 @@ Antes de programar compras, ventas, inventario, productos y facturación hay que
 **Pendientes**
 
 - [ ] Conectar buscador, orden y acciones a otras listas cuando se definan sus columnas (Empresas, Usuarios...).
+
+### 08/12/2026: módulo de Sucursales
+
+**Cambios** (probado y validado en local)
+
+- **Sucursales** (`/app/branches/branches`, módulo `branches-tenants`): vista de tarjetas (sin tabla, importación ni búsqueda avanzada) con búsqueda en tiempo real, filtro de estatus y la Matriz primero; cada tarjeta muestra código y rol, Matriz y estatus, ciudad, responsable, teléfono, cómo se surte y de cuál sucursal, y CP de expedición.
+- **Ficha y alta** (`components/branches/BranchForm.tsx`): General (nombre, código con la vista de sus series FGDL/NGDL/PGDL, responsable, teléfono y correo), Domicilio, Facturación (CP de expedición), Rol y abastecimiento ("Se surte de" solo con un CEDIS o una Mixta activa), Horario, Matriz y activa. Paginador ‹ › con skeleton. `BranchDelete` explica por qué no se puede eliminar y sugiere archivar.
+- **Componentes genéricos nuevos:** `FieldsAddress` (domicilio; ya lo usa el formulario de Empresas) con `schemas/address.schema.ts` (`addressSchema`, `toAddressValues`, `formatAddress`), y `FieldSchedule` (horario semanal por día).
+- Acciones en `app/actions/branches-actions.ts` (incluye `fetchTenantUserOptions`).
+
+**Pendientes**
+
+- [x] **Usuarios de la empresa:** hecho (ver la sección siguiente).
+
+### 08/12/2026 (tarde): Usuarios, permisos y sucursal actual — fase terminada
+
+**Cambios** (probado y validado en local; fase terminada hasta que se implemente algo nuevo)
+
+- **Usuarios** (`/app/users/users`, módulo contratable `users-for-tenants`): lista con búsqueda en tiempo real y filtro de estatus; ficha y alta en dos pestañas:
+  - **Información general:** nombre, correo, puesto (elige uno existente o crea otro, como Marca y Categoría), teléfono, sucursales con la de por defecto, y activo. Al dar de alta o **Restablecer contraseña** se muestra UNA vez la temporal (`ui/modal/SecretDialog.tsx`).
+  - **Permisos** (`TenantUserPermissions.tsx`): por módulo contratado y por submenú (Productos, Unidades de medida, Impuestos): Puede leer/crear/editar/eliminar y cada campo Visible, Solo lectura u Oculto (botones "Todos…"), aviso si se restringe un obligatorio, y **copiar permisos** de otro usuario. El alta empieza sin acceso a nada; al dueño no se le asignan (tiene todo) y nadie cambia los suyos ni da lo que no tiene.
+- **Permisos aplicados en todas las pantallas** (`lib/tenantAuth/access.ts` `moduleAccess`, mismas reglas que el back): Productos, Unidades, Impuestos, Sucursales y Usuarios muestran Nuevo, Editar, Eliminar, Importar, Archivar/Reactivar según el permiso; el menú solo trae los módulos y submenús que puede leer.
+- **Componentes genéricos nuevos:**
+  - `ui/form/FormTabs.tsx`: pestañas del formulario (también en ProductForm).
+  - `ui/form/fieldAccess.ts` + `FieldWrapper name` + `FormLayout fieldAccess`: campos ocultos o de solo lectura por permiso en cualquier formulario. `ui/form/FieldRestricted.tsx` para campos compuestos (one2many, horario).
+- **Sucursal actual:** `BranchSwitcher` en la barra superior; cookie `erp_branch` y header `X-Branch-Id`.
+- **Contraseña temporal:** la tarjeta dice cuántas veces más se puede posponer y cuándo vence; en el 4.º inicio de sesión ya no se pospone (solo **Salir**) y `TenantShell` muestra solo la tarjeta hasta cambiarla.
+
+**Pendientes**
+
+- [ ] Cerrar sesiones al cambiar la contraseña (ver el pendiente del back).
+- [ ] "Olvidé mi contraseña" (requiere envío de correos).
 
 ---
 

@@ -64,7 +64,7 @@ export default function FieldTextarea<
 
   if (widget === "html") {
     return (
-      <FieldWrapper
+      <FieldWrapper name={name}
         label={label}
         hint={hint}
         error={error?.message}
@@ -86,7 +86,7 @@ export default function FieldTextarea<
   const length = String(field.value ?? "").length;
 
   return (
-    <FieldWrapper
+    <FieldWrapper name={name}
       label={label}
       hint={hint}
       error={error?.message}

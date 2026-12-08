@@ -11,6 +11,7 @@ import StateMessage from "@/components/ui/StateMessage";
 import RecordPager from "@/components/ui/navigation/RecordPager";
 import StatusBadge from "@/components/ui/StatusBadge";
 import { listHref, parseListParams, type RawSearchParams } from "@/lib/listParams";
+import { moduleAccess } from "@/lib/tenantAuth/access";
 import { getCurrentTenant } from "@/lib/tenantSession";
 import { uomReferences } from "@/lib/uoms/interface";
 
@@ -29,8 +30,10 @@ async function UomsView({ searchParams }: { searchParams: Promise<RawSearchParam
   if (!modules.some((module) => module.key === "products")) {
     return <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el módulo de productos." />;
   }
-  // Por ahora solo el dueño administra los catálogos (el back también lo valida)
-  const canEdit = user.role === "owner";
+  // Submenú con permisos propios (el back también lo valida)
+  const access = moduleAccess(user, "products-uoms");
+  if (!access.read) return <StateMessage variant="forbidden" message="No tienes permiso para ver unidades de medida." />;
+  const canEdit = access.update;
   const { id, search, active } = parseListParams(params);
   const isNew = !id && params.view_type === "form";
 
@@ -80,8 +83,8 @@ async function UomsView({ searchParams }: { searchParams: Promise<RawSearchParam
   }
 
   if (isNew) {
-    if (!canEdit) {
-      return <StateMessage variant="forbidden" message="Por ahora solo el dueño de la empresa puede crear unidades." />;
+    if (!access.create) {
+      return <StateMessage variant="forbidden" message="No tienes permiso para crear unidades." />;
     }
     return (
       <>
@@ -94,7 +97,7 @@ async function UomsView({ searchParams }: { searchParams: Promise<RawSearchParam
 
   const shown = filtered ?? all;
   if (!shown.success) return <StateMessage variant="error" message={shown.message} />;
-  return <UomsList uoms={shown.data ?? []} references={references} canCreate={canEdit} />;
+  return <UomsList uoms={shown.data ?? []} references={references} canCreate={access.create} />;
 }
 
 export default function PageUoms({ searchParams }: { searchParams: Promise<RawSearchParams> }) {

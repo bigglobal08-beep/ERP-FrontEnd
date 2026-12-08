@@ -1,0 +1,34 @@
+import type { FieldRestriction, IModuleAccess, ITenantPermissions, ITenantUser } from "@/lib/tenantAuth/interface";
+
+export type { FieldRestriction, IModuleAccess, ITenantPermissions, ITenantUser };
+
+/**
+ * Sección con permisos propios de un módulo contratado (GET /tenant/users/permissions-catalog): un módulo puede
+ * tener varias, una por submenú (Productos: productos, unidades de medida e impuestos).
+ */
+export interface IPermissionModule {
+  // Clave en user.permissions
+  key: string;
+  // Módulo contratado al que pertenece
+  module: string;
+  label: string;
+  // Ruta de su submenú
+  href: string;
+  // Qué significa cada acción en el módulo; delete null = no aplica
+  actions: { read: string; create: string; update: string; delete: string | null };
+  // Todos los campos de su formulario. required: si se restringe, el usuario ya no puede crear ahí
+  fields: { key: string; label: string; required?: boolean }[];
+}
+
+/** Body de alta y edición de un usuario de la empresa. */
+export interface TenantUserInput {
+  name: string;
+  email: string;
+  position: string;
+  phone: string;
+  branchIds: string[];
+  defaultBranchId: string | null;
+  active?: boolean;
+  // Solo al dar de alta o al editar a otro usuario que no sea el dueño
+  permissions?: ITenantPermissions;
+}

@@ -64,7 +64,7 @@ export default function FieldBoolean<
 
   // row: el label va en la columna izquierda como en los demás Fields; col: junto al checkbox
   return (
-    <FieldWrapper
+    <FieldWrapper name={name}
       label={isRow ? label : undefined}
       hint={hint}
       error={error?.message}

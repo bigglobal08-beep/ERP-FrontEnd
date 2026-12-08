@@ -11,6 +11,7 @@ import type { ListSelection } from "@/components/ui/list/useListSelection";
 import { modalConfirm, modalError, withLoading } from "@/components/ui/modal/modal";
 import { parseProductFilters } from "@/lib/products/filters";
 import type { ProductTarget } from "@/lib/products/interface";
+import type { IModuleAccess } from "@/lib/tenantAuth/interface";
 import { PRODUCT_EXPORT_FILTERS, PRODUCTS_DOWNLOAD_PATH, productsTemplateHref } from "@/lib/products/routes";
 
 const NEEDS_SELECTION = "Selecciona productos en la lista";
@@ -18,14 +19,15 @@ const NEEDS_SELECTION = "Selecciona productos en la lista";
 // Menú de engrane de la lista de productos.
 //   Tarjetas: Exportar e Importar.
 //   Lista (tabla): además Archivar, Reactivar y Eliminar sobre los seleccionados.
-// Importar, archivar y eliminar: solo quien edita productos (por ahora el dueño; el back también lo valida).
+// Según los permisos del usuario (el back también lo valida): importar pide crear y editar; archivar y reactivar,
+// editar con el campo Activo editable; eliminar, el permiso de eliminar.
 export default function ProductsActions({
   view,
-  canEdit,
+  access,
   selection,
 }: {
   view: "cards" | "table";
-  canEdit: boolean;
+  access: IModuleAccess;
   selection: ListSelection;
 }) {
   const router = useRouter();
@@ -104,14 +106,20 @@ export default function ProductsActions({
       onSelect: exportFile,
     },
   ];
-  if (canEdit) actions.push({ key: "import", label: "Importar desde Excel", icon: Upload, onSelect: () => setImporting(true) });
-  if (canEdit && view === "table") {
+  const canImport = access.create && access.update;
+  const canArchive = access.update && !access.fields.active;
+  if (canImport) actions.push({ key: "import", label: "Importar desde Excel", icon: Upload, onSelect: () => setImporting(true) });
+  if (view === "table") {
     const disabled = !withSelection;
-    actions.push(
-      { key: "archive", label: "Archivar", icon: Archive, onSelect: () => setActive(false), disabled, hint: NEEDS_SELECTION, separated: true },
-      { key: "restore", label: "Reactivar", icon: ArchiveRestore, onSelect: () => setActive(true), disabled, hint: NEEDS_SELECTION },
-      { key: "delete", label: "Eliminar", icon: Trash2, onSelect: remove, danger: true, disabled, hint: NEEDS_SELECTION, separated: true },
-    );
+    if (canArchive) {
+      actions.push(
+        { key: "archive", label: "Archivar", icon: Archive, onSelect: () => setActive(false), disabled, hint: NEEDS_SELECTION, separated: true },
+        { key: "restore", label: "Reactivar", icon: ArchiveRestore, onSelect: () => setActive(true), disabled, hint: NEEDS_SELECTION },
+      );
+    }
+    if (access.delete) {
+      actions.push({ key: "delete", label: "Eliminar", icon: Trash2, onSelect: remove, danger: true, disabled, hint: NEEDS_SELECTION, separated: true });
+    }
   }
 
   return (
