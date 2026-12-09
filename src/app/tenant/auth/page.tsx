@@ -7,7 +7,7 @@ export default function PageTenantLogin() {
   return (
     <LoginScreen
       subtitle="Inicia sesión en tu empresa"
-      loginAction={tenantLogin}
+      tenantLoginAction={tenantLogin}
       variant="sky"
       showFooter
     />

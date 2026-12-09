@@ -11,7 +11,7 @@ import StatusBadge from "@/components/ui/StatusBadge";
 import { listHref, parseListParams, type RawSearchParams } from "@/lib/listParams";
 import { TAXES_PATH } from "@/lib/taxes/routes";
 import { moduleAccess } from "@/lib/tenantAuth/access";
-import { getCurrentTenant } from "@/lib/tenantSession";
+import { getCurrentTenantUser } from "@/lib/tenantSession";
 
 // El regreso a la lista conserva sus filtros
 const Breadcrumbs = ({ current, params = {} }: { current: string; params?: RawSearchParams }) => (
@@ -24,7 +24,7 @@ const Breadcrumbs = ({ current, params = {} }: { current: string; params?: RawSe
 );
 
 async function TaxesView({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
-  const [params, { user, modules }] = await Promise.all([searchParams, getCurrentTenant()]);
+  const [params, { user, modules }] = await Promise.all([searchParams, getCurrentTenantUser()]);
   if (!modules.some((module) => module.key === "products")) {
     return <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el módulo de productos." />;
   }

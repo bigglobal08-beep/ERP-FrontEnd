@@ -27,6 +27,8 @@ type FieldTextareaProps<TFieldValues extends FieldValues> = Omit<
   // Se ejecuta cuando el usuario cambia el valor (como @api.onchange de Odoo)
   onChange?: FieldChangeHandler<string, TFieldValues>;
   hint?: string;
+  // Explicación del campo: ícono de ayuda junto al label
+  info?: string;
   // text: textarea simple | html: editor enriquecido (tablas, alertas, imágenes)
   widget?: "text" | "html";
   // Solo html: sube la imagen y devuelve su URL (sin esto se inserta en base64)
@@ -42,6 +44,7 @@ export default function FieldTextarea<
   direction,
   onChange: onChangeProp,
   hint,
+  info,
   widget = "text",
   onUploadImage,
   rules,
@@ -67,6 +70,7 @@ export default function FieldTextarea<
       <FieldWrapper name={name}
         label={label}
         hint={hint}
+        info={info}
         error={error?.message}
         direction={direction}
       >
@@ -89,6 +93,7 @@ export default function FieldTextarea<
     <FieldWrapper name={name}
       label={label}
       hint={hint}
+      info={info}
       error={error?.message}
       direction={direction}
     >

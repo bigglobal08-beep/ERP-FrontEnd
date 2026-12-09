@@ -1,7 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useId, useState, type KeyboardEvent } from "react";
+import { useId, useRef, useState, type KeyboardEvent } from "react";
 import {
   useController,
   type FieldPath,
@@ -20,11 +20,18 @@ type FieldMany2manyProps<TFieldValues extends FieldValues> = {
   label?: string;
   direction?: FieldDirection;
   hint?: string;
+  // Explicación del campo: ícono de ayuda junto al label
+  info?: string;
   placeholder?: string;
   max?: number;
   emptyText?: string;
   rules?: RegisterOptions<TFieldValues>;
+  // Búsqueda contra el back para catálogos grandes (ej. empleados): recibe lo escrito y regresa las opciones.
+  // Con ella, `options` solo sirve para mostrar los ya elegidos
+  loadOptions?: (search: string) => Promise<Many2oneOption[]>;
 };
+
+const SEARCH_DELAY_MS = 250;
 
 /**
  * Selector many2many: guarda una lista de ids (string[]). Cada registro elegido es un chip con X; se agregan
@@ -37,10 +44,12 @@ export default function FieldMany2many<TFieldValues extends FieldValues = FieldV
   label,
   direction,
   hint,
+  info,
   placeholder = "Agregar...",
   max = 50,
   emptyText = "Ninguno",
   rules,
+  loadOptions,
 }: FieldMany2manyProps<TFieldValues>) {
   const listId = useId();
   const { editing } = useFormEditing();
@@ -54,15 +63,43 @@ export default function FieldMany2many<TFieldValues extends FieldValues = FieldV
   const [open, setOpen] = useState(false);
   const [highlighted, setHighlighted] = useState(0);
 
-  const byId = new Map(options.map((option) => [option.value, option]));
+  // ---- Búsqueda contra el back (loadOptions) ----
+  const [remote, setRemote] = useState<Many2oneOption[] | null>(null);
+  const [loading, setLoading] = useState(false);
+  // Los elegidos de una búsqueda, para seguir mostrando su nombre aunque ya no estén en los resultados
+  const [picked, setPicked] = useState<Many2oneOption[]>([]);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastRequest = useRef(0);
+  const searchRemote = (query: string, delay = SEARCH_DELAY_MS) => {
+    if (!loadOptions) return;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(async () => {
+      const request = ++lastRequest.current;
+      setLoading(true);
+      try {
+        const found = await loadOptions(query);
+        // Solo la respuesta de la última búsqueda (las anteriores pudieron llegar tarde)
+        if (request === lastRequest.current) setRemote(found);
+      } catch {
+        if (request === lastRequest.current) setRemote([]);
+      } finally {
+        if (request === lastRequest.current) setLoading(false);
+      }
+    }, delay);
+  };
+
+  const byId = new Map([...picked, ...options].map((option) => [option.value, option]));
   const search = normalizeText(text);
-  const items = options.filter(
-    (option) => !ids.includes(option.value) && normalizeText(`${option.label} ${option.hint ?? ""}`).includes(search),
-  );
+  const items = loadOptions
+    ? (remote ?? []).filter((option) => !ids.includes(option.value))
+    : options.filter(
+        (option) => !ids.includes(option.value) && normalizeText(`${option.label} ${option.hint ?? ""}`).includes(search),
+      );
   const active = Math.min(highlighted, Math.max(items.length - 1, 0));
 
   const add = (option: Many2oneOption | undefined) => {
     if (!option || ids.length >= max) return;
+    if (loadOptions) setPicked((current) => [...current, option]);
     onChange([...ids, option.value]);
     setText("");
     setHighlighted(0);
@@ -89,7 +126,7 @@ export default function FieldMany2many<TFieldValues extends FieldValues = FieldV
   };
 
   return (
-    <FieldWrapper name={name} label={label} hint={hint} error={error?.message} direction={direction}>
+    <FieldWrapper name={name} label={label} hint={hint} info={info} error={error?.message} direction={direction}>
       <div className="relative">
         <div className={`input h-auto min-h-10 w-full flex-wrap gap-1 py-1.5 ${error ? "input-error" : ""}`} aria-invalid={!!error}>
           {ids.map((id) => {
@@ -124,11 +161,13 @@ export default function FieldMany2many<TFieldValues extends FieldValues = FieldV
               placeholder={ids.length ? "" : placeholder}
               className="min-w-24 flex-1"
               onFocus={() => {
+                searchRemote("", 0);
                 setHighlighted(0);
                 setOpen(true);
               }}
               onChange={(event) => {
                 setText(event.target.value);
+                searchRemote(event.target.value);
                 setHighlighted(0);
                 setOpen(true);
               }}
@@ -149,8 +188,11 @@ export default function FieldMany2many<TFieldValues extends FieldValues = FieldV
             role="listbox"
             className="bg-base-100 border-base-300 rounded-box absolute top-full z-30 mt-1 max-h-64 w-full overflow-y-auto border p-1 shadow-lg"
           >
-            {!items.length && (
-              <li className="text-base-content/50 px-3 py-2 text-sm">{options.length && !text ? "Ya están todos" : "Sin resultados"}</li>
+            {loading && !items.length && <li className="text-base-content/50 px-3 py-2 text-sm">Buscando...</li>}
+            {!loading && !items.length && (
+              <li className="text-base-content/50 px-3 py-2 text-sm">
+                {!loadOptions && options.length && !text ? "Ya están todos" : "Sin resultados"}
+              </li>
             )}
             {items.map((option, index) => (
               <li key={option.value} role="presentation">

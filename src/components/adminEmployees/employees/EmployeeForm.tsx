@@ -1,0 +1,314 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { useWatch } from "react-hook-form";
+import { createEmployee, updateEmployee } from "@/app/actions/employees-actions";
+import ConditionalRender from "@/components/ui/ConditionalRender";
+import type { FieldAccess } from "@/components/ui/form/fieldAccess";
+import FieldBoolean from "@/components/ui/form/FieldBoolean";
+import FieldDate from "@/components/ui/form/FieldDate";
+import FieldMany2one, { type Many2oneOption } from "@/components/ui/form/FieldMany2one";
+import FieldNumber from "@/components/ui/form/FieldNumber";
+import FieldOne2many from "@/components/ui/form/FieldOne2many";
+import FieldRestricted from "@/components/ui/form/FieldRestricted";
+import FieldText from "@/components/ui/form/FieldText";
+import FormFields from "@/components/ui/form/FormFields";
+import FormGroup from "@/components/ui/form/FormGroup";
+import FormLayout from "@/components/ui/form/FormLayout";
+import FormTabs from "@/components/ui/form/FormTabs";
+import { modalConfirm, withLoading } from "@/components/ui/modal/modal";
+import SecretDialog from "@/components/ui/modal/SecretDialog";
+import useActionError from "@/hooks/useActionError";
+import useZodForm from "@/hooks/useZodForm";
+import {
+  GENDER_OPTIONS,
+  type IEmployee,
+  type IEmployeeFormOptions,
+  type IUserOption,
+} from "@/lib/adminEmployees/interface";
+import { employeeHref } from "@/lib/adminEmployees/routes";
+import {
+  changedFields,
+  employeeSchema,
+  NO_USER,
+  toEmployeeInput,
+  toEmployeeValues,
+  type EmployeeSchemaInput,
+  type EmployeeSchemaType,
+} from "@/schemas/employee.schema";
+
+type Values = EmployeeSchemaInput;
+
+// Los errores del teléfono llegan por subcampo (phone.e164Number): se marcan en el campo de texto
+const mapField = (field: string) => field.replace(/^((?:emergencyContacts\.\d+\.)?phone)\..+$/, "$1");
+
+const newContact = () => ({ name: "", kinship: "", phone: "", phoneOriginal: null });
+
+/** El NIP recién generado: se muestra UNA vez para entregarlo al empleado. */
+export function NipDialog({ employeeNumber, nip, onClose }: { employeeNumber: number; nip: string; onClose: () => void }) {
+  return (
+    <SecretDialog
+      title={`NIP del empleado #${employeeNumber}`}
+      message="Entrégalo al empleado. Con su número y este NIP entra al sistema y checa. No se vuelve a mostrar."
+      secret={nip}
+      large
+      copiedLabel="Copiado"
+      onClose={onClose}
+    />
+  );
+}
+
+/**
+ * Alta y ficha de un empleado. Los campos ocultos por permiso no se pintan (el back los manda en null) y los de
+ * solo lectura quedan bloqueados. El PATCH manda solo lo que cambió. Al darlo de alta se muestra UNA vez su NIP.
+ */
+export default function EmployeeForm({
+  employee,
+  options,
+  users,
+  withBranches,
+  canEdit,
+  fieldAccess,
+}: {
+  employee?: IEmployee;
+  options: IEmployeeFormOptions;
+  // Usuarios para ligar; null si no se pudieron leer
+  users: IUserOption[] | null;
+  // La empresa tiene Sucursales
+  withBranches: boolean;
+  // Puede editar (en el alta, crear)
+  canEdit: boolean;
+  fieldAccess: FieldAccess;
+}) {
+  const isCreate = !employee;
+  const router = useRouter();
+  const [tab, setTab] = useState("general");
+  const initialValues = toEmployeeValues(employee, fieldAccess);
+  const methods = useZodForm(employeeSchema, { defaultValues: initialValues });
+  const showError = useActionError(methods.setError, mapField);
+  const departmentId = useWatch({ control: methods.control, name: "departmentId" });
+  // NIP recién generado en el alta (y la ficha a la que se va al cerrar)
+  const [nip, setNip] = useState<{ nip: string; employeeNumber: number; id: string } | null>(null);
+
+  // Activos de form-options, más los que ya tenía el empleado aunque estén archivados (se conservan)
+  const withCurrent = (list: { id: string; name: string }[], current: { id: string; name: string } | null | undefined): Many2oneOption[] => {
+    const items = list.map((item) => ({ value: item.id, label: item.name }));
+    return current && !items.some((item) => item.value === current.id) ? [...items, { value: current.id, label: `${current.name} (archivado)` }] : items;
+  };
+  const departmentOptions = withCurrent(options.departments, employee?.department);
+  const positionOptions = withCurrent(
+    options.positions.filter((position) => position.departmentId === departmentId),
+    employee?.position && employee.departmentId === departmentId ? employee.position : null,
+  );
+  const shiftOptions = options.shifts.map((shift) => ({ value: shift.id, label: shift.name }));
+  const branchOptions = options.branches.map((branch) => ({ value: branch.id, label: branch.name, hint: branch.code }));
+  const userOptions: Many2oneOption[] = [
+    { value: NO_USER, label: "Sin usuario" },
+    ...(users ?? []).map((user) => ({ value: user.id, label: user.name, hint: user.email })),
+  ];
+
+  const restricted = Object.keys(fieldAccess);
+
+  const onSubmit = async (values: EmployeeSchemaType) => {
+    const input = toEmployeeInput(values);
+    // Lo guardado, para mandar solo lo que cambió (si lo guardado ya no pasa la validación, va todo lo permitido)
+    const saved = employee ? employeeSchema.safeParse(initialValues) : null;
+    const previous = saved?.success ? toEmployeeInput(saved.data) : null;
+    const body = changedFields(input, previous, restricted);
+    if (!isCreate && !Object.keys(body).length) return;
+    if (!(await modalConfirm(isCreate ? "¿Seguro que quieres dar de alta al empleado?" : "¿Seguro que quieres guardar los cambios del empleado?"))) {
+      return false;
+    }
+
+    const res = await withLoading(employee ? updateEmployee(employee.id, body) : createEmployee(input), "Guardando empleado...");
+    if (!res.success) {
+      // 409 de número o usuario ligado repetidos: se marca en su campo igual que un error de validación
+      await showError(res.status === 409 && res.fieldErrors?.length ? { ...res, status: 400 } : res);
+      return false;
+    }
+    const createdNip = res.dataExtra?.nip;
+    if (isCreate && typeof createdNip === "string" && res.data) {
+      setTab("general");
+      setNip({ nip: createdNip, employeeNumber: res.data.employeeNumber, id: res.data.id });
+      return;
+    }
+    router.refresh();
+  };
+
+  return (
+    <>
+      <FormLayout
+        methods={methods}
+        onSubmit={onSubmit}
+        readMode={!isCreate}
+        canEdit={canEdit}
+        resetAfterSave={isCreate}
+        fieldAccess={fieldAccess}
+      >
+        <FormTabs
+          tabs={[
+            { id: "general", label: "Datos generales" },
+            { id: "job", label: "Puesto y nómina" },
+            { id: "contacts", label: "Contactos de emergencia", hidden: fieldAccess.emergencyContacts === "hidden" },
+            { id: "access", label: "Acceso", hidden: fieldAccess.userId === "hidden" },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
+        <FormFields disabled={!canEdit}>
+          {/* Las pestañas se ocultan sin desmontar: sus campos siguen en la validación */}
+          <div className={tab === "general" ? "flex flex-col gap-6" : "hidden"}>
+            <FormGroup title="Datos generales" md={3}>
+              <FieldText<Values>
+                name="employeeNumber"
+                label="Número de empleado"
+                inputMode="numeric"
+                maxLength={9}
+                placeholder={isCreate ? "El siguiente disponible" : undefined}
+                info="Es el mismo número del checador y con él entra el empleado. Vacío = el siguiente disponible."
+              />
+              <FieldText<Values> name="firstName" label="Nombre(s) *" maxLength={80} />
+              <FieldText<Values> name="lastName" label="Apellidos *" maxLength={80} />
+              <FieldText<Values> name="email" label="Correo" maxLength={254} inputMode="email" />
+              <FieldText<Values> name="phone" label="Teléfono" maxLength={30} inputMode="tel" hint="10 dígitos" />
+              <FieldDate<Values> name="birthDate" label="Fecha de nacimiento" />
+              <FieldMany2one<Values> name="gender" label="Sexo" options={GENDER_OPTIONS} allowClear />
+            </FormGroup>
+
+            <FormGroup title="Datos fiscales" md={3}>
+              <FieldText<Values> name="curp" label="CURP" maxLength={18} className="uppercase" hint="18 caracteres" />
+              <FieldText<Values> name="rfc" label="RFC" maxLength={13} className="uppercase" hint="Persona física, 13 caracteres" />
+              <FieldText<Values>
+                name="nss"
+                label="NSS"
+                maxLength={11}
+                inputMode="numeric"
+                info="Número de seguridad social del IMSS, 11 dígitos."
+              />
+            </FormGroup>
+          </div>
+
+          <div className={tab === "job" ? "flex flex-col gap-6" : "hidden"}>
+            <FormGroup title="Puesto" md={3}>
+              <FieldMany2one<Values>
+                name="departmentId"
+                label="Departamento"
+                options={departmentOptions}
+                allowClear
+                // El puesto debe ser del departamento: al cambiarlo se limpia
+                onChange={(_, form) => form.setValue("positionId", null, { shouldDirty: true })}
+              />
+              <FieldMany2one<Values>
+                name="positionId"
+                label="Puesto"
+                options={positionOptions}
+                allowClear
+                placeholder={departmentId ? "Selecciona..." : "Elige primero el departamento"}
+              />
+              <ConditionalRender cond={withBranches}>
+                <FieldMany2one<Values> name="branchId" label="Sucursal" options={branchOptions} allowClear />
+              </ConditionalRender>
+              <FieldMany2one<Values>
+                name="shiftId"
+                label="Turno"
+                options={shiftOptions}
+                allowClear
+                info="Horario que se usa para el checador, retardos y faltas."
+              />
+              <FieldDate<Values>
+                name="hireDate"
+                label="Fecha de ingreso *"
+                info="La antigüedad (vacaciones) se cuenta desde aquí. Después de un reingreso es la fecha del reingreso."
+              />
+            </FormGroup>
+
+            <FormGroup title="Nómina" md={3}>
+              <FieldNumber<Values>
+                name="dailyWage"
+                label="Salario diario"
+                widget="monetary"
+                info="Solo lo ven quienes tienen permiso. Se usa en los cálculos de nómina."
+              />
+              <FieldText<Values>
+                name="payrollKey"
+                label="Clave de nómina"
+                maxLength={20}
+                info="Clave del empleado en tu sistema de nómina (ej. NOMIPAQ)."
+              />
+            </FormGroup>
+
+            <FormGroup
+              title="Participación en cálculos"
+              info="Apagado: el empleado no entra en faltas automáticas, prenómina, vales, bonos ni reportes del checador, pero puede checar y sus datos de RH siguen igual. Sirve para dar de alta la empresa por etapas. Desde: a partir de qué día participa (vacío = siempre)."
+              md={3}
+            >
+              <FieldBoolean<Values> name="reportsParticipation.active" label="Participa en cálculos" variant="toggle" />
+              <FieldDate<Values> name="reportsParticipation.since" label="Desde" placeholder="Siempre" />
+            </FormGroup>
+          </div>
+
+          <div className={tab === "contacts" ? "" : "hidden"}>
+            <FieldRestricted name="emergencyContacts">
+              <FieldOne2many<Values>
+                name="emergencyContacts"
+                label="Contactos de emergencia"
+                hint="Hasta 5"
+                max={5}
+                addLabel="Agregar contacto"
+                emptyText="Sin contactos de emergencia."
+                newRow={newContact}
+                columns={[
+                  {
+                    key: "name",
+                    label: "Nombre",
+                    className: "min-w-48",
+                    render: (path) => <FieldText<Values> name={`${path}.name` as "emergencyContacts.0.name"} maxLength={100} />,
+                  },
+                  {
+                    key: "kinship",
+                    label: "Parentesco",
+                    className: "min-w-36",
+                    render: (path) => <FieldText<Values> name={`${path}.kinship` as "emergencyContacts.0.kinship"} maxLength={40} />,
+                  },
+                  {
+                    key: "phone",
+                    label: "Teléfono",
+                    className: "min-w-36",
+                    render: (path) => (
+                      <FieldText<Values> name={`${path}.phone` as "emergencyContacts.0.phone"} maxLength={30} inputMode="tel" />
+                    ),
+                  },
+                ]}
+              />
+            </FieldRestricted>
+          </div>
+
+          <div className={tab === "access" ? "flex flex-col gap-4" : "hidden"}>
+            <FormGroup md={2}>
+              <FieldMany2one<Values>
+                name="userId"
+                label="Usuario ligado"
+                options={userOptions}
+                hint={users ? undefined : "No se pudo leer la lista de usuarios"}
+                info="Con usuario ligado, el empleado entra solo con el correo y contraseña de ese usuario y ve también sus pantallas de empleado. Sin usuario, entra con su número y su NIP o contraseña."
+              />
+            </FormGroup>
+          </div>
+        </FormFields>
+      </FormLayout>
+
+      {nip && (
+        <NipDialog
+          employeeNumber={nip.employeeNumber}
+          nip={nip.nip}
+          onClose={() => {
+            const id = nip.id;
+            setNip(null);
+            router.push(employeeHref(id));
+          }}
+        />
+      )}
+    </>
+  );
+}

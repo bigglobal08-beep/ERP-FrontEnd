@@ -250,7 +250,8 @@ export default function CompanyModulesManager({
                 </div>
               </div>
               <ConditionalRender cond={module.children.length > 0}>
-                <ul className="divide-base-200 divide-y">
+                {/* Alto de unos 10 submenús (~49px cada uno); los demás se ven con scroll dentro de la tarjeta */}
+                <ul className="divide-base-200 max-h-[30.5rem] divide-y overflow-y-auto overscroll-contain pr-1">
                   {module.children.map((child) => (
                     <li key={child.id} className="flex items-center justify-between gap-2 py-1.5">
                       <div className="min-w-0 text-sm">

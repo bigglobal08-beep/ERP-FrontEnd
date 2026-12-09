@@ -27,6 +27,8 @@ type FieldSelectProps<TFieldValues extends FieldValues> = Omit<
   // Se ejecuta cuando el usuario cambia el valor (como @api.onchange de Odoo)
   onChange?: FieldChangeHandler<SelectOption["value"] | null, TFieldValues>;
   hint?: string;
+  // Explicación del campo: ícono de ayuda junto al label
+  info?: string;
   placeholder?: string;
   rules?: RegisterOptions<TFieldValues>;
 };
@@ -40,6 +42,7 @@ export default function FieldSelect<
   direction,
   onChange: onChangeProp,
   hint,
+  info,
   placeholder = "Selecciona una opción",
   rules,
   className = "",
@@ -59,6 +62,7 @@ export default function FieldSelect<
     <FieldWrapper name={name}
       label={label}
       hint={hint}
+      info={info}
       error={error?.message}
       direction={direction}
     >

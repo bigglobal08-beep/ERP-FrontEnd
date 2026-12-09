@@ -1,0 +1,182 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState, type ReactNode } from "react";
+import ConditionalRender from "@/components/ui/ConditionalRender";
+import FormTabs, { type FormTab } from "@/components/ui/form/FormTabs";
+import type {
+  EmployeeSettingsSection,
+  IEmployeeSettings,
+  IEmployeeRef,
+  IHoliday,
+  IPayPeriod,
+  IPermissionType,
+  IPeriodsRescheduled,
+  IShift,
+} from "@/lib/adminEmployees/interface";
+import type { ActionResponse } from "@/lib/definitions";
+import type { IModuleAccess } from "@/lib/tenantAuth/interface";
+import ApproversTab from "./ApproversTab";
+import HolidaysTab from "./HolidaysTab";
+import PayrollTab from "./PayrollTab";
+import PermissionTypesTab from "./PermissionTypesTab";
+import { AbsencesForm, ActsForm, AttendanceForm, GeneralForm, OvertimeForm, PrepayrollForm } from "./RuleForms";
+import { SettingsSavedContext } from "./SettingsSection";
+import ShiftsTab from "./ShiftsTab";
+import VacationsForm from "./VacationsForm";
+
+type TabId = EmployeeSettingsSection | "holidays" | "shifts" | "permissionTypes";
+
+const SECTION_TABS: { id: EmployeeSettingsSection; label: string }[] = [
+  { id: "general", label: "General" },
+  { id: "payroll", label: "Periodos de nómina" },
+  { id: "attendance", label: "Checador" },
+  { id: "absences", label: "Faltas" },
+  { id: "vacations", label: "Vacaciones" },
+  { id: "overtime", label: "Horas extras" },
+  { id: "prepayroll", label: "Prenómina" },
+  { id: "acts", label: "Actas de inasistencia" },
+  { id: "approvers", label: "Aprobadores" },
+];
+
+const CATALOG_TABS: { id: TabId; label: string }[] = [
+  { id: "holidays", label: "Festivos" },
+  { id: "shifts", label: "Turnos" },
+  { id: "permissionTypes", label: "Tipos de permiso" },
+];
+
+// Tolerancias por defecto de un turno nuevo si la pestaña Checador está oculta (valores de fábrica del back)
+const FALLBACK_TOLERANCES = { bonusEarlyMinutes: 5, lateToleranceMinutes: 10 };
+
+/**
+ * Configuración de Administración de empleados: una pestaña por sección de reglas (cada una guarda solo la suya)
+ * y los catálogos. Las secciones ocultas por permiso no se muestran (el back las manda en null); las de solo
+ * lectura se ven sin botón Guardar.
+ */
+export default function EmployeeConfig({
+  settings: initialSettings,
+  periods,
+  holidays,
+  shifts,
+  permissionTypes,
+  access,
+  year,
+  currentYear,
+  initialTab,
+  approverRefs,
+}: {
+  settings: IEmployeeSettings;
+  periods: ActionResponse<IPayPeriod[]>;
+  holidays: ActionResponse<IHoliday[]>;
+  shifts: ActionResponse<IShift[]>;
+  permissionTypes: ActionResponse<IPermissionType[]>;
+  access: IModuleAccess;
+  year: number;
+  currentYear: number;
+  initialTab?: string;
+  // Nombre y número de los aprobadores ya guardados
+  approverRefs: IEmployeeRef[];
+}) {
+  const router = useRouter();
+  // Lo que regresó el back al guardar: no hace falta volver a pedir la configuración
+  const [settings, setSettings] = useState(initialSettings);
+
+  const isVisible = (section: EmployeeSettingsSection) => settings[section] !== null && access.fields[section] !== "hidden";
+  const isEditable = (section: EmployeeSettingsSection) => access.update && access.fields[section] !== "readonly";
+
+  const tabs: FormTab[] = [
+    ...SECTION_TABS.map((tab) => ({ ...tab, hidden: !isVisible(tab.id) })),
+    ...CATALOG_TABS,
+  ];
+  const visibleIds = tabs.filter((tab) => !tab.hidden).map((tab) => tab.id as TabId);
+  const [tab, setTab] = useState<TabId>(
+    initialTab && visibleIds.includes(initialTab as TabId) ? (initialTab as TabId) : visibleIds[0],
+  );
+
+  // La pestaña va en la URL sin navegar (no vuelve a pedir datos): sirve para recargar o compartir el enlace
+  const changeTab = (id: string) => {
+    setTab(id as TabId);
+    const params = new URLSearchParams(window.location.search);
+    params.set("tab", id);
+    window.history.replaceState(null, "", `?${params.toString()}`);
+  };
+
+  const onSaved = (saved: IEmployeeSettings, rescheduled: IPeriodsRescheduled | null) => {
+    setSettings(saved);
+    // Con periodos reprogramados se vuelve a pedir la tabla de periodos
+    if (rescheduled) router.refresh();
+  };
+
+  // Cada formulario se vuelve a montar solo cuando cambian los datos de su sección (no se pierden cambios de otras pestañas)
+  const panel = (id: TabId, content: ReactNode) => (
+    <div role="tabpanel" hidden={tab !== id}>
+      {content}
+    </div>
+  );
+  const { general, payroll, attendance, absences, vacations, overtime, prepayroll, acts, approvers } = settings;
+
+  return (
+    <SettingsSavedContext value={onSaved}>
+      <FormTabs tabs={tabs} value={tab} onChange={changeTab} />
+
+      <ConditionalRender cond={!!general && isVisible("general")}>
+        {general && panel("general", <GeneralForm key={JSON.stringify(general)} values={general} editable={isEditable("general")} payrollFrequency={payroll?.frequency ?? null} />)}
+      </ConditionalRender>
+      <ConditionalRender cond={!!payroll && isVisible("payroll")}>
+        {payroll &&
+          panel(
+            "payroll",
+            <PayrollTab values={payroll} editable={isEditable("payroll")} periods={periods} year={year} currentYear={currentYear} canCreate={access.create} />,
+          )}
+      </ConditionalRender>
+      <ConditionalRender cond={!!attendance && isVisible("attendance")}>
+        {attendance && panel("attendance", <AttendanceForm key={JSON.stringify(attendance)} values={attendance} editable={isEditable("attendance")} />)}
+      </ConditionalRender>
+      <ConditionalRender cond={!!absences && isVisible("absences")}>
+        {absences && panel("absences", <AbsencesForm key={JSON.stringify(absences)} values={absences} editable={isEditable("absences")} />)}
+      </ConditionalRender>
+      <ConditionalRender cond={!!vacations && isVisible("vacations")}>
+        {vacations &&
+          panel(
+            "vacations",
+            <VacationsForm key={JSON.stringify(vacations)} values={vacations} editable={isEditable("vacations")} lftTable={settings.lftVacationTable} />,
+          )}
+      </ConditionalRender>
+      <ConditionalRender cond={!!overtime && isVisible("overtime")}>
+        {overtime && panel("overtime", <OvertimeForm key={JSON.stringify(overtime)} values={overtime} editable={isEditable("overtime")} />)}
+      </ConditionalRender>
+      <ConditionalRender cond={!!prepayroll && isVisible("prepayroll")}>
+        {prepayroll && panel("prepayroll", <PrepayrollForm key={JSON.stringify(prepayroll)} values={prepayroll} editable={isEditable("prepayroll")} />)}
+      </ConditionalRender>
+      <ConditionalRender cond={!!acts && isVisible("acts")}>
+        {acts && panel("acts", <ActsForm key={JSON.stringify(acts)} values={acts} editable={isEditable("acts")} />)}
+      </ConditionalRender>
+      <ConditionalRender cond={!!approvers && isVisible("approvers")}>
+        {approvers &&
+          panel(
+            "approvers",
+            <ApproversTab key={JSON.stringify(approvers)} values={approvers} editable={isEditable("approvers")} known={approverRefs} />,
+          )}
+      </ConditionalRender>
+
+      {panel(
+        "holidays",
+        <HolidaysTab holidays={holidays} year={year} currentYear={currentYear} canCreate={access.create} canUpdate={access.update} canDelete={access.delete} />,
+      )}
+      {panel(
+        "shifts",
+        <ShiftsTab
+          shifts={shifts}
+          defaultTolerances={
+            attendance
+              ? { bonusEarlyMinutes: attendance.bonusEarlyMinutes, lateToleranceMinutes: attendance.lateToleranceMinutes }
+              : FALLBACK_TOLERANCES
+          }
+          canCreate={access.create}
+          canUpdate={access.update}
+        />,
+      )}
+      {panel("permissionTypes", <PermissionTypesTab types={permissionTypes} canCreate={access.create} canUpdate={access.update} />)}
+    </SettingsSavedContext>
+  );
+}

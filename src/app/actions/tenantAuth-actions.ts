@@ -5,8 +5,9 @@ import type { ActionResponse } from "@/lib/definitions";
 import { getHostContext } from "@/lib/hostContext";
 import { clearTenantSessionCookie, setTenantSessionCookie } from "@/lib/session";
 import type {
+  IEmployeeSelf,
   ITenantLoginResponse,
-  ITenantLoginUser,
+  ITenantLoginResult,
   ITenantUser,
 } from "@/lib/tenantAuth/interface";
 import type {
@@ -14,10 +15,11 @@ import type {
   TemporaryPasswordSchemaType,
 } from "@/schemas/password.schema";
 
+// identifier: correo (usuario del ERP) o número de empleado (empleado sin usuario)
 export async function tenantLogin(credentials: {
-  email: string;
+  identifier: string;
   password: string;
-}): Promise<ActionResponse<ITenantLoginUser>> {
+}): Promise<ActionResponse<ITenantLoginResult>> {
   // La empresa sale del host de la petición, nunca de lo que mande el navegador
   const context = await getHostContext();
   if (context.type !== "tenant") {
@@ -27,7 +29,7 @@ export async function tenantLogin(credentials: {
   const res = await runAction(() =>
     apiRequest<ITenantLoginResponse>("POST", "/tenant/auth/login", {
       body: {
-        email: credentials.email,
+        identifier: credentials.identifier,
         password: credentials.password,
         tenant: context.slug,
       },
@@ -45,23 +47,29 @@ export async function tenantLogin(credentials: {
     };
   }
 
+  // La cookie se guarda igual para usuario y empleado
   await setTenantSessionCookie(res.data.token);
   // El token no regresa al navegador. Del usuario solo va lo que pide el aviso de contraseña temporal
-  const user = res.data.user;
+  const profile = res.data.profile === "employee" ? "employee" : "user";
+  const user = profile === "user" ? res.data.user : null;
   return {
     success: true,
     status: res.status,
     message: res.message,
-    data: user
-      ? {
-          id: user.id,
-          name: user.name,
-          mustChangePassword: user.mustChangePassword === true,
-          mustChangePasswordNow: user.mustChangePasswordNow === true,
-          passwordPostponesLeft: user.passwordPostponesLeft ?? 0,
-          temporaryPasswordExpiresAt: user.temporaryPasswordExpiresAt ?? null,
-        }
-      : undefined,
+    data: {
+      profile,
+      suggestPassword: profile === "employee" && res.data.suggestPassword === true,
+      user: user
+        ? {
+            id: user.id,
+            name: user.name,
+            mustChangePassword: user.mustChangePassword === true,
+            mustChangePasswordNow: user.mustChangePasswordNow === true,
+            passwordPostponesLeft: user.passwordPostponesLeft ?? 0,
+            temporaryPasswordExpiresAt: user.temporaryPasswordExpiresAt ?? null,
+          }
+        : null,
+    },
   };
 }
 
@@ -106,4 +114,30 @@ export async function changeTenantPassword(data: ChangePasswordSchemaType) {
     { path: "/tenant/app", type: "layout" },
   );
   return { ...res, data: undefined };
+}
+
+// Empleado sin usuario: crea su contraseña (sin pedir nada más) o la cambia (con la actual)
+export async function saveEmployeePassword(data: {
+  currentPassword?: string;
+  newPassword: string;
+  confirmPassword: string;
+}) {
+  const res = await runAction(
+    () =>
+      apiRequest<{ employee: IEmployeeSelf }>("PUT", "/tenant/auth/me/employee-password", {
+        body: {
+          ...(data.currentPassword ? { currentPassword: data.currentPassword } : {}),
+          newPassword: data.newPassword,
+          confirmPassword: data.confirmPassword,
+        },
+      }),
+    // Ruta real en disco: el proxy reescribe /app hacia /tenant/app
+    { path: "/tenant/app", type: "layout" },
+  );
+  return { ...res, data: undefined };
+}
+
+// Cambio desde Mi perfil del empleado: misma forma que el de los usuarios (pide la actual)
+export async function changeEmployeePassword(data: ChangePasswordSchemaType) {
+  return saveEmployeePassword(data);
 }

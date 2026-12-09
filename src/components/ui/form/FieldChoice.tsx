@@ -20,6 +20,8 @@ type FieldChoiceProps<TFieldValues extends FieldValues> = {
   // Se ejecuta cuando el usuario cambia el valor (como @api.onchange de Odoo)
   onChange?: FieldChangeHandler<SelectOption["value"][], TFieldValues>;
   hint?: string;
+  // Explicación del campo: ícono de ayuda junto al label
+  info?: string;
   // checkbox: casillas clásicas | buttons: grupo de botones (varios activos)
   variant?: "checkbox" | "buttons";
   orientation?: "vertical" | "horizontal";
@@ -38,6 +40,7 @@ export default function FieldChoice<
   direction,
   onChange: onChangeProp,
   hint,
+  info,
   variant = "checkbox",
   orientation = "vertical",
   disabled,
@@ -82,6 +85,7 @@ export default function FieldChoice<
     <FieldWrapper name={name}
       label={label}
       hint={hint}
+      info={info}
       error={error?.message}
       direction={direction}
     >

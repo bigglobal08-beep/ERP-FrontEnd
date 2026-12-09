@@ -152,6 +152,17 @@ form[data-readonly="true"] .select:disabled {
   background-image: none;
 }
 
+/* Switches encendidos en verde (fondo verde y botón blanco); apagados se quedan como los pone daisyUI */
+.toggle:is(:checked, [aria-checked="true"]) {
+  --input-color: var(--color-success);
+  background-color: var(--color-success);
+  border-color: var(--color-success);
+}
+
+.toggle:is(:checked, [aria-checked="true"])::before {
+  background-color: var(--color-success-content);
+}
+
 form[data-readonly="true"] :is(.toggle, .checkbox):disabled {
   opacity: 1;
   cursor: default;

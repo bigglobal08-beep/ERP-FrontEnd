@@ -32,6 +32,8 @@ type FieldFileProps<TFieldValues extends FieldValues> = {
   // Se ejecuta cuando el usuario cambia el valor (como @api.onchange de Odoo)
   onChange?: FieldChangeHandler<FileValue, TFieldValues>;
   hint?: string;
+  // Explicación del campo: ícono de ayuda junto al label
+  info?: string;
   accept?: string;
   disabled?: boolean;
   rules?: RegisterOptions<TFieldValues>;
@@ -81,6 +83,7 @@ export default function FieldFile<
   direction,
   onChange: onChangeProp,
   hint = "PDF, imágenes u hojas de cálculo",
+  info,
   accept = "application/pdf,image/*,.xlsx,.xls,.csv",
   disabled,
   rules,
@@ -145,6 +148,7 @@ export default function FieldFile<
     <FieldWrapper name={name}
       label={label}
       hint={hint}
+      info={info}
       error={error?.message}
       direction={direction}
     >

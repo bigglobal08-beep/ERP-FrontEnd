@@ -3,7 +3,7 @@ import ConditionalRender from "@/components/ui/ConditionalRender";
 import SiteFooter from "@/components/ui/SiteFooter";
 import { Montserrat } from "next/font/google";
 import LoginCard from "./LoginCard";
-import type { LoginAction } from "./LoginForm";
+import type { LoginAction, TenantLoginAction } from "./LoginForm";
 
 const montserrat = Montserrat({
   subsets: ["latin"],
@@ -16,11 +16,13 @@ const montserrat = Montserrat({
 export default function LoginScreen({
   subtitle,
   loginAction,
+  tenantLoginAction,
   variant,
   showFooter = false,
 }: {
   subtitle?: string;
   loginAction?: LoginAction;
+  tenantLoginAction?: TenantLoginAction;
   variant?: GradientVariant;
   showFooter?: boolean;
 }) {
@@ -38,7 +40,7 @@ export default function LoginScreen({
           Bienvenido
         </h1>
         {/* Cliente: guarda si después del login hay que pedir cambiar la contraseña temporal */}
-        <LoginCard subtitle={subtitle} loginAction={loginAction} />
+        <LoginCard subtitle={subtitle} loginAction={loginAction} tenantLoginAction={tenantLoginAction} />
       </GradientBackground>
       <ConditionalRender cond={showFooter}>
         <SiteFooter />

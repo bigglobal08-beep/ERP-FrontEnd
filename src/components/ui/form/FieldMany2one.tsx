@@ -28,6 +28,8 @@ type FieldMany2oneProps<TFieldValues extends FieldValues> = {
   label?: string;
   direction?: FieldDirection;
   hint?: string;
+  // Explicación del campo: ícono de ayuda junto al label
+  info?: string;
   placeholder?: string;
   // Muestra la X para dejar el campo vacío (null; "" con allowCreate)
   allowClear?: boolean;
@@ -67,6 +69,7 @@ export default function FieldMany2one<TFieldValues extends FieldValues = FieldVa
   label,
   direction,
   hint,
+  info,
   placeholder = "Selecciona...",
   allowClear = false,
   allowCreate = false,
@@ -170,7 +173,7 @@ export default function FieldMany2one<TFieldValues extends FieldValues = FieldVa
   };
 
   return (
-    <FieldWrapper name={name} label={label} hint={hint} error={error?.message} direction={direction}>
+    <FieldWrapper name={name} label={label} hint={hint} info={info} error={error?.message} direction={direction}>
       <div className="relative">
         <label className={`input w-full ${error ? "input-error" : ""}`}>
           <input

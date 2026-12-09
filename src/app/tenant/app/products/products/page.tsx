@@ -17,7 +17,7 @@ import { FormSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StatusBadge from "@/components/ui/StatusBadge";
 import { listHref, parseListOrder, parseListParams, type RawSearchParams } from "@/lib/listParams";
 import { moduleAccess } from "@/lib/tenantAuth/access";
-import { getCurrentTenant } from "@/lib/tenantSession";
+import { getCurrentTenantUser } from "@/lib/tenantSession";
 import type { IModuleAccess } from "@/lib/tenantAuth/interface";
 
 const PRODUCTS_MODULE = "products";
@@ -96,7 +96,7 @@ async function NewProduct({ access }: { access: IModuleAccess }) {
 }
 
 async function ProductsView({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
-  const [params, { user, modules }] = await Promise.all([searchParams, getCurrentTenant()]);
+  const [params, { user, modules }] = await Promise.all([searchParams, getCurrentTenantUser()]);
   if (!modules.some((module) => module.key === PRODUCTS_MODULE)) {
     return <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el módulo de productos." />;
   }

@@ -6,7 +6,17 @@ import { getCurrentTenant } from "@/lib/tenantSession";
 
 async function TenantHome() {
   // Misma llamada que el layout: cache de React la hace una sola vez por render
-  const { user, modules } = await getCurrentTenant();
+  const { user, employee, modules } = await getCurrentTenant();
+
+  // Empleado sin usuario: todavía no tiene pantallas propias
+  if (!user) {
+    return (
+      <>
+        <PageTitle title={`Hola, ${employee?.firstName ?? "bienvenido"}`} />
+        <StateMessage message="Pronto verás aquí tus vacaciones, permisos y checadas." />
+      </>
+    );
+  }
 
   if (!modules.length) {
     return (

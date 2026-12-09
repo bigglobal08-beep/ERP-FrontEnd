@@ -3,16 +3,18 @@
 import { Suspense, useState } from "react";
 import ConditionalRender from "@/components/ui/ConditionalRender";
 import type { ITenantLoginUser } from "@/lib/tenantAuth/interface";
-import LoginForm, { type LoginAction } from "./LoginForm";
+import LoginForm, { type LoginAction, type TenantLoginAction } from "./LoginForm";
 import TemporaryPasswordCard from "./TemporaryPasswordCard";
 
 // Tarjeta del login. En empresa, si el usuario trae contraseña temporal, cambia al aviso para cambiarla
 export default function LoginCard({
   subtitle,
   loginAction,
+  tenantLoginAction,
 }: {
   subtitle?: string;
   loginAction?: LoginAction;
+  tenantLoginAction?: TenantLoginAction;
 }) {
   const [temporaryUser, setTemporaryUser] = useState<ITenantLoginUser | null>(null);
 
@@ -27,7 +29,7 @@ export default function LoginCard({
         <div className="p-4 border border-slate-200 rounded-md">
           {/* LoginForm lee searchParams para el aviso de sesión expirada */}
           <Suspense>
-            <LoginForm loginAction={loginAction} onTemporaryPassword={setTemporaryUser} />
+            <LoginForm loginAction={loginAction} tenantLoginAction={tenantLoginAction} onTemporaryPassword={setTemporaryUser} />
           </Suspense>
         </div>
       </div>

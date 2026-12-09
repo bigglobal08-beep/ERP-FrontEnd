@@ -20,6 +20,8 @@ type FieldTextProps<TFieldValues extends FieldValues> = Omit<
   // Se ejecuta cuando el usuario cambia el valor (como @api.onchange de Odoo)
   onChange?: FieldChangeHandler<string, TFieldValues>;
   hint?: string;
+  // Explicación del campo: ícono de ayuda junto al label
+  info?: string;
   rules?: RegisterOptions<TFieldValues>;
 };
 
@@ -31,6 +33,7 @@ export default function FieldText<
   direction,
   onChange: onChangeProp,
   hint,
+  info,
   rules,
   type = "text",
   className = "",
@@ -50,6 +53,7 @@ export default function FieldText<
     <FieldWrapper name={name}
       label={label}
       hint={hint}
+      info={info}
       error={error?.message}
       direction={direction}
     >

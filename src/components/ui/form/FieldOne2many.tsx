@@ -1,5 +1,6 @@
 "use client";
 
+import InfoTip from "./InfoTip";
 import FieldRestricted from "./FieldRestricted";
 import { Plus, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -16,6 +17,8 @@ import { useFormEditing } from "./formEditing";
 export type One2manyColumn = {
   key: string;
   label: string;
+  // Explicación de la columna: ícono de ayuda junto al encabezado
+  info?: string;
   // Clases de la celda (ancho, alineación)
   className?: string;
   // Campo de la celda; path es "<name>.<índice>" (ej. "packagings.0"): el campo va en `${path}.<campo>`
@@ -26,6 +29,8 @@ type FieldOne2manyProps<TFieldValues extends FieldValues> = {
   name: ArrayPath<TFieldValues>;
   label?: string;
   hint?: string;
+  // Explicación del campo: ícono de ayuda junto al label
+  info?: string;
   columns: One2manyColumn[];
   // Valores del renglón nuevo
   newRow: () => FieldArray<TFieldValues, ArrayPath<TFieldValues>>;
@@ -44,6 +49,7 @@ function FieldOne2manyFields<TFieldValues extends FieldValues = FieldValues>({
   name,
   label,
   hint,
+  info,
   columns,
   newRow,
   addLabel = "Agregar renglón",
@@ -60,7 +66,14 @@ function FieldOne2manyFields<TFieldValues extends FieldValues = FieldValues>({
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      {label && <div className="fieldset-legend">{label}</div>}
+      {label && (
+        <div className="fieldset-legend">
+          <span className="inline-flex items-center gap-1">
+            {label}
+            {info && <InfoTip text={info} />}
+          </span>
+        </div>
+      )}
 
       {/* En pantallas medianas en adelante sin overflow: las listas desplegables de las celdas no se recortan */}
       <div className="border-base-300 rounded-box overflow-x-auto border md:overflow-visible">
@@ -69,7 +82,14 @@ function FieldOne2manyFields<TFieldValues extends FieldValues = FieldValues>({
             <tr>
               {columns.map((column) => (
                 <th key={column.key} className={column.className}>
-                  {column.label}
+                  {column.info ? (
+                    <span className="inline-flex items-center gap-1">
+                      {column.label}
+                      <InfoTip text={column.info} />
+                    </span>
+                  ) : (
+                    column.label
+                  )}
                 </th>
               ))}
               {editing && <th className="w-10" aria-label="Acciones" />}

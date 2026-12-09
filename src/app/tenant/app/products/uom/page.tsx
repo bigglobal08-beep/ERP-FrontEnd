@@ -12,7 +12,7 @@ import RecordPager from "@/components/ui/navigation/RecordPager";
 import StatusBadge from "@/components/ui/StatusBadge";
 import { listHref, parseListParams, type RawSearchParams } from "@/lib/listParams";
 import { moduleAccess } from "@/lib/tenantAuth/access";
-import { getCurrentTenant } from "@/lib/tenantSession";
+import { getCurrentTenantUser } from "@/lib/tenantSession";
 import { uomReferences } from "@/lib/uoms/interface";
 
 // El regreso a la lista conserva sus filtros
@@ -26,7 +26,7 @@ const Breadcrumbs = ({ current, params = {} }: { current: string; params?: RawSe
 );
 
 async function UomsView({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
-  const [params, { user, modules }] = await Promise.all([searchParams, getCurrentTenant()]);
+  const [params, { user, modules }] = await Promise.all([searchParams, getCurrentTenantUser()]);
   if (!modules.some((module) => module.key === "products")) {
     return <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el módulo de productos." />;
   }

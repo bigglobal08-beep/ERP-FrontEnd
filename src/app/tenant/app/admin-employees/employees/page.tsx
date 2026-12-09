@@ -1,0 +1,127 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import {
+  fetchEmployeeFormOptions,
+  fetchEmployees,
+  fetchUserOptions,
+  findEmployeeById,
+} from "@/app/actions/employees-actions";
+import EmployeeActions, { EmployeeHistory } from "@/components/adminEmployees/employees/EmployeeActions";
+import EmployeeForm from "@/components/adminEmployees/employees/EmployeeForm";
+import EmployeesList, { EmployeeStatusBadge } from "@/components/adminEmployees/employees/EmployeesList";
+import LoadingPage from "@/components/ui/LoadingPage";
+import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/PendingNavigation";
+import PageTitle from "@/components/ui/PageTitle";
+import { FormSkeleton } from "@/components/ui/skeleton/ListSkeletons";
+import StateMessage from "@/components/ui/StateMessage";
+import type { EmployeeStatus, IEmployeeFormOptions } from "@/lib/adminEmployees/interface";
+import { EMPLOYEES_MODULE, EMPLOYEES_PATH, EMPLOYEES_PERMISSION } from "@/lib/adminEmployees/routes";
+import { BRANCHES_MODULE } from "@/lib/branches/routes";
+import { listHref, parseListParams, type RawSearchParams } from "@/lib/listParams";
+import { moduleAccess } from "@/lib/tenantAuth/access";
+import { getCurrentTenantUser } from "@/lib/tenantSession";
+
+const EMPTY_OPTIONS: IEmployeeFormOptions = { departments: [], positions: [], shifts: [], branches: [] };
+
+const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
+
+// Estado de la lista: Activos por defecto; "all" = todos
+const parseStatus = (value: string | undefined): EmployeeStatus | undefined =>
+  value === "all" ? undefined : value === "terminated" ? "terminated" : "active";
+
+const Breadcrumbs = ({ current, params = {} }: { current: string; params?: RawSearchParams }) => (
+  <div className="breadcrumbs mb-2 text-sm">
+    <ul>
+      <li><Link href={listHref(EMPLOYEES_PATH, params)}>Empleados</Link></li>
+      <li>{current}</li>
+    </ul>
+  </div>
+);
+
+async function EmployeesView({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
+  const [params, { user, modules }] = await Promise.all([searchParams, getCurrentTenantUser()]);
+  if (!modules.some((module) => module.key === EMPLOYEES_MODULE)) {
+    return <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el módulo de Administración de empleados." />;
+  }
+  // Permisos de quien entra en Empleados (el dueño todo; el back también lo valida). No hay eliminar
+  const access = moduleAccess(user, EMPLOYEES_PERMISSION);
+  if (!access.read) return <StateMessage variant="forbidden" message="No tienes permiso para ver los empleados." />;
+  const withBranches = modules.some((module) => module.key === BRANCHES_MODULE);
+  const { id, page, limit, search } = parseListParams(params);
+  const isNew = !id && params.view_type === "form";
+
+  if (id || isNew) {
+    if (isNew && !access.create) return <StateMessage variant="forbidden" message="No tienes permiso para dar de alta empleados." />;
+    // Sin permiso para ver el usuario ligado no se piden los usuarios
+    const withUsers = access.fields.userId !== "hidden";
+    const [detail, optionsRes, usersRes] = await Promise.all([
+      id ? findEmployeeById(id) : null,
+      fetchEmployeeFormOptions(),
+      withUsers ? fetchUserOptions() : null,
+    ]);
+    const options = optionsRes.success ? (optionsRes.data ?? EMPTY_OPTIONS) : EMPTY_OPTIONS;
+    const users = usersRes?.success ? (usersRes.data ?? []) : null;
+    const formProps = { options, users, withBranches, fieldAccess: access.fields };
+
+    if (!detail) {
+      return (
+        <>
+          <Breadcrumbs current="Nuevo" />
+          <PageTitle title="Nuevo empleado" />
+          {!optionsRes.success && <StateMessage variant="error" message={optionsRes.message} />}
+          <EmployeeForm key="new" {...formProps} canEdit />
+        </>
+      );
+    }
+    if (!detail.success || !detail.data) return <StateMessage variant="error" message={detail.message} />;
+    const employee = detail.data;
+    return (
+      <PendingNavigationRoot>
+        <Breadcrumbs current={employee.fullName} params={params} />
+        <PageTitle title={employee.fullName}>
+          <span className="badge badge-ghost badge-sm">#{employee.employeeNumber}</span>
+          <EmployeeStatusBadge status={employee.status} />
+          <EmployeeActions employee={employee} canUpdate={access.update} fieldAccess={access.fields} />
+        </PageTitle>
+        <PendingSwap skeleton={<FormSkeleton fields={6} tabs={4} />}>
+          <EmployeeForm key={employee.updatedAt} employee={employee} {...formProps} canEdit={access.update} />
+          <EmployeeHistory employee={employee} />
+        </PendingSwap>
+      </PendingNavigationRoot>
+    );
+  }
+
+  const departmentId = first(params.departmentId) || undefined;
+  const [list, optionsRes] = await Promise.all([
+    fetchEmployees({
+      page,
+      limit,
+      search: search || undefined,
+      status: parseStatus(first(params.status)),
+      departmentId,
+      positionId: first(params.positionId) || undefined,
+      branchId: first(params.branchId) || undefined,
+    }),
+    fetchEmployeeFormOptions(),
+  ]);
+  if (!list.success) return <StateMessage variant="error" message={list.message} />;
+  return (
+    <EmployeesList
+      employees={list.data ?? []}
+      total={list.total ?? 0}
+      page={list.page ?? page}
+      limit={list.limit ?? limit}
+      options={optionsRes.success ? (optionsRes.data ?? EMPTY_OPTIONS) : EMPTY_OPTIONS}
+      canCreate={access.create}
+    />
+  );
+}
+
+// Se sirve en <slug>.<dominio>/app/admin-employees/employees por el rewrite de proxy.ts
+export default function PageEmployees({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
+  return (
+    <Suspense fallback={<LoadingPage message="Cargando empleados..." />}>
+      <EmployeesView searchParams={searchParams} />
+    </Suspense>
+  );
+}

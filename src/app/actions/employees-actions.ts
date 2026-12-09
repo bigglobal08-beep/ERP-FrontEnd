@@ -1,0 +1,105 @@
+"use server";
+
+import type {
+  DepartmentInput,
+  EmployeeInput,
+  EmployeeStatus,
+  IDepartment,
+  IEmployee,
+  IEmployeeFormOptions,
+  IEmployeeRef,
+  IPosition,
+  IUserOption,
+  PositionInput,
+  TerminationType,
+} from "@/lib/adminEmployees/interface";
+import { apiRequest, pathId, runAction } from "@/lib/api";
+
+// Empleados, departamentos y puestos (secciones admin-employees-employees y admin-employees-departments). El back
+// valida módulo, permisos y campos restringidos. El NIP llega UNA vez en dataExtra.nip (alta y restablecer acceso).
+// Ruta real en disco: el proxy reescribe /app hacia /tenant/app
+const employeesPage = { path: "/tenant/app/admin-employees/employees", type: "page" } as const;
+const departmentsPage = { path: "/tenant/app/admin-employees/departments", type: "page" } as const;
+const BASE = "/tenant/admin-employees";
+
+// ---- Empleados ----
+
+export async function fetchEmployees(args: {
+  page?: number;
+  limit?: number;
+  search?: string;
+  status?: EmployeeStatus;
+  departmentId?: string;
+  positionId?: string;
+  branchId?: string;
+}) {
+  return runAction(() => apiRequest<IEmployee[]>("GET", `${BASE}/employees`, { query: args }));
+}
+
+export async function findEmployeeById(id: string) {
+  return runAction(() => apiRequest<IEmployee>("GET", `${BASE}/employees/${pathId(id)}`));
+}
+
+/** Departamentos, puestos, turnos y sucursales activos para los selects del formulario. */
+export async function fetchEmployeeFormOptions() {
+  return runAction(() => apiRequest<IEmployeeFormOptions>("GET", `${BASE}/employees/form-options`));
+}
+
+/** Empleados activos para elegir líder y aprobadores (hasta 50, por número). */
+export async function fetchEmployeeOptions(search?: string) {
+  return runAction(() => apiRequest<IEmployeeRef[]>("GET", `${BASE}/employees/options`, { query: { search } }));
+}
+
+export async function createEmployee(data: EmployeeInput) {
+  return runAction(() => apiRequest<IEmployee>("POST", `${BASE}/employees`, { body: data }), employeesPage);
+}
+
+export async function updateEmployee(id: string, data: Partial<EmployeeInput>) {
+  return runAction(() => apiRequest<IEmployee>("PATCH", `${BASE}/employees/${pathId(id)}`, { body: data }), employeesPage);
+}
+
+export async function terminateEmployee(id: string, data: { date: string; type: TerminationType; reason: string }) {
+  return runAction(() => apiRequest<IEmployee>("POST", `${BASE}/employees/${pathId(id)}/terminate`, { body: data }), employeesPage);
+}
+
+export async function rehireEmployee(id: string, data: { hireDate: string }) {
+  return runAction(() => apiRequest<IEmployee>("POST", `${BASE}/employees/${pathId(id)}/rehire`, { body: data }), employeesPage);
+}
+
+/** NIP nuevo (dataExtra.nip), sin contraseña ni bloqueo; cierra sus sesiones. */
+export async function resetEmployeeAccess(id: string) {
+  return runAction(() => apiRequest<IEmployee>("POST", `${BASE}/employees/${pathId(id)}/reset-access`), employeesPage);
+}
+
+/** Usuarios activos de la empresa para ligar a un empleado. */
+export async function fetchUserOptions() {
+  return runAction(() => apiRequest<IUserOption[]>("GET", "/tenant/users/options"));
+}
+
+// ---- Departamentos ----
+
+export async function fetchDepartments(args: { active?: boolean } = {}) {
+  return runAction(() => apiRequest<IDepartment[]>("GET", `${BASE}/departments`, { query: args }));
+}
+
+export async function createDepartment(data: DepartmentInput) {
+  return runAction(() => apiRequest<IDepartment>("POST", `${BASE}/departments`, { body: data }), departmentsPage);
+}
+
+export async function updateDepartment(id: string, data: Partial<DepartmentInput>) {
+  return runAction(() => apiRequest<IDepartment>("PATCH", `${BASE}/departments/${pathId(id)}`, { body: data }), departmentsPage);
+}
+
+// ---- Puestos ----
+
+export async function fetchPositions(args: { departmentId?: string; active?: boolean } = {}) {
+  return runAction(() => apiRequest<IPosition[]>("GET", `${BASE}/positions`, { query: args }));
+}
+
+export async function createPosition(data: PositionInput) {
+  return runAction(() => apiRequest<IPosition>("POST", `${BASE}/positions`, { body: data }), departmentsPage);
+}
+
+export async function updatePosition(id: string, data: Partial<PositionInput>) {
+  return runAction(() => apiRequest<IPosition>("PATCH", `${BASE}/positions/${pathId(id)}`, { body: data }), departmentsPage);
+}

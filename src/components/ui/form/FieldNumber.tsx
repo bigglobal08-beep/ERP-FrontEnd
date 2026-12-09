@@ -32,6 +32,8 @@ type FieldNumberProps<TFieldValues extends FieldValues> = Omit<
     // Se ejecuta cuando el usuario cambia el valor (como @api.onchange de Odoo)
     onChange?: FieldChangeHandler<number | null, TFieldValues>;
     hint?: string;
+    // Explicación del campo: ícono de ayuda junto al label
+    info?: string;
     locale?: string;
     rules?: RegisterOptions<TFieldValues>;
   };
@@ -59,6 +61,7 @@ export default function FieldNumber<
     direction,
     onChange: onChangeProp,
     hint,
+    info,
     locale = DEFAULT_LOCALE,
     rules,
     className = "",
@@ -111,6 +114,7 @@ export default function FieldNumber<
     <FieldWrapper name={name}
       label={label}
       hint={hint}
+      info={info}
       error={error?.message}
       direction={direction}
     >

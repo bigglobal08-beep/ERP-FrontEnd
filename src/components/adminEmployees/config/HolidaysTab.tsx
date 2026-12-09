@@ -1,0 +1,192 @@
+"use client";
+
+import { CalendarDays, Pencil, Plus, Scale, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import toast from "react-hot-toast";
+import { createHoliday, deleteHoliday, loadLftHolidays, updateHoliday } from "@/app/actions/employee-settings-actions";
+import ConditionalRender from "@/components/ui/ConditionalRender";
+import FieldBoolean from "@/components/ui/form/FieldBoolean";
+import FieldDate from "@/components/ui/form/FieldDate";
+import FieldText from "@/components/ui/form/FieldText";
+import FormLayout from "@/components/ui/form/FormLayout";
+import InfoTip from "@/components/ui/form/InfoTip";
+import FormDialog from "@/components/ui/modal/FormDialog";
+import { modalConfirm, modalError, modalSuccess, withLoading } from "@/components/ui/modal/modal";
+import StateMessage from "@/components/ui/StateMessage";
+import StatusBadge from "@/components/ui/StatusBadge";
+import useActionError from "@/hooks/useActionError";
+import useZodForm from "@/hooks/useZodForm";
+import { businessWeekday, formatBusinessDate, type IHoliday } from "@/lib/adminEmployees/interface";
+import type { ActionResponse } from "@/lib/definitions";
+import {
+  holidaySchema,
+  toHolidayInput,
+  toHolidayValues,
+  type HolidaySchemaInput,
+  type HolidaySchemaType,
+} from "@/schemas/employee-settings.schema";
+import YearSelect from "./YearSelect";
+
+type Values = HolidaySchemaInput;
+
+function HolidayDialog({ holiday, onClose }: { holiday: IHoliday | null; onClose: () => void }) {
+  const router = useRouter();
+  const methods = useZodForm(holidaySchema, { defaultValues: toHolidayValues(holiday) });
+  const showError = useActionError(methods.setError);
+
+  const onSubmit = async (values: HolidaySchemaType) => {
+    const confirmed = await modalConfirm(holiday ? "¿Seguro que quieres guardar el festivo?" : "¿Seguro que quieres crear este festivo?");
+    if (!confirmed) return false;
+    const input = toHolidayInput(values);
+    const res = await withLoading(holiday ? updateHoliday(holiday.id, input) : createHoliday(input), "Guardando festivo...");
+    if (!res.success) {
+      await showError(res);
+      return false;
+    }
+    onClose();
+    await modalSuccess(res.message);
+    router.refresh();
+  };
+
+  return (
+    <FormDialog title={holiday ? "Editar festivo" : "Nuevo festivo"} onClose={onClose}>
+      <FormLayout methods={methods} onSubmit={onSubmit} errorMode="inline" guardUnsaved={false}>
+        <FieldDate<Values> name="date" label="Fecha *" info="Día de descanso obligatorio. Ese día no genera falta y no cuenta como día de vacaciones." />
+        <FieldText<Values> name="name" label="Nombre *" maxLength={80} info="Cómo se muestra en el calendario y en los reportes." />
+        <ConditionalRender cond={!!holiday}>
+          <FieldBoolean<Values> name="active" label="Festivo activo" variant="toggle" info="Inactivo: ese día se trabaja normal (por ejemplo, si la empresa lo recorre a otra fecha)." />
+        </ConditionalRender>
+        <button type="submit" className="btn btn-neutral btn-sm mt-2">Guardar</button>
+      </FormLayout>
+    </FormDialog>
+  );
+}
+
+export default function HolidaysTab({
+  holidays,
+  year,
+  currentYear,
+  canCreate,
+  canUpdate,
+  canDelete,
+}: {
+  holidays: ActionResponse<IHoliday[]>;
+  year: number;
+  currentYear: number;
+  canCreate: boolean;
+  canUpdate: boolean;
+  canDelete: boolean;
+}) {
+  const router = useRouter();
+  // undefined = cerrado, null = nuevo
+  const [dialog, setDialog] = useState<IHoliday | null | undefined>(undefined);
+  const list = holidays.data ?? [];
+
+  const loadLft = async () => {
+    if (!(await modalConfirm(`Se agregarán los festivos de ley de ${year} que falten. Los que ya tienes no se tocan.`, { title: `¿Cargar festivos de ley ${year}?`, confirmText: "Cargar" }))) return;
+    const res = await withLoading(loadLftHolidays(year), "Cargando festivos...");
+    if (!res.success) return modalError(res.message);
+    await modalSuccess(res.message);
+    router.refresh();
+  };
+
+  const remove = async (holiday: IHoliday) => {
+    const ok = await modalConfirm(`Se eliminará "${holiday.name}" (${formatBusinessDate(holiday.date)}). No se puede deshacer.`, {
+      title: "¿Eliminar el festivo?",
+      confirmText: "Eliminar",
+      danger: true,
+    });
+    if (!ok) return;
+    const res = await withLoading(deleteHoliday(holiday.id), "Eliminando...");
+    if (!res.success) return modalError(res.message);
+    toast.success(res.message);
+    router.refresh();
+  };
+
+  return (
+    <section>
+      <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <YearSelect year={year} currentYear={currentYear} />
+        {canCreate && (
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn btn-outline btn-sm" onClick={loadLft}>
+              <Scale className="size-4" />
+              Cargar festivos de ley {year}
+            </button>
+            <button type="button" className="btn btn-neutral btn-sm" onClick={() => setDialog(null)}>
+              <Plus className="size-4" />
+              Nuevo festivo
+            </button>
+          </div>
+        )}
+      </header>
+      <p className="text-base-content/60 mb-3 text-sm">Las jornadas electorales se agregan a mano.</p>
+
+      {!holidays.success ? (
+        <StateMessage variant="error" message={holidays.message} />
+      ) : !list.length ? (
+        <StateMessage message={`${year} no tiene festivos.`} />
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="table table-sm">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Nombre</th>
+                <th>
+                  <span className="inline-flex items-center gap-1">
+                    Origen
+                    <InfoTip text="Ley: lo cargó el sistema con los festivos de la Ley Federal del Trabajo. Empresa: lo agregó la empresa." />
+                  </span>
+                </th>
+                <th>Estatus</th>
+                {(canUpdate || canDelete) && <th className="w-20" />}
+              </tr>
+            </thead>
+            <tbody>
+              {list.map((holiday) => (
+                <tr key={holiday.id} className="hover:bg-base-200">
+                  <td className="whitespace-nowrap">
+                    <span className="flex items-center gap-2">
+                      <CalendarDays className="text-base-content/50 size-4 shrink-0" aria-hidden="true" />
+                      <span>
+                        {formatBusinessDate(holiday.date)}
+                        <span className="text-base-content/60 block text-xs capitalize">{businessWeekday(holiday.date)}</span>
+                      </span>
+                    </span>
+                  </td>
+                  <td className="font-medium">{holiday.name}</td>
+                  <td>
+                    <span className={`badge badge-sm ${holiday.source === "lft" ? "badge-info badge-soft" : "badge-ghost"}`}>
+                      {holiday.source === "lft" ? "Ley" : "Empresa"}
+                    </span>
+                  </td>
+                  <td><StatusBadge active={holiday.active} /></td>
+                  {(canUpdate || canDelete) && (
+                    <td>
+                      <div className="flex justify-end gap-1">
+                        {canUpdate && (
+                          <button type="button" aria-label={`Editar ${holiday.name}`} className="btn btn-ghost btn-xs btn-square" onClick={() => setDialog(holiday)}>
+                            <Pencil className="size-4" />
+                          </button>
+                        )}
+                        {canDelete && (
+                          <button type="button" aria-label={`Eliminar ${holiday.name}`} className="btn btn-ghost btn-xs btn-square text-error" onClick={() => remove(holiday)}>
+                            <Trash2 className="size-4" />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {dialog !== undefined && <HolidayDialog holiday={dialog} onClose={() => setDialog(undefined)} />}
+    </section>
+  );
+}

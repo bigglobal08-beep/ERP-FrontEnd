@@ -24,6 +24,8 @@ type FieldImageProps<TFieldValues extends FieldValues> = {
   // Se ejecuta cuando el usuario cambia el valor (como @api.onchange de Odoo)
   onChange?: FieldChangeHandler<ImageValue, TFieldValues>;
   hint?: string;
+  // Explicación del campo: ícono de ayuda junto al label
+  info?: string;
   accept?: string;
   shape?: "square" | "circle";
   // Tamaño del recuadro de vista previa (clases de Tailwind)
@@ -40,6 +42,7 @@ export default function FieldImage<
   direction,
   onChange: onChangeProp,
   hint = "Arrastra una imagen o haz clic para elegirla",
+  info,
   accept = "image/png,image/jpeg,image/webp",
   shape = "square",
   size = "size-40",
@@ -102,6 +105,7 @@ export default function FieldImage<
     <FieldWrapper name={name}
       label={label}
       hint={hint}
+      info={info}
       error={error?.message}
       direction={direction}
     >

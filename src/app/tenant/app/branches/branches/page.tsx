@@ -14,7 +14,7 @@ import StatusBadge from "@/components/ui/StatusBadge";
 import { BRANCHES_MODULE, BRANCHES_PATH } from "@/lib/branches/routes";
 import { listHref, parseListParams, type RawSearchParams } from "@/lib/listParams";
 import { moduleAccess } from "@/lib/tenantAuth/access";
-import { getCurrentTenant } from "@/lib/tenantSession";
+import { getCurrentTenantUser } from "@/lib/tenantSession";
 
 // El regreso a la lista conserva sus filtros
 const Breadcrumbs = ({ current, params = {} }: { current: string; params?: RawSearchParams }) => (
@@ -27,7 +27,7 @@ const Breadcrumbs = ({ current, params = {} }: { current: string; params?: RawSe
 );
 
 async function BranchesView({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
-  const [params, { user, modules }] = await Promise.all([searchParams, getCurrentTenant()]);
+  const [params, { user, modules }] = await Promise.all([searchParams, getCurrentTenantUser()]);
   if (!modules.some((module) => module.key === BRANCHES_MODULE)) {
     return <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el módulo de sucursales." />;
   }

@@ -15,7 +15,7 @@ import { BRANCHES_MODULE } from "@/lib/branches/routes";
 import { listHref, parseListParams, type RawSearchParams } from "@/lib/listParams";
 import { TENANT_USERS_MODULE, TENANT_USERS_PATH } from "@/lib/tenantUsers/routes";
 import { moduleAccess } from "@/lib/tenantAuth/access";
-import { getCurrentTenant } from "@/lib/tenantSession";
+import { getCurrentTenantUser } from "@/lib/tenantSession";
 
 const Breadcrumbs = ({ current, params = {} }: { current: string; params?: RawSearchParams }) => (
   <div className="breadcrumbs mb-2 text-sm">
@@ -27,7 +27,7 @@ const Breadcrumbs = ({ current, params = {} }: { current: string; params?: RawSe
 );
 
 async function TenantUsersView({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
-  const [params, { user: me, modules }] = await Promise.all([searchParams, getCurrentTenant()]);
+  const [params, { user: me, modules }] = await Promise.all([searchParams, getCurrentTenantUser()]);
   if (!modules.some((module) => module.key === TENANT_USERS_MODULE)) {
     return <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el módulo de usuarios." />;
   }

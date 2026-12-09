@@ -31,6 +31,8 @@ type FieldDateProps<TFieldValues extends FieldValues> = DateMode & {
   // Se ejecuta cuando el usuario cambia el valor (como @api.onchange de Odoo)
   onChange?: FieldChangeHandler<string | DateRangeValue | null, TFieldValues>;
   hint?: string;
+  // Explicación del campo: ícono de ayuda junto al label
+  info?: string;
   placeholder?: string;
   disabled?: boolean;
   // Límites en formato "YYYY-MM-DD"
@@ -76,6 +78,7 @@ export default function FieldDate<
   direction,
   onChange: onChangeProp,
   hint,
+  info,
   placeholder,
   disabled,
   min,
@@ -166,6 +169,7 @@ export default function FieldDate<
     <FieldWrapper name={name}
       label={label}
       hint={hint}
+      info={info}
       error={error?.message}
       direction={direction}
     >

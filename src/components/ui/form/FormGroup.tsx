@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import InfoTip from "./InfoTip";
 
 type Cols = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
 
@@ -44,6 +45,8 @@ function toClasses(map: typeof gridCols, values: Breakpoints) {
 type FormGroupProps = Breakpoints & {
   // Encabezado opcional del grupo (como <group string="…"> de Odoo)
   title?: string;
+  // Explicación del grupo: ícono de ayuda junto al título
+  info?: string;
   description?: string;
   className?: string;
   children: ReactNode;
@@ -60,6 +63,7 @@ export default function FormGroup({
   lg,
   xl,
   title,
+  info,
   description,
   className = "",
   children,
@@ -70,7 +74,12 @@ export default function FormGroup({
     <section className={className}>
       {(title || description) && (
         <header className="border-base-300 mb-2 border-b pb-1">
-          {title && <h3 className="text-base font-semibold">{title}</h3>}
+          {title && (
+            <h3 className="inline-flex items-center gap-1 text-base font-semibold">
+              {title}
+              {info && <InfoTip text={info} />}
+            </h3>
+          )}
           {description && (
             <p className="text-base-content/60 text-sm">{description}</p>
           )}

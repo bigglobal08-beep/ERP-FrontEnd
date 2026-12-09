@@ -18,6 +18,8 @@ type FieldRadioProps<TFieldValues extends FieldValues> = {
   // Se ejecuta cuando el usuario cambia el valor (como @api.onchange de Odoo)
   onChange?: FieldChangeHandler<SelectOption["value"], TFieldValues>;
   hint?: string;
+  // Explicación del campo: ícono de ayuda junto al label
+  info?: string;
   // radio: círculos clásicos | buttons: grupo de botones (segmented)
   variant?: "radio" | "buttons";
   orientation?: "vertical" | "horizontal";
@@ -34,6 +36,7 @@ export default function FieldRadio<
   direction,
   onChange: onChangeProp,
   hint,
+  info,
   variant = "radio",
   orientation = "vertical",
   disabled,
@@ -55,6 +58,7 @@ export default function FieldRadio<
     <FieldWrapper name={name}
       label={label}
       hint={hint}
+      info={info}
       error={error?.message}
       direction={direction}
     >

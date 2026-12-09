@@ -1,0 +1,443 @@
+import type { WeekDay } from "@/lib/branches/interface";
+import type { IPhone } from "@/lib/companies/interface";
+
+export type { WeekDay };
+
+export type PayFrequency = "weekly" | "biweekly" | "semimonthly" | "monthly";
+export type PeriodYearRule = "calendarYear" | "continuous";
+
+export interface IVacationTableRow {
+  fromYear: number;
+  days: number;
+}
+
+/** Secciones de las reglas (GET y PATCH /tenant/admin-employees/settings). */
+export interface IEmployeeSettingsSections {
+  general: { timezone: string; weekStartsOn: WeekDay };
+  payroll: { frequency: PayFrequency; yearRule: PeriodYearRule; anchorDate: string | null };
+  attendance: {
+    bonusEarlyMinutes: number;
+    lateToleranceMinutes: number;
+    checkLunch: boolean;
+    windows: {
+      entryMinutes: number;
+      exitBeforeMinutes: number;
+      exitAfterMinutes: number;
+      lunchMinutes: number;
+      permissionMinutes: number;
+    };
+  };
+  absences: { runAt: string; workdays: WeekDay[] };
+  vacations: {
+    table: IVacationTableRow[];
+    pendingCutoffDays: number;
+    requireEnjoymentConfirmation: boolean;
+    advances: { enabled: boolean; maxDays: number | null };
+  };
+  overtime: { requireManagementSignature: boolean; weekStartsOn: WeekDay };
+  prepayroll: {
+    codes: {
+      late: string;
+      hourlyPermission: string;
+      unjustifiedAbsence: string;
+      justifiedAbsence: string;
+      penalty: string;
+      vacation: string;
+      overtime: string;
+    };
+    hoursPerDay: number;
+    halfHourUpToMinutes: number;
+    exportFormat: "nomipaq";
+  };
+  acts: { witnesses: number; hearingHours: number };
+  // Firmantes por tipo de incidencia; se guarda completa con los 6 tipos
+  approvers: IApprovers;
+}
+
+export type EmployeeSettingsSection = keyof IEmployeeSettingsSections;
+
+/** Configuración tal como la manda el back. Una sección oculta por permisos llega como null. */
+export type IEmployeeSettings = { [K in EmployeeSettingsSection]: IEmployeeSettingsSections[K] | null } & {
+  updatedAt: string;
+  // Mínimo de ley (solo lectura)
+  lftVacationTable: IVacationTableRow[];
+};
+
+/** Body del PATCH: una o varias secciones, cada una completa. advances apagado va sin maxDays. */
+export type EmployeeSettingsInput = Partial<
+  Omit<IEmployeeSettingsSections, "vacations"> & {
+    vacations: Omit<IEmployeeSettingsSections["vacations"], "advances"> & {
+      advances: { enabled: true; maxDays: number } | { enabled: false };
+    };
+  }
+>;
+
+/** dataExtra.periods del PATCH cuando se reprogramaron los periodos. */
+export interface IPeriodsRescheduled {
+  removed: number;
+  created: number;
+}
+
+export interface IPayPeriod {
+  id: string;
+  year: number;
+  number: number;
+  startDate: string;
+  endDate: string;
+  days: number;
+  frequency: PayFrequency;
+  status: "open" | "closed";
+  closedAt: string | null;
+  isCurrent: boolean;
+  createdAt: string;
+}
+
+export interface IHoliday {
+  id: string;
+  date: string;
+  name: string;
+  source: "lft" | "company";
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface HolidayInput {
+  date: string;
+  name: string;
+  active?: boolean;
+}
+
+export interface IShiftDayInput {
+  day: WeekDay;
+  works: boolean;
+  start: string | null;
+  end: string | null;
+  lunch: { start: string; end: string } | null;
+}
+
+export interface IShiftTolerances {
+  bonusEarlyMinutes: number;
+  lateToleranceMinutes: number;
+}
+
+export interface IShift {
+  id: string;
+  name: string;
+  days: (IShiftDayInput & { crossesMidnight: boolean; minutes: number })[];
+  weeklyHours: number;
+  // null = las de la pestaña Checador
+  tolerances: IShiftTolerances | null;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ShiftInput {
+  name: string;
+  days: IShiftDayInput[];
+  tolerances: IShiftTolerances | null;
+  active: boolean;
+}
+
+export interface IPermissionType {
+  id: string;
+  name: string;
+  withPay: boolean;
+  // null = la clave de la configuración
+  prepayrollCode: string | null;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PermissionTypeInput {
+  name: string;
+  withPay: boolean;
+  // '' = quitar la clave propia
+  prepayrollCode: string;
+  active: boolean;
+}
+
+// ---- Catálogos de la pantalla ----
+
+export const WEEK_DAYS: WeekDay[] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+
+export const WEEK_DAY_NAMES: Record<WeekDay, string> = {
+  mon: "Lunes",
+  tue: "Martes",
+  wed: "Miércoles",
+  thu: "Jueves",
+  fri: "Viernes",
+  sat: "Sábado",
+  sun: "Domingo",
+};
+
+export const WEEK_DAY_SHORT: Record<WeekDay, string> = {
+  mon: "L",
+  tue: "M",
+  wed: "Mi",
+  thu: "J",
+  fri: "V",
+  sat: "S",
+  sun: "D",
+};
+
+export const WEEK_DAY_OPTIONS = WEEK_DAYS.map((day) => ({ value: day, label: WEEK_DAY_NAMES[day] }));
+
+export const PAY_FREQUENCIES: { value: PayFrequency; label: string }[] = [
+  { value: "weekly", label: "Semanal" },
+  { value: "biweekly", label: "Catorcenal" },
+  { value: "semimonthly", label: "Quincenal" },
+  { value: "monthly", label: "Mensual" },
+];
+
+/** Semanal y catorcenal van en cuadrícula de 7 o 14 días: son las que eligen cómo se cortan por año. */
+export const GRID_FREQUENCIES: PayFrequency[] = ["weekly", "biweekly"];
+
+// Zonas de México; el valor es el que guarda el back
+export const TIMEZONES: { value: string; label: string }[] = [
+  { value: "America/Mexico_City", label: "Ciudad de México (Centro)" },
+  { value: "America/Monterrey", label: "Monterrey" },
+  { value: "America/Merida", label: "Mérida" },
+  { value: "America/Cancun", label: "Cancún (Sureste)" },
+  { value: "America/Chihuahua", label: "Chihuahua" },
+  { value: "America/Ciudad_Juarez", label: "Ciudad Juárez" },
+  { value: "America/Mazatlan", label: "Mazatlán (Pacífico)" },
+  { value: "America/Hermosillo", label: "Hermosillo (Sonora)" },
+  { value: "America/Tijuana", label: "Tijuana (Noroeste)" },
+];
+
+export const PREPAYROLL_CODES: { key: keyof IEmployeeSettingsSections["prepayroll"]["codes"]; label: string; info: string }[] = [
+  { key: "late", label: "Retardo", info: "Clave de un retardo (1 hora de descuento)." },
+  { key: "hourlyPermission", label: "Permiso por horas", info: "Prefijo de los permisos por horas: sale con las horas delante, por ejemplo 1.5RET." },
+  { key: "unjustifiedAbsence", label: "Falta injustificada", info: "Falta sin justificar (un día)." },
+  {
+    key: "justifiedAbsence",
+    label: "Falta justificada",
+    info: "Falta justificada, o permiso por día con goce, cuando el tipo de permiso no tiene clave propia.",
+  },
+  { key: "penalty", label: "Penalización", info: "Días de castigo por penalización." },
+  { key: "vacation", label: "Vacaciones", info: "Cada día de vacaciones." },
+  { key: "overtime", label: "Horas extras", info: "Prefijo de las horas extras: sale con las horas delante, por ejemplo 3HE." },
+];
+
+/** Días que corresponden con esos años cumplidos (misma regla que el back): después del último renglón, +2 cada 5 años. */
+export function vacationDaysFor(table: IVacationTableRow[], years: number): number {
+  const rows = [...table].sort((a, b) => a.fromYear - b.fromYear);
+  const row = rows.filter((item) => item.fromYear <= years).pop();
+  if (!row) return 0;
+  const last = rows[rows.length - 1];
+  if (row !== last) return row.days;
+  return last.days + Math.floor((years - last.fromYear) / 5) * 2;
+}
+
+// Fechas de negocio: texto YYYY-MM-DD, sin zona horaria. Se arma en UTC solo para leer el día de la semana
+const dateFormatter = new Intl.DateTimeFormat("es-MX", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
+const weekdayFormatter = new Intl.DateTimeFormat("es-MX", { weekday: "long", timeZone: "UTC" });
+
+const utcDate = (value: string) => new Date(`${value.slice(0, 10)}T00:00:00Z`);
+
+export const formatBusinessDate = (value: string) => dateFormatter.format(utcDate(value));
+export const businessWeekday = (value: string) => weekdayFormatter.format(utcDate(value));
+
+/** "2026-01-15" -> "15/01/2026" (fecha de negocio, sin zona horaria). */
+export const formatShortDate = (value: string | null | undefined) => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value ?? "");
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : "-";
+};
+
+// ---- Aprobadores (sección approvers de la configuración) ----
+
+/** Tipos de incidencia con flujo de firmas, en el orden de la tabla. */
+export const INCIDENCE_TYPES = ["permissions", "vacations", "overtime", "penalties", "certificates", "absences"] as const;
+export type IncidenceType = (typeof INCIDENCE_TYPES)[number];
+
+export const INCIDENCE_TYPE_LABELS: Record<IncidenceType, string> = {
+  permissions: "Permisos",
+  vacations: "Vacaciones",
+  overtime: "Horas extras",
+  penalties: "Penalizaciones",
+  certificates: "Constancias",
+  absences: "Faltas",
+};
+
+/** Firmantes de un tipo de incidencia (ids de empleados). */
+export interface IApproverRule {
+  dohEmployeeId: string | null;
+  leadersApproverEmployeeId: string | null;
+  managementEmployeeId: string | null;
+  // Hasta 10
+  alternateEmployeeIds: string[];
+}
+
+export type IApprovers = Record<IncidenceType, IApproverRule>;
+
+// ---- Departamentos, puestos y empleados ----
+
+/** Empleado para mostrar o elegir (GET /employees/options y líder/subgerente de un departamento). */
+export interface IEmployeeRef {
+  id: string;
+  employeeNumber: number;
+  name: string;
+}
+
+export interface IDepartment {
+  id: string;
+  name: string;
+  description: string | null;
+  leaderEmployeeId: string | null;
+  subManagerEmployeeId: string | null;
+  leader: IEmployeeRef | null;
+  subManager: IEmployeeRef | null;
+  active: boolean;
+  // Empleados activos del departamento
+  employees: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DepartmentInput {
+  name: string;
+  description: string | null;
+  leaderEmployeeId: string | null;
+  subManagerEmployeeId: string | null;
+  active?: boolean;
+}
+
+export interface IPosition {
+  id: string;
+  name: string;
+  departmentId: string;
+  departmentName: string | null;
+  description: string | null;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PositionInput {
+  name: string;
+  departmentId: string;
+  description: string | null;
+  active?: boolean;
+}
+
+export type EmployeeGender = "female" | "male" | "other";
+export type EmployeeStatus = "active" | "terminated";
+export type TerminationType = "resignation" | "dismissal" | "contractEnd" | "other";
+
+export const GENDER_OPTIONS: { value: EmployeeGender; label: string }[] = [
+  { value: "female", label: "Mujer" },
+  { value: "male", label: "Hombre" },
+  { value: "other", label: "Otro" },
+];
+
+export const TERMINATION_TYPE_LABELS: Record<TerminationType, string> = {
+  resignation: "Renuncia",
+  dismissal: "Despido",
+  contractEnd: "Fin de contrato",
+  other: "Otro",
+};
+
+export interface ITermination {
+  date: string;
+  type: TerminationType;
+  reason: string;
+}
+
+/** Periodo laboral anterior (antes de un reingreso). */
+export interface IEmploymentHistory {
+  hireDate: string;
+  termination: ITermination;
+}
+
+export interface IEmergencyContact {
+  name: string;
+  kinship: string;
+  phone: IPhone | null;
+}
+
+/** Participación en faltas automáticas, prenómina, vales, bonos y reportes del checador. */
+export interface IReportsParticipation {
+  active: boolean;
+  // YYYY-MM-DD; null = desde siempre
+  since: string | null;
+}
+
+/** Empleado como lo ve RH. Un campo oculto por permisos llega en null (las listas, vacías). */
+export interface IEmployee {
+  id: string;
+  employeeNumber: number;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  email: string | null;
+  phone: IPhone | null;
+  birthDate: string | null;
+  gender: EmployeeGender | null;
+  curp: string | null;
+  rfc: string | null;
+  nss: string | null;
+  departmentId: string | null;
+  department: { id: string; name: string } | null;
+  positionId: string | null;
+  position: { id: string; name: string } | null;
+  branchId: string | null;
+  shiftId: string | null;
+  hireDate: string;
+  status: EmployeeStatus;
+  termination: ITermination | null;
+  history: IEmploymentHistory[];
+  dailyWage: number | null;
+  payrollKey: string | null;
+  emergencyContacts: IEmergencyContact[];
+  reportsParticipation: IReportsParticipation | null;
+  userId: string | null;
+  // Ya eligió su contraseña (si no, entra con su NIP)
+  hasPassword: boolean;
+  // Bloqueado por intentos fallidos hasta esta hora
+  lockedUntil: string | null;
+  lastLoginAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Body del alta; el PATCH manda solo lo que cambió. Sin employeeNumber toma el siguiente. */
+export interface EmployeeInput {
+  employeeNumber?: number;
+  firstName: string;
+  lastName: string;
+  email: string | null;
+  phone: IPhone | null;
+  birthDate: string | null;
+  gender: EmployeeGender | null;
+  curp: string | null;
+  rfc: string | null;
+  nss: string | null;
+  departmentId: string | null;
+  positionId: string | null;
+  branchId: string | null;
+  shiftId: string | null;
+  hireDate: string;
+  dailyWage: number | null;
+  payrollKey: string | null;
+  emergencyContacts: IEmergencyContact[];
+  reportsParticipation: IReportsParticipation;
+  userId: string | null;
+}
+
+/** GET /employees/form-options: solo los activos. branches vacío sin el módulo Sucursales. */
+export interface IEmployeeFormOptions {
+  departments: { id: string; name: string }[];
+  positions: { id: string; name: string; departmentId: string }[];
+  shifts: { id: string; name: string }[];
+  branches: { id: string; name: string; code: string }[];
+}
+
+/** Usuario del ERP para ligar a un empleado (GET /tenant/users/options). */
+export interface IUserOption {
+  id: string;
+  name: string;
+  email: string;
+}

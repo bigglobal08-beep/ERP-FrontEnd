@@ -4,6 +4,7 @@ import FieldRestricted from "./FieldRestricted";
 import { useFormContext, useWatch, type FieldPath, type FieldValues } from "react-hook-form";
 import FieldBoolean from "./FieldBoolean";
 import FieldText from "./FieldText";
+import InfoTip from "./InfoTip";
 
 export const WEEK_DAY_LABELS: Record<string, string> = {
   mon: "Lunes",
@@ -24,10 +25,13 @@ function FieldScheduleFields<TFieldValues extends FieldValues = FieldValues>({
   name,
   label = "Horario",
   hint,
+  info,
 }: {
   name: FieldPath<TFieldValues>;
   label?: string;
   hint?: string;
+  // Explicación del campo: ícono de ayuda junto al label
+  info?: string;
 }) {
   const { control } = useFormContext<TFieldValues>();
   const days = (useWatch({ control, name }) ?? []) as ScheduleDayValue[];
@@ -36,7 +40,10 @@ function FieldScheduleFields<TFieldValues extends FieldValues = FieldValues>({
   return (
     <div className="flex flex-col gap-2">
       <div>
-        <p className="text-sm font-medium">{label}</p>
+        <p className="inline-flex items-center gap-1 text-sm font-medium">
+          {label}
+          {info && <InfoTip text={info} />}
+        </p>
         {hint && <p className="text-base-content/60 text-xs">{hint}</p>}
       </div>
       <div className="overflow-x-auto">

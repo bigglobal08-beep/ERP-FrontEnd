@@ -11,11 +11,16 @@ export default function SecretDialog({
   message,
   secret,
   onClose,
+  large = false,
+  copiedLabel = "Copiada",
 }: {
   title: string;
   message: string;
   secret: string;
   onClose: () => void;
+  // Texto grande y centrado (ej. el NIP de 6 dígitos de un empleado)
+  large?: boolean;
+  copiedLabel?: string;
 }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
@@ -32,10 +37,10 @@ export default function SecretDialog({
       <div className="space-y-4">
         <p className="text-sm">{message}</p>
         <div className="bg-base-200 rounded-box flex items-center justify-between gap-2 p-3">
-          <code className="text-lg font-semibold tracking-wider select-all">{secret}</code>
+          <code className={`font-semibold select-all ${large ? "flex-1 text-center text-4xl tracking-[0.3em]" : "text-lg tracking-wider"}`}>{secret}</code>
           <button type="button" className="btn btn-sm" onClick={copy}>
             {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
-            {copied ? "Copiada" : "Copiar"}
+            {copied ? copiedLabel : "Copiar"}
           </button>
         </div>
         <p className="text-warning text-xs">Al cerrar esta ventana ya no se podrá volver a ver.</p>

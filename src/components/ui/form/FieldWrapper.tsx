@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from "react";
 import { useErrorMode } from "./errorMode";
 import { useFieldRestriction } from "./fieldAccess";
+import InfoTip from "./InfoTip";
 
 // col: label arriba del control | row: label a la izquierda y control a la derecha
 export type FieldDirection = "row" | "col";
@@ -10,6 +11,8 @@ type FieldWrapperProps = {
   name?: string;
   label?: string;
   hint?: string;
+  // Explicación del campo: ícono de ayuda junto al label (hint queda para notas cortas debajo del control)
+  info?: string;
   error?: string;
   direction?: FieldDirection;
   children: ReactNode;
@@ -19,6 +22,7 @@ export default function FieldWrapper({
   name,
   label,
   hint,
+  info,
   error,
   direction = "col",
   children,
@@ -49,7 +53,15 @@ export default function FieldWrapper({
             // En row se centra contra la altura estándar de un input (h-10)
             className={`fieldset-legend ${isRow ? "@sm:min-h-10 @sm:py-0" : ""}`}
           >
-            {label}
+            {info ? (
+              // El legend reparte su contenido a los lados: el ícono va pegado al texto
+              <span className="inline-flex items-center gap-1">
+                {label}
+                <InfoTip text={info} />
+              </span>
+            ) : (
+              label
+            )}
           </div>
         ) : (
           // Sin label, en row se deja la columna vacía para que el control quede alineado con los demás

@@ -10,9 +10,14 @@ export type SessionContext = "admin" | "tenant";
 export default function UserAvatar({
   name,
   context = "admin",
+  detail,
+  profileLabel = "Perfil",
 }: {
   name: string;
   context?: SessionContext;
+  // Segunda línea bajo el nombre (ej. el número y el puesto del empleado)
+  detail?: string;
+  profileLabel?: string;
 }) {
   // Cada contexto cierra solo su propia sesión. En empresa la navegación es una carga completa
   // para que pase por proxy.ts y llegue al login de empresa, no al del admin
@@ -34,7 +39,14 @@ export default function UserAvatar({
             <span className="text-sm font-semibold">{name.charAt(0).toUpperCase()}</span>
           </div>
         </div>
-        <span className="hidden max-w-32 truncate font-semibold sm:inline">{name}</span>
+        {detail ? (
+          <span className="hidden min-w-0 flex-col leading-tight sm:flex">
+            <span className="max-w-48 truncate font-semibold">{name}</span>
+            <span className="text-base-content/60 max-w-48 truncate text-xs">{detail}</span>
+          </span>
+        ) : (
+          <span className="hidden max-w-32 truncate font-semibold sm:inline">{name}</span>
+        )}
       </div>
       <ul
         tabIndex={-1}
@@ -44,7 +56,7 @@ export default function UserAvatar({
         <li>
           <Link href="/app/profile">
             <UserRound className="size-4" />
-            Perfil
+            {profileLabel}
           </Link>
         </li>
         <li>

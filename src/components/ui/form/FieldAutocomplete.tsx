@@ -19,6 +19,8 @@ type FieldAutocompleteProps<TFieldValues extends FieldValues> = {
   label?: string;
   direction?: FieldDirection;
   hint?: string;
+  // Explicación del campo: ícono de ayuda junto al label
+  info?: string;
   placeholder?: string;
   maxLength?: number;
   // false: solo se puede elegir de la lista
@@ -37,6 +39,7 @@ export default function FieldAutocomplete<TFieldValues extends FieldValues = Fie
   label,
   direction,
   hint,
+  info,
   placeholder = "Selecciona o escribe...",
   maxLength,
   allowCreate = true,
@@ -77,7 +80,7 @@ export default function FieldAutocomplete<TFieldValues extends FieldValues = Fie
   };
 
   return (
-    <FieldWrapper name={name} label={label} hint={hint} error={error?.message} direction={direction}>
+    <FieldWrapper name={name} label={label} hint={hint} info={info} error={error?.message} direction={direction}>
       <div className="relative">
         <label className={`input w-full ${error ? "input-error" : ""}`}>
           <input

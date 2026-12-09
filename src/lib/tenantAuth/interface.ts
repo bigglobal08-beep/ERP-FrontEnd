@@ -62,19 +62,58 @@ export interface ITenantCompany {
   nameCompany: string;
 }
 
+/** Roles del empleado, calculados en cada sesión (departamentos y aprobadores de la configuración). */
+export interface IEmployeeRoles {
+  leader: boolean;
+  doh: boolean;
+  leadersApprover: boolean;
+  management: boolean;
+  alternate: boolean;
+}
+
+/** El propio empleado en su sesión (login y /me). */
+export interface IEmployeeSelf {
+  id: string;
+  employeeNumber: number;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  department: { id: string; name: string } | null;
+  position: { id: string; name: string } | null;
+  hireDate: string;
+  hasPassword: boolean;
+  roles: IEmployeeRoles;
+}
+
+/** user: usuario del ERP (entra con correo). employee: empleado sin usuario (entra con su número y NIP o contraseña). */
+export type TenantProfile = "user" | "employee";
+
 export interface ITenantMe {
-  user: ITenantUser;
+  profile: TenantProfile;
+  // null en sesiones de empleado
+  user: ITenantUser | null;
+  // Usuario: su empleado ligado (o null). Empleado: él mismo
+  employee: IEmployeeSelf | null;
+  // Empleado que todavía entra con su NIP: se le recomienda crear una contraseña
+  suggestPassword: boolean;
   company: ITenantCompany;
+  // Vacío en sesiones de empleado (sus pantallas llegan después)
   modules: ICompanyModuleAssigned[];
   // Vacío sin el módulo Sucursales. currentBranchId: la sucursal en la que está trabajando
   branches: ISessionBranch[];
   currentBranchId: string | null;
 }
 
+/** Sesión de un usuario del ERP: las pantallas de los módulos solo se abren con ella. */
+export type ITenantUserMe = ITenantMe & { profile: "user"; user: ITenantUser };
+
 // Con tenant siempre llega token. companies es del login general, que todavía no se usa
 export interface ITenantLoginResponse {
   token?: string;
-  user?: ITenantUser;
+  profile?: TenantProfile;
+  user?: ITenantUser | null;
+  employee?: IEmployeeSelf | null;
+  suggestPassword?: boolean;
   company?: ITenantCompany;
   companies?: { tenant: string; nameCompany: string }[];
 }
@@ -87,6 +126,15 @@ export interface ITenantLoginUser {
   mustChangePasswordNow: boolean;
   passwordPostponesLeft: number;
   temporaryPasswordExpiresAt: string | null;
+}
+
+/** Lo que el login de empresa regresa al navegador (el token se queda en la cookie). */
+export interface ITenantLoginResult {
+  profile: TenantProfile;
+  // Empleado que entró con su NIP
+  suggestPassword: boolean;
+  // Solo en profile "user": lo que pide el aviso de contraseña temporal
+  user: ITenantLoginUser | null;
 }
 
 // El back ya filtra y ordena los módulos: solo se cambia la forma para reusar el menú lateral

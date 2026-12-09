@@ -19,6 +19,8 @@ type FieldImagesProps<TFieldValues extends FieldValues> = {
   label?: string;
   direction?: FieldDirection;
   hint?: string;
+  // Explicación del campo: ícono de ayuda junto al label
+  info?: string;
   max?: number;
   accept?: string;
   // Etiqueta de la primera imagen (null para no mostrarla)
@@ -39,6 +41,7 @@ export default function FieldImages<TFieldValues extends FieldValues = FieldValu
   label,
   direction,
   hint,
+  info,
   max = 5,
   accept = "image/png,image/jpeg,image/webp",
   firstLabel = "Principal",
@@ -88,6 +91,7 @@ export default function FieldImages<TFieldValues extends FieldValues = FieldValu
     <FieldWrapper name={name}
       label={label}
       hint={hint ?? `Hasta ${max} imágenes. ${firstLabel ? `La primera es la ${firstLabel.toLowerCase()}; muévelas con las flechas.` : ""}`}
+      info={info}
       error={error?.message}
       direction={direction}
     >
