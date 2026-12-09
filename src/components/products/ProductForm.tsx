@@ -171,6 +171,7 @@ export default function ProductForm({
 
   return (
     <FormLayout
+      fullHeight
       methods={methods}
       onSubmit={onSubmit}
       readMode={!isCreate}

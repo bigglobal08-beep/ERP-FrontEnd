@@ -16,7 +16,7 @@ Front del ERP multiempresa: panel del administrador (`admin.<BASE_DOMAIN>`) y ap
 
 **Pendientes**
 
-- [ ] Probar en el navegador el cierre de sesión de empresa (debe salir el login azul con "Inicia sesión en tu empresa") y el de admin (login rojo).
+- [x] Probar en el navegador el cierre de sesión de empresa (debe salir el login azul con "Inicia sesión en tu empresa") y el de admin (login rojo). Hecho (09/12/2026).
 - [ ] Revisar la sesión expirada de empresa: con un 401, `apiRequest` redirige a `/auth/expired` desde el servidor y podría caer en el mismo problema de no pasar por el proxy.
 - [ ] Cobro a las empresas con Stripe (Billing): definir el modelo de cobro (por empresa, módulo o usuario; mensual o anual) antes de integrar. Ver la bitácora del back.
 
@@ -37,8 +37,8 @@ Front del ERP multiempresa: panel del administrador (`admin.<BASE_DOMAIN>`) y ap
 
 **Pendientes**
 
-- [ ] **Docker local:** el front llama al back desde dentro del contenedor, donde `localhost` es el propio contenedor. En el `.env` local poner `NEXT_PUBLIC_API_URL=http://host.docker.internal:4100`, reconstruir (`docker compose up -d --build`) y entrar por `http://admin.localhost:4200` y `http://<slug>.localhost:4200`. Staging y producción siguen con su URL pública.
-- [ ] Actualizar `.env.example` con la opción de Docker local.
+- [x] **Docker local:** el front llama al back desde dentro del contenedor, donde `localhost` es el propio contenedor. En el `.env` local poner `NEXT_PUBLIC_API_URL=http://host.docker.internal:4100`, reconstruir (`docker compose up -d --build`) y entrar por `http://admin.localhost:4200` y `http://<slug>.localhost:4200`. Staging y producción siguen con su URL pública. Hecho (09/12/2026).
+- [x] Actualizar `.env.example` con la opción de Docker local. Hecho (09/12/2026).
 - [ ] Mostrar un mensaje claro cuando el back no responde. Hoy `getCurrentAdmin` lanza el error en el layout y sale la pantalla genérica "This page couldn't load".
 - [ ] **Menú en la base** (compartida con staging): eliminar "Ajustes" (ya está en "Lo ven todos") y "Menú lateral" (primero pasarlo a "Lo ven todos"). Corregir permisos cruzados: Módulos tiene `view-menu.users` y Usuarios tiene `view-menu.menus`.
 - [ ] **Facturación:** conectar el formulario al back cuando exista, habilitar "Probar conexión" y protegerla con un permiso propio (por ejemplo `settings.billing`). Hoy la tarjeta y la página las ven todos los admins.
@@ -62,7 +62,7 @@ Antes de programar compras, ventas, inventario, productos y facturación hay que
 
 **Pendientes**
 
-- [ ] Probar en el navegador la cancelación de `PRUEBA-1` en los tres lugares.
+- [x] Probar en el navegador la cancelación de `PRUEBA-1` en los tres lugares. Hecho (09/12/2026).
 - [ ] Mostrar el PDF del CFDI y su descarga desde la lista de facturas.
 - [ ] Actualizar el estatus de una cancelación solicitada cuando exista la consulta al SAT en el back.
 
@@ -85,7 +85,7 @@ Antes de programar compras, ventas, inventario, productos y facturación hay que
 **Pendientes**
 
 - [x] ~~**Prioritario: unificar rutas.**~~ Hecho el 05/12/2026. Una sola página `/app/products/products` para lista (`?`), ficha (`?id=`) y alta (`?view_type=form`), como Empresas; cada catálogo con su ruta (`/app/products/uom`, ...). Juntar `products/list` y `products/create`, actualizar enlaces y quitar las carpetas viejas. En el admin, ajustar los submenús del módulo (quitar "Nuevo", "Todos" → `/app/products/products`).
-- [ ] Probar en el navegador el alta, la edición, la desactivación y los selectores de marca, categoría y etiquetas.
+- [x] Probar en el navegador el alta, la edición, la desactivación y los selectores de marca, categoría y etiquetas. Hecho (09/12/2026).
 - [ ] Ponerle `resetAfterSave` al alta de Empresas (mismo problema de estado conservado).
 - [x] ~~Componentes `FieldMany2one` (con búsqueda contra el back), `FieldMany2many` y `FieldOne2many`.~~
 - [x] ~~Pantallas de Unidades de medida e Impuestos~~ (las listas de precio pasaron a precios dentro del producto). Falta **Atributos y variantes**.
@@ -136,7 +136,7 @@ Antes de programar compras, ventas, inventario, productos y facturación hay que
 
 **Pendientes**
 
-- [ ] Agregar en el admin el submenú **Impuestos → `/app/products/taxes`**.
+- [x] Agregar en el admin el submenú **Impuestos → `/app/products/taxes`**. Hecho (09/12/2026).
 - [x] **Atributos y variantes:** resuelto sin variantes; las presentaciones se agrupan con el campo Familia (08/12/2026).
 
 ### 07/12/2026 (tarde): importación/exportación, búsqueda en tiempo real, skeletons y acciones de lista
@@ -194,6 +194,52 @@ Antes de programar compras, ventas, inventario, productos y facturación hay que
 
 - [ ] Cerrar sesiones al cambiar la contraseña (ver el pendiente del back).
 - [ ] "Olvidé mi contraseña" (requiere envío de correos).
+
+
+### 09/12/2026: catálogo de Clientes
+
+**Cambios** (pendiente de probar en local)
+
+- **Clientes** (`/app/clients/clients`, módulo `catalog-clients`): lista en tabla y tarjetas con búsqueda en tiempo real, filtros (estatus, contado/crédito), orden por columna, selección y engrane (Exportar, Importar, Archivar, Reactivar, Eliminar; en tarjetas solo Exportar e Importar), skeletons y paginador ‹ › en la ficha. Descargas por `app/tenant/app/clients/clients/download`.
+- **Ficha** (`components/clients/ClientForm.tsx`) en pestañas: Información general (código automático, actividad como Marca, etiquetas, domicilio opcional), Datos fiscales, Ventas y crédito (lista de precios, vendedor, días y límite, forma y método de pago; con crédito sugiere PPD), Contactos (un principal) y Domicilios de entrega. El aviso de RFC repetido se muestra al guardar.
+- **Componentes genéricos nuevos:**
+  - `ui/form/FieldsFiscal.tsx` + `schemas/fiscal.schema.ts`: RFC, razón social, régimen, CP fiscal y uso de CFDI (para Clientes, después Proveedores y Empresas).
+  - `ui/form/FieldRecordList.tsx`: renglones con muchos campos como tarjetas editadas en un diálogo (Cancelar regresa el renglón; Aceptar valida).
+  - `lib/sat/catalogs.ts`: regímenes, usos de CFDI, formas y métodos de pago.
+  - `ImportDialog` acepta `keyLabel` e `itemsLabel` (Productos sigue igual).
+- Permisos aplicados con `moduleAccess` y `fieldAccess`, como en los demás módulos.
+
+**Pendientes**
+
+- [ ] Probar en el navegador el alta, la edición, los contactos y domicilios, la importación y la exportación.
+- [ ] Pasar el formulario de Empresas a `FieldsFiscal`.
+- [ ] **Saldo del cliente (al crear Facturación y Cobranza):** mostrar en la tarjeta y la ficha del cliente el **adeudo**, lo **vencido** y el **crédito disponible** (límite − adeudo − pedidos sin facturar).
+
+
+### 09/12/2026 (tarde): catálogo de Proveedores y scroll fijo
+
+**Cambios** (pendiente de probar en local)
+
+- **Proveedores** (`/app/suppliers/suppliers`, módulo `catalog-suppliers`): lista en tabla y tarjetas como Clientes, con filtros de estatus, contado/crédito, origen y moneda, y orden por tiempo de entrega.
+- **Ficha** (`components/suppliers/SupplierForm.tsx`): Información general (origen y moneda; extranjero propone `XEXX010101000`), Datos fiscales (sin uso de CFDI, ID fiscal extranjero, correos de facturación), Compras y crédito (comprador, tiempo de entrega, pedido mínimo, crédito con motivo e historial), Cuentas bancarias (tarjetas con diálogo, CLABE validada, una principal; cambiarlas pide motivo y muestra el historial enmascarado) y Contactos.
+- **Componentes genéricos nuevos:**
+  - `ui/history/HistoryTable.tsx` (tabla de historiales de solo lectura) y `ui/history/CreditHistory.tsx` (Clientes y Proveedores; reemplaza a `ClientCreditHistory`). De contado a un límite, la diferencia se muestra como aumento.
+  - `FieldsFiscal` acepta `withCfdiUse`.
+- **Scroll fijo a partir de tablet** (en móvil, scroll normal):
+  - `ui/list/ListLayout.tsx` (`ListLayout`, `ListBody`, `STICKY_HEAD`, `TABLE_WRAPPER`): título, buscador y filtros fijos, paginación fija y solo el cuerpo con scroll; encabezados de tabla pegados. En Productos, Clientes, Proveedores, Sucursales, Usuarios, Unidades e Impuestos.
+  - `FormLayout fullHeight`: breadcrumbs, título, botones y pestañas fijos; solo `FormFields` hace scroll. `FormFields` acepta `footer` (va con el scroll y no se bloquea en solo lectura; ej. Restablecer contraseña).
+  - `TenantShell`: el contenido es columna flex en md.
+- El buscador de las listas ya no muestra el historial de autocompletado del navegador (`autoComplete="off"`).
+
+**Pendientes**
+
+**Prioridad para el 10/12/2026**
+
+- [ ] **Pestaña "Condiciones de pago" en la ficha del proveedor:** tabla con nombre (ej. Pago puntual), días de plazo y descuento %, con un ejemplo del cálculo (sobre el subtotal, el IVA baja en proporción). Ver el detalle en el README del back.
+
+- [ ] Probar Proveedores en el navegador (cuentas y su historial, crédito, importación y exportación).
+- [ ] Probar el scroll fijo en listas y fichas; decidir si se aplica al panel del admin.
+- [ ] **Saldo del proveedor (al crear Compras y Cuentas por pagar):** mostrar adeudo, vencido y crédito disponible en la tarjeta y la ficha.
 
 ---
 

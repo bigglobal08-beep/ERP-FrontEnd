@@ -44,6 +44,9 @@ type FormLayoutProps<
   // Formularios de alta: después de guardar regresan a sus valores iniciales (vacíos). Next conserva el
   // estado de las páginas visitadas, así que sin esto al volver a "Nuevo" seguiría el registro anterior
   resetAfterSave?: boolean;
+  // Ficha que ocupa la página (alta y edición de un registro): a partir de tablet el título, los botones y las
+  // pestañas quedan fijos y solo <FormFields> hace scroll. Va como hijo directo del contenedor de la página
+  fullHeight?: boolean;
   // Campos ocultos o de solo lectura para el usuario de la sesión (permisos del módulo; ver fieldAccess.ts)
   fieldAccess?: FieldAccess;
   children: ReactNode;
@@ -65,6 +68,7 @@ export default function FormLayout<
   submitLabel = "Guardar",
   resetAfterSave = false,
   fieldAccess = NO_RESTRICTIONS,
+  fullHeight = false,
   children,
   className = "flex flex-col gap-2",
   ...props
@@ -167,11 +171,11 @@ export default function FormLayout<
   return (
     <FormProvider {...methods}>
       <ErrorModeContext value={errorMode}>
-        <FormEditingContext value={{ editing }}>
+        <FormEditingContext value={{ editing, fullHeight }}>
         <FieldAccessContext value={fieldAccess}>
           <form
             noValidate
-            className={className}
+            className={fullHeight ? `${className} md:min-h-0 md:flex-1` : className}
             onSubmit={submit()}
             // Solo lectura: los campos bloqueados se ven como texto normal (globals.css), no grises
             data-readonly={withModes && !editing ? "true" : undefined}

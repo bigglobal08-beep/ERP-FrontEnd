@@ -1,5 +1,6 @@
 "use client";
 
+import ListLayout, { ListBody, STICKY_HEAD, TABLE_WRAPPER } from "@/components/ui/list/ListLayout";
 import type { IModuleAccess } from "@/lib/tenantAuth/interface";
 import { Package, Wrench } from "lucide-react";
 import Link from "next/link";
@@ -89,7 +90,7 @@ export default function ProductsList({
   };
 
   return (
-    <>
+    <ListLayout>
       <PageTitle title="Productos" />
       <ListToolbar
         showViewToggle
@@ -101,16 +102,17 @@ export default function ProductsList({
       />
 
       {/* Mientras llega una búsqueda, filtro, orden o página: skeleton de la vista actual */}
+      <ListBody>
       <PendingSwap
         skeleton={view === "table" ? <TableSkeleton columns={10} checkbox /> : <CardsSkeleton gridClassName={CARDS_GRID} />}
       >
       {!products.length ? (
         <StateMessage message="No se encontraron productos." />
       ) : view === "table" ? (
-        <div className="overflow-x-auto">
+        <div className={TABLE_WRAPPER}>
           <SelectionBar selection={selection} noun="productos" />
           <table className="table table-sm">
-            <thead>
+            <thead className={STICKY_HEAD}>
               <tr>
                 <th className="w-8">
                   <input
@@ -216,8 +218,9 @@ export default function ProductsList({
       )}
 
       </PendingSwap>
+      </ListBody>
 
       <Pagination page={page} limit={limit} total={total} />
-    </>
+    </ListLayout>
   );
 }

@@ -112,6 +112,10 @@ export default function ListSearch({ filterGroups = [], placeholder = "BUSCAR...
         <input
           name="search"
           type="search"
+          // Sin el historial de búsquedas del navegador: sus sugerencias tapan los resultados en tiempo real
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
           maxLength={100}
           placeholder={placeholder}
           value={text}

@@ -1,5 +1,5 @@
 // Importación por plantilla (Excel): lo que responde el back al revisar y al confirmar un archivo.
-// Es el mismo formato para cualquier módulo que importe (hoy Productos).
+// Es el mismo formato para cualquier módulo que importe (Productos, Clientes...).
 
 /** Tope del archivo; el back responde 413 arriba de esto. */
 export const MAX_IMPORT_FILE_BYTES = 5 * 1024 * 1024;
@@ -16,7 +16,9 @@ export interface IImportIssue {
 export type ImportAction = "create" | "update" | "unchanged";
 
 export interface IImportItem {
-  sku: string;
+  // Lo que identifica al registro: SKU (productos) o key (código de cliente...)
+  sku?: string;
+  key?: string;
   name: string;
   action: ImportAction;
   row: number | null;
@@ -26,8 +28,11 @@ export interface IImportSummary {
   creates: number;
   updates: number;
   unchanged: number;
-  priceRows: number;
-  packagingRows: number;
+  // Renglones de las hojas de detalle (dependen del módulo)
+  priceRows?: number;
+  packagingRows?: number;
+  contactRows?: number;
+  addressRows?: number;
   errors: IImportIssue[];
   // Errores que no vienen en la lista (el back manda los primeros 200)
   moreErrors: number;
