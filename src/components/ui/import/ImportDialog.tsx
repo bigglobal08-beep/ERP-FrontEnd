@@ -19,6 +19,8 @@ export default function ImportDialog({
   apply,
   onClose,
   onImported,
+  keyLabel = "SKU",
+  itemsLabel = "productos",
 }: {
   title: string;
   // Descarga de la plantilla vacía
@@ -28,6 +30,9 @@ export default function ImportDialog({
   onClose: () => void;
   // Después de guardar (el diálogo se cierra solo)
   onImported: (summary: IImportSummary, message: string) => void;
+  // Encabezado de la columna que identifica cada registro y cómo se llaman en plural
+  keyLabel?: string;
+  itemsLabel?: string;
 }) {
   // Copia en memoria del archivo tal como estaba al elegirlo: lo que se revisa es exactamente lo que se confirma.
   // El navegador no vuelve a leer el disco: para revisar cambios hay que elegir el archivo otra vez.
@@ -197,16 +202,16 @@ export default function ImportDialog({
                     <thead>
                       <tr>
                         <th>Fila</th>
-                        <th>SKU</th>
+                        <th>{keyLabel}</th>
                         <th>Nombre</th>
                         <th>Acción</th>
                       </tr>
                     </thead>
                     <tbody>
                       {summary.items.map((item) => (
-                        <tr key={item.sku} className={item.action === "unchanged" ? "opacity-60" : ""}>
+                        <tr key={`${item.row}-${item.key ?? item.sku}`} className={item.action === "unchanged" ? "opacity-60" : ""}>
                           <td>{item.row ?? "-"}</td>
-                          <td>{item.sku}</td>
+                          <td>{item.key ?? item.sku}</td>
                           <td>{item.name}</td>
                           <td>
                             <span
@@ -221,7 +226,7 @@ export default function ImportDialog({
                   </table>
                 </div>
                 <ConditionalRender cond={summary.moreItems > 0}>
-                  <p className="text-xs opacity-70">Y {summary.moreItems} productos más.</p>
+                  <p className="text-xs opacity-70">Y {summary.moreItems} {itemsLabel} más.</p>
                 </ConditionalRender>
               </div>
             )}

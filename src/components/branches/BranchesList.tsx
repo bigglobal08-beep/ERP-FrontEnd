@@ -1,5 +1,6 @@
 "use client";
 
+import ListLayout, { ListBody } from "@/components/ui/list/ListLayout";
 import { Building2, MapPin, Phone, User } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -31,9 +32,11 @@ export default function BranchesList({
 
   return (
     <PendingNavigationRoot>
+      <ListLayout>
       <PageTitle title="Sucursales" />
       <ListToolbar createLabel="Nueva" createHref={canCreate ? newBranchHref : undefined} searchPlaceholder="Buscar por nombre, código o ciudad..." />
 
+      <ListBody>
       <PendingSwap skeleton={<CardsSkeleton count={6} gridClassName={CARDS_GRID} />}>
         {!branches.length ? (
           <StateMessage message="No se encontraron sucursales." />
@@ -97,6 +100,8 @@ export default function BranchesList({
           </div>
         )}
       </PendingSwap>
+      </ListBody>
+      </ListLayout>
     </PendingNavigationRoot>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import ListLayout, { ListBody, STICKY_HEAD, TABLE_WRAPPER } from "@/components/ui/list/ListLayout";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import ListToolbar from "@/components/ui/list/ListToolbar";
@@ -35,15 +36,17 @@ export default function TenantUsersList({
 
   return (
     <PendingNavigationRoot>
+      <ListLayout>
       <PageTitle title="Usuarios" />
       <ListToolbar createLabel="Nuevo" createHref={canCreate ? newTenantUserHref : undefined} searchPlaceholder="Buscar por nombre, correo o puesto..." />
+      <ListBody>
       <PendingSwap skeleton={<TableSkeleton columns={columns} rows={6} />}>
         {!users.length ? (
           <StateMessage message="No se encontraron usuarios." />
         ) : (
-          <div className="overflow-x-auto">
+          <div className={TABLE_WRAPPER}>
             <table className="table table-sm">
-              <thead>
+              <thead className={STICKY_HEAD}>
                 <tr>
                   <th>Nombre</th>
                   <th>Correo</th>
@@ -83,6 +86,8 @@ export default function TenantUsersList({
           </div>
         )}
       </PendingSwap>
+      </ListBody>
+      </ListLayout>
     </PendingNavigationRoot>
   );
 }

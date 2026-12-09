@@ -75,7 +75,8 @@ export default function BranchForm({
   };
 
   return (
-    <FormLayout methods={methods} onSubmit={onSubmit} readMode={!isCreate} canEdit={canEdit} resetAfterSave={isCreate} fieldAccess={fieldAccess}>
+    <FormLayout
+      fullHeight methods={methods} onSubmit={onSubmit} readMode={!isCreate} canEdit={canEdit} resetAfterSave={isCreate} fieldAccess={fieldAccess}>
       <FormFields disabled={!canEdit}>
         <div className="flex flex-col gap-6">
           <FormGroup title="General" md={2} lg={3}>

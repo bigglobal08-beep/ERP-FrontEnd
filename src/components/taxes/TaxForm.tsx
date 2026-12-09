@@ -48,7 +48,8 @@ export default function TaxForm({ tax, canEdit }: { tax?: ITax; canEdit: boolean
   };
 
   return (
-    <FormLayout methods={methods} onSubmit={onSubmit} readMode={!isCreate} canEdit={canEdit} resetAfterSave={isCreate}>
+    <FormLayout
+      fullHeight methods={methods} onSubmit={onSubmit} readMode={!isCreate} canEdit={canEdit} resetAfterSave={isCreate}>
       <FormFields disabled={!canEdit}>
         <div className="flex flex-col gap-4">
           <FormGroup md={2}>

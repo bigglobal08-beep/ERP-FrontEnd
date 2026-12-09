@@ -30,7 +30,9 @@ export default async function TenantShell({ children }: { children: ReactNode })
           branches={branches ?? []}
           currentBranchId={currentBranchId ?? null}
         />
-        <main className="min-h-0 min-w-0 overflow-y-auto p-3 md:p-6 flex-1">
+        {/* md: columna flex para que las listas y fichas (ListLayout, FormLayout fullHeight) fijen su encabezado y solo
+            su cuerpo haga scroll; lo demás sigue haciendo scroll aquí */}
+        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto p-3 md:flex md:flex-col md:p-6">
           {children}
         </main>
       </div>

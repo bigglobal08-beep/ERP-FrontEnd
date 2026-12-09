@@ -1,5 +1,6 @@
 "use client";
 
+import ListLayout, { ListBody, STICKY_HEAD, TABLE_WRAPPER } from "@/components/ui/list/ListLayout";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { listHref } from "@/lib/listParams";
@@ -29,16 +30,17 @@ export default function UomsList({
   })).filter((group) => group.items.length);
 
   return (
-    <>
+    <ListLayout>
       <PageTitle title="Unidades de medida" />
       <ListToolbar createLabel="Nueva" createHref={canCreate ? newUomHref : undefined} />
 
+      <ListBody>
       {!groups.length ? (
         <StateMessage message="No se encontraron unidades." />
       ) : (
-        <div className="overflow-x-auto">
+        <div className={TABLE_WRAPPER}>
           <table className="table table-sm">
-            <thead>
+            <thead className={STICKY_HEAD}>
               <tr>
                 <th>Nombre</th>
                 <th>Abreviatura</th>
@@ -75,6 +77,7 @@ export default function UomsList({
           </table>
         </div>
       )}
-    </>
+      </ListBody>
+    </ListLayout>
   );
 }

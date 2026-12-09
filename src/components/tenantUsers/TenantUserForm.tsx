@@ -124,6 +124,7 @@ export default function TenantUserForm({
   return (
     <>
       <FormLayout
+      fullHeight
         methods={methods}
         onSubmit={onSubmit}
         readMode={!isCreate}
@@ -139,7 +140,27 @@ export default function TenantUserForm({
           value={tab}
           onChange={setTab}
         />
-        <FormFields disabled={!canEdit}>
+        <FormFields
+          disabled={!canEdit}
+          // Va con el cuerpo de la ficha (y su scroll), pero funciona en solo lectura
+          footer={
+            user && !isSelf && canEdit ? (
+              <div className="border-base-300 rounded-box mt-6 flex flex-wrap items-center justify-between gap-2 border p-4">
+                <div className="text-sm">
+                  <p className="font-medium">Contraseña</p>
+                  <p className="text-base-content/60">
+                    {user.mustChangePassword ? "Tiene una contraseña temporal sin cambiar." : "Ya eligió su propia contraseña."} Si la olvidó,
+                    genera una temporal nueva.
+                  </p>
+                </div>
+                <button type="button" className="btn btn-sm" onClick={reset}>
+                  <KeyRound className="size-4" />
+                  Restablecer contraseña
+                </button>
+              </div>
+            ) : null
+          }
+        >
           {/* Las pestañas se ocultan sin desmontar: sus campos siguen en la validación */}
           <div className={tab === "general" ? "flex flex-col gap-6" : "hidden"}>
             <FormGroup title="Datos" md={2}>
@@ -191,21 +212,6 @@ export default function TenantUserForm({
         </FormFields>
       </FormLayout>
 
-      {user && !isSelf && canEdit && (
-        <div className="border-base-300 rounded-box mt-6 flex flex-wrap items-center justify-between gap-2 border p-4">
-          <div className="text-sm">
-            <p className="font-medium">Contraseña</p>
-            <p className="text-base-content/60">
-              {user.mustChangePassword ? "Tiene una contraseña temporal sin cambiar." : "Ya eligió su propia contraseña."} Si la olvidó,
-              genera una temporal nueva.
-            </p>
-          </div>
-          <button type="button" className="btn btn-sm" onClick={reset}>
-            <KeyRound className="size-4" />
-            Restablecer contraseña
-          </button>
-        </div>
-      )}
 
       {secret && (
         <SecretDialog
