@@ -16,7 +16,7 @@ import { SUPPLIERS_MODULE, SUPPLIERS_PATH } from "@/lib/suppliers/routes";
 import { listHref, parseListOrder, parseListParams, type RawSearchParams } from "@/lib/listParams";
 import { moduleAccess } from "@/lib/tenantAuth/access";
 import type { IModuleAccess } from "@/lib/tenantAuth/interface";
-import { getCurrentTenant } from "@/lib/tenantSession";
+import { getCurrentTenantUser } from "@/lib/tenantSession";
 
 // El regreso a la lista conserva sus filtros (búsqueda, estatus, página y vista)
 const Breadcrumbs = ({ current, params = {} }: { current: string; params?: RawSearchParams }) => (
@@ -77,7 +77,7 @@ async function NewSupplier({ access }: { access: IModuleAccess }) {
 }
 
 async function SuppliersView({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
-  const [params, { user, modules }] = await Promise.all([searchParams, getCurrentTenant()]);
+  const [params, { user, modules }] = await Promise.all([searchParams, getCurrentTenantUser()]);
   if (!modules.some((module) => module.key === SUPPLIERS_MODULE)) {
     return <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el catálogo de proveedores." />;
   }
