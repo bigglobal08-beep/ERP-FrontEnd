@@ -1,0 +1,272 @@
+export type ReservationPolicy = "on_confirm" | "on_delivery";
+export type InitialLoadMethod = "excel" | "manual" | "count";
+
+export const INITIAL_LOAD_METHODS: { value: InitialLoadMethod; label: string; hint: string }[] = [
+  { value: "excel", label: "Excel de inventario inicial", hint: "Plantilla con revisión previa; todo o nada" },
+  { value: "manual", label: "Captura en pantalla", hint: "Documento de carga inicial renglón por renglón" },
+  { value: "count", label: "Conteo completo", hint: "El primer conteo genera la carga" },
+];
+
+/** Configuración de Inventario tal como la manda el back (GET /tenant/inventory/settings). */
+export interface IInventorySettings {
+  // Fijo: costo promedio por empresa (solo se informa)
+  costingMethod: "average";
+  costingScope: "company";
+  reservationPolicy: ReservationPolicy;
+  initialLoadMethods: InitialLoadMethod[];
+  negativeStockApproverIds: string[];
+  adjustmentApproverIds: string[];
+  expiryAlertDays: number;
+  updatedAt: string;
+}
+
+export type InventorySettingsInput = Pick<
+  IInventorySettings,
+  "reservationPolicy" | "initialLoadMethods" | "negativeStockApproverIds" | "adjustmentApproverIds" | "expiryAlertDays"
+>;
+
+export const RESERVATION_POLICIES: { value: ReservationPolicy; label: string; hint: string }[] = [
+  { value: "on_confirm", label: "Al confirmar el pedido", hint: "La mercancía deja de estar disponible para otros pedidos desde que se confirma" },
+  { value: "on_delivery", label: "Al surtir", hint: "Solo se descuenta cuando sale; dos pedidos pueden pedir la misma pieza" },
+];
+
+// ---- Existencias, documentos y kardex ----
+
+export type ProductTracking = "none" | "lot" | "serial";
+export type InventoryDocumentType = "initial" | "consumption" | "adjustment" | "transfer";
+/** Ajuste: in = sobrante (entra), out = faltante (sale). */
+export type LineDirection = "in" | "out";
+export type InventoryDocumentStatus = "draft" | "pending" | "in_transit" | "done" | "cancelled";
+export type WarehouseUse = "general" | "supplier_consignment" | "customer_consignment" | "scrap" | "transit";
+
+/** Producto para elegir y mostrar en Inventario (unidad base y trazabilidad). */
+export interface IInventoryProduct {
+  id: string;
+  name: string;
+  sku: string | null;
+  tracking: ProductTracking;
+  expiryTracking: boolean;
+  uom: string | null;
+  decimals: number;
+  /** Ubicación fija por almacén (se propone al capturar). */
+  fixedLocations: { warehouseId: string; locationId: string }[];
+}
+
+export interface IInventoryWarehouse {
+  id: string;
+  name: string;
+  code: string;
+  type: WarehouseUse;
+  branchId: string;
+  branchName: string | null;
+  usesLocations: boolean;
+  active: boolean;
+}
+
+export interface IInventoryLocation {
+  id: string;
+  fullCode: string;
+  name: string;
+  /** Recepción / Embarque (de paso): no sirven como ubicación fija. */
+  system: boolean;
+}
+
+export interface IInventoryLine {
+  id: string;
+  direction: LineDirection | null;
+  productId: string;
+  product: IInventoryProduct | null;
+  locationId: string | null;
+  locationCode: string | null;
+  lotName: string | null;
+  expiryDate: string | null;
+  serials: string[];
+  quantity: number;
+  unitCost: number | null;
+  // Traspaso: ubicación en el almacén destino
+  destLocationId: string | null;
+  destLocationCode: string | null;
+}
+
+export interface IInventoryDocument {
+  id: string;
+  type: InventoryDocumentType;
+  typeLabel: string;
+  folio: string | null;
+  branchId: string;
+  branchName: string | null;
+  warehouseId: string;
+  warehouseName: string | null;
+  warehouseCode: string | null;
+  // Traspaso: destino y cuándo se recibió
+  destWarehouseId: string | null;
+  destWarehouseName: string | null;
+  destWarehouseCode: string | null;
+  destBranchName: string | null;
+  receivedAt: string | null;
+  date: string;
+  status: InventoryDocumentStatus;
+  notes: string | null;
+  source: InitialLoadMethod | null;
+  // Consumo interno: motivo, quién pidió la autorización y, si se rechazó, por qué
+  reason: string | null;
+  requestedByName: string | null;
+  requestedAt: string | null;
+  rejectedByName: string | null;
+  rejectionReason: string | null;
+  appliedByName: string | null;
+  // Solo en el detalle: el usuario de la sesión puede autorizarlo
+  canApprove?: boolean;
+  lineCount: number;
+  total: number;
+  // Solo en el detalle
+  lines?: IInventoryLine[];
+  appliedAt: string | null;
+  cancelledAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface InventoryDocumentInput {
+  type?: InventoryDocumentType;
+  warehouseId: string;
+  destWarehouseId: string | null;
+  date: string;
+  notes: string | null;
+  reason: string | null;
+  lines: {
+    id?: string;
+    direction: LineDirection | null;
+    productId: string;
+    locationId: string | null;
+    lotName: string | null;
+    expiryDate: string | null;
+    serials: string[];
+    quantity: number;
+    unitCost: number | null;
+    destLocationId: string | null;
+  }[];
+}
+
+export interface IStockRow {
+  id: string;
+  productId: string;
+  product: IInventoryProduct | null;
+  warehouseId: string;
+  warehouseName: string | null;
+  warehouseCode: string | null;
+  available: boolean;
+  locationId: string | null;
+  locationCode: string | null;
+  lotId: string | null;
+  lotKind: "lot" | "serial" | null;
+  lotName: string | null;
+  expiryDate: string | null;
+  quantity: number;
+  reserved: number;
+  averageCost: number;
+}
+
+export interface IKardexRow {
+  id: string;
+  date: string;
+  folio: string;
+  documentId: string;
+  documentType: InventoryDocumentType;
+  warehouseName: string | null;
+  warehouseCode: string | null;
+  locationCode: string | null;
+  lotKind: "lot" | "serial" | null;
+  lotName: string | null;
+  quantity: number;
+  unitCost: number;
+  totalCost: number;
+  valued: boolean;
+  warehouseQuantityAfter: number;
+  valuedQuantityAfter: number;
+  averageCostAfter: number;
+  createdAt: string;
+}
+
+export const DOCUMENT_STATUS_LABELS: Record<InventoryDocumentStatus, string> = {
+  draft: "Borrador",
+  pending: "Por autorizar",
+  in_transit: "En tránsito",
+  done: "Aplicado",
+  cancelled: "Cancelado",
+};
+export const DOCUMENT_STATUS_BADGE: Record<InventoryDocumentStatus, string> = {
+  draft: "badge-warning",
+  pending: "badge-info",
+  in_transit: "badge-secondary",
+  done: "badge-success",
+  cancelled: "badge-neutral",
+};
+export const DOCUMENT_TYPE_LABELS: Record<InventoryDocumentType, string> = {
+  initial: "Carga inicial",
+  consumption: "Consumo interno",
+  adjustment: "Ajuste",
+  transfer: "Traspaso",
+};
+/** Tipos que se aplican con la autorización de un autorizador de ajustes. */
+export const APPROVAL_DOCUMENT_TYPES: InventoryDocumentType[] = ["consumption", "adjustment"];
+/** Usos cuya mercancía es nuestra: piden costo en las entradas (igual que el back). */
+export const VALUED_WAREHOUSE_USES: WarehouseUse[] = ["general", "customer_consignment", "scrap", "transit"];
+
+const money = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", minimumFractionDigits: 2, maximumFractionDigits: 4 });
+export const moneyText = (value: number) => money.format(value);
+export const quantityText = (value: number, decimals = 0) =>
+  new Intl.NumberFormat("es-MX", { minimumFractionDigits: 0, maximumFractionDigits: Math.max(decimals, 0) || 4 }).format(value);
+
+// ---- Conteos ----
+
+export type CountScope = "full" | "locations" | "products";
+export type CountPurpose = "cycle" | "initial";
+export type CountStatus = "counting" | "done" | "cancelled";
+
+export interface ICountLine {
+  id: string;
+  productId: string;
+  product: IInventoryProduct | null;
+  locationId: string | null;
+  locationCode: string | null;
+  lotName: string | null;
+  expiryDate: string | null;
+  expected: number;
+  counted: number | null;
+  unitCost: number | null;
+  added: boolean;
+}
+
+export interface IInventoryCount {
+  id: string;
+  folio: string;
+  branchName: string | null;
+  warehouseId: string;
+  warehouseName: string | null;
+  warehouseCode: string | null;
+  usesLocations: boolean;
+  date: string;
+  scope: CountScope;
+  locationIds: string[];
+  productIds: string[];
+  purpose: CountPurpose;
+  status: CountStatus;
+  notes: string | null;
+  lineCount: number;
+  countedCount: number;
+  differenceCount: number;
+  resultDocumentId: string | null;
+  lines?: ICountLine[];
+  finishedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const COUNT_SCOPES: { value: CountScope; label: string; hint: string }[] = [
+  { value: "full", label: "Todo el almacén", hint: "Conteo completo" },
+  { value: "locations", label: "Algunas ubicaciones", hint: "Conteo cíclico por zona, pasillo o rack (con sus ubicaciones internas)" },
+  { value: "products", label: "Algunos productos", hint: "Conteo cíclico de productos elegidos" },
+];
+export const COUNT_STATUS_LABELS: Record<CountStatus, string> = { counting: "Contando", done: "Terminado", cancelled: "Cancelado" };
+export const COUNT_STATUS_BADGE: Record<CountStatus, string> = { counting: "badge-info", done: "badge-success", cancelled: "badge-neutral" };

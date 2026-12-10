@@ -9,4 +9,4 @@ export const newProductHref = `${PRODUCTS_PATH}?view_type=form`;
 export const PRODUCTS_DOWNLOAD_PATH = `${PRODUCTS_PATH}/download`;
 export const productsTemplateHref = `${PRODUCTS_DOWNLOAD_PATH}?kind=template`;
 // Filtros y orden de la lista que respeta la exportación (ids = solo los seleccionados)
-export const PRODUCT_EXPORT_FILTERS = ["search", "active", "type", "name", "sku", "barcode", "category", "brand", "family", "tag", "order", "ids"] as const;
+export const PRODUCT_EXPORT_FILTERS = ["search", "active", "type", "tracking", "name", "sku", "barcode", "category", "brand", "family", "tag", "order", "ids"] as const;

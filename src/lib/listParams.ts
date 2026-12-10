@@ -17,7 +17,7 @@ export function parseListParams(params: RawSearchParams) {
 }
 
 // Parámetros del registro abierto (no de la lista): no viajan al regresar a la lista ni al pasar a otro registro
-const RECORD_KEYS = new Set(["id", "view_type"]);
+const RECORD_KEYS = new Set(["id", "view_type", "branch_id"]);
 
 /** Todos los valores de un parámetro (repetido o no), sin vacíos. */
 export function allValues(params: RawSearchParams | URLSearchParams, key: string): string[] {

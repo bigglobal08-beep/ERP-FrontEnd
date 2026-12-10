@@ -94,7 +94,8 @@ export default function TenantUserPermissions({
     const own = mine(module.key);
     const restricted = module.fields.filter((field) => access.fields[field.key]).length;
     const blockedRequired = module.fields.filter((field) => field.required && access.fields[field.key]);
-    const actions = ACTIONS.filter((action) => action.key !== "delete" || module.actions.delete);
+    // Sin las acciones que la sección no tiene (null en el catálogo), ej. crear o eliminar una configuración
+    const actions = ACTIONS.filter((action) => module.actions[action.key] !== null);
     return (
       <section key={module.key} className={nested ? "border-base-300 border-t pt-4 first:border-t-0 first:pt-0" : "border-base-300 rounded-box border p-4"}>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">

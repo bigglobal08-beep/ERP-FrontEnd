@@ -24,6 +24,15 @@ export const INVOICE_POLICIES: { value: InvoicePolicy; label: string }[] = [
   { value: "delivered", label: "Cantidades entregadas" },
 ];
 
+// Trazabilidad (solo bienes): sin control, por lote (con caducidad opcional) o por número de serie
+export type ProductTracking = "none" | "lot" | "serial";
+
+export const PRODUCT_TRACKINGS: { value: ProductTracking; label: string; hint: string }[] = [
+  { value: "none", label: "Sin control", hint: "Se cuentan piezas" },
+  { value: "lot", label: "Por lote", hint: "Cada entrada dice su lote (y su caducidad, si se controla)" },
+  { value: "serial", label: "Por número de serie", hint: "Una pieza por serie; la serie no se repite" },
+];
+
 export const productTypeLabel = (type: ProductType) =>
   type === "service" ? "Servicio" : "Bien";
 
@@ -79,6 +88,12 @@ export interface IProduct {
   tags: string[];
   satProductKey: string | null;
   invoicePolicy: InvoicePolicy;
+  // Trazabilidad: la caducidad solo con lote; la vida útil (días) solo con caducidad. No cambia con movimientos
+  tracking: ProductTracking;
+  expiryTracking: boolean;
+  shelfLifeDays: number | null;
+  /** Ubicación fija por almacén (una por almacén). */
+  fixedLocations: { warehouseId: string; locationId: string }[];
   // Ids de la colección taxes; un producto nuevo lleva IVA 16% en los dos
   saleTaxIds: string[];
   purchaseTaxIds: string[];
