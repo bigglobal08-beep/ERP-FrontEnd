@@ -1,16 +1,23 @@
 "use client";
 
-import { Lock } from "lucide-react";
+import { Lock, Network } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import ListToolbar from "@/components/ui/list/ListToolbar";
 import Pagination from "@/components/ui/list/Pagination";
 import { PendingNavigationRoot, PendingSwap, usePendingNavigation } from "@/components/ui/navigation/PendingNavigation";
+import InfoTip from "@/components/ui/form/InfoTip";
 import PageTitle from "@/components/ui/PageTitle";
 import { TableSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StateMessage from "@/components/ui/StateMessage";
-import { formatShortDate, type IEmployee, type IEmployeeFormOptions } from "@/lib/adminEmployees/interface";
-import { EMPLOYEES_PATH, newEmployeeHref } from "@/lib/adminEmployees/routes";
+import {
+  EMPLOYEE_LIST_ROLE_OPTIONS,
+  formatShortDate,
+  GENDER_OPTIONS,
+  type IEmployee,
+  type IEmployeeFormOptions,
+} from "@/lib/adminEmployees/interface";
+import { EMPLOYEES_PATH, newEmployeeHref, ORG_CHART_PATH } from "@/lib/adminEmployees/routes";
 import { listHref } from "@/lib/listParams";
 
 const dateTime = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short" });
@@ -30,7 +37,7 @@ function AccessCell({ employee }: { employee: IEmployee }) {
   );
 }
 
-/** Filtros de la lista: Estado (Activos por defecto), Departamento, Puesto (del departamento) y Sucursal (con el módulo). */
+/** Filtros de la lista: Estado (Activos por defecto), Departamento, Puesto (del departamento), Sucursal (con el módulo), Sexo y Rol. */
 function EmployeeFilters({ options }: { options: IEmployeeFormOptions }) {
   const { navigate } = usePendingNavigation();
   const pathname = usePathname();
@@ -103,6 +110,35 @@ function EmployeeFilters({ options }: { options: IEmployeeFormOptions }) {
           ))}
         </select>
       )}
+      <select
+        aria-label="Filtrar por sexo"
+        className="select select-sm w-32"
+        value={searchParams.get("gender") ?? ""}
+        onChange={(event) => update({ gender: event.target.value })}
+      >
+        <option value="">Sexo: todos</option>
+        {GENDER_OPTIONS.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+      <span className="inline-flex items-center gap-1">
+        <select
+          aria-label="Filtrar por rol"
+          className="select select-sm w-48"
+          value={searchParams.get("role") ?? ""}
+          onChange={(event) => update({ role: event.target.value })}
+        >
+          <option value="">Rol: todos</option>
+          {EMPLOYEE_LIST_ROLE_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <InfoTip text="Líderes: dirigen un departamento activo. Aprobadores: aparecen en alguna regla de aprobadores de la Configuración." />
+      </span>
     </>
   );
 }
@@ -127,7 +163,12 @@ export default function EmployeesList({
 
   return (
     <PendingNavigationRoot>
-      <PageTitle title="Empleados" />
+      <PageTitle title="Empleados">
+        <Link href={ORG_CHART_PATH} className="btn btn-sm">
+          <Network className="size-4" aria-hidden="true" />
+          Organigrama
+        </Link>
+      </PageTitle>
       <ListToolbar
         createLabel="Nuevo"
         createHref={canCreate ? newEmployeeHref : undefined}

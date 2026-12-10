@@ -1,3 +1,5 @@
+import type { ThemePreference } from "@/lib/theme";
+
 export interface IAdmin {
   id: string;
   email: string;
@@ -7,6 +9,8 @@ export interface IAdmin {
   lastLoginAt: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Tema elegido (null = nunca lo ha elegido). Opcional mientras el back no lo mande. */
+  theme?: ThemePreference | null;
 }
 
 // Solo oculta o deshabilita en pantalla: el backend siempre vuelve a validar

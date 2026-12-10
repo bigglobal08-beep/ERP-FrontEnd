@@ -1,26 +1,40 @@
 "use client";
 
 import { Moon, Sun } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
+import toast from "react-hot-toast";
+import { saveThemePreference } from "@/app/actions/theme-actions";
+import { applyTheme, currentTheme, type ThemePreference } from "@/lib/theme";
 
-export default function ThemeToggle() {
-  const [theme, setTheme] = useState<"corporate" | "dracula">("corporate");
+// El tema vive en el atributo data-theme de <html> (lo pone el script del layout antes de pintar)
+function subscribe(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => observer.disconnect();
+}
 
-  const toggleTheme = () => {
-    const nextTheme = theme === "corporate" ? "dracula" : "corporate";
+/** Cambia entre claro y oscuro y lo guarda en la cuenta. saved: el tema de la cuenta (theme en /me). */
+export default function ThemeToggle({ saved }: { saved?: ThemePreference | null }) {
+  // En el servidor no hay DOM: claro, como el HTML; al hidratar toma el real sin error
+  const theme = useSyncExternalStore(subscribe, currentTheme, () => "light" as const);
 
-    document.documentElement.setAttribute("data-theme", nextTheme);
+  // La cuenta manda: si lo eligió en otro equipo o navegador, se aplica aquí y se actualiza la copia local
+  useEffect(() => {
+    if (saved) applyTheme(saved);
+  }, [saved]);
 
-    setTheme(nextTheme);
+  const toggleTheme = async () => {
+    const next: ThemePreference = theme === "dark" ? "light" : "dark";
+    applyTheme(next);
+    const res = await saveThemePreference(next);
+    // El tema ya cambió en esta página; solo se avisa que no se guardó en la cuenta
+    if (!res.success) toast.error(res.message);
   };
 
+  const label = theme === "dark" ? "Cambiar a tema claro" : "Cambiar a tema oscuro";
   return (
-    <button
-      type="button"
-      className="btn btn-ghost btn-circle"
-      onClick={toggleTheme}
-    >
-      {theme === "corporate" ? <Moon /> : <Sun />}
+    <button type="button" className="btn btn-ghost btn-circle" onClick={toggleTheme} title={label} aria-label={label}>
+      {theme === "dark" ? <Sun /> : <Moon />}
     </button>
   );
 }

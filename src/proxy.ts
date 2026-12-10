@@ -5,6 +5,9 @@ import { resolveHostContext } from "@/lib/tenantHost";
 // Carpeta de las páginas de empresa: solo se llega a ella con el rewrite de abajo
 const TENANT_FOLDER = "/tenant";
 
+// Pantalla de la tablet del checador
+const CHECKER_PATH = "/checador";
+
 const isAppPath = (pathname: string) => pathname === "/app" || pathname.startsWith("/app/");
 
 const redirectTo = (request: NextRequest, pathname: string) => {
@@ -48,14 +51,15 @@ export function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Empresa: solo existen /auth y /app. Las rutas del admin no se alcanzan desde aquí
+  // Empresa: solo existen /auth, /app y /checador (tablet, pública: usa su propio token, no la cookie). Las rutas
+  // del admin no se alcanzan desde aquí
   const hasSession = request.cookies.has(TENANT_SESSION_COOKIE);
   if (pathname === "/") return redirectTo(request, hasSession ? "/app" : "/auth");
   if (isAppPath(pathname) && !hasSession) return redirectTo(request, "/auth");
   if (pathname === "/auth" && hasSession && isPageRequest(request)) {
     return redirectTo(request, "/app");
   }
-  if (!isAppPath(pathname) && pathname !== "/auth" && pathname !== "/auth/expired") {
+  if (!isAppPath(pathname) && pathname !== "/auth" && pathname !== "/auth/expired" && pathname !== CHECKER_PATH) {
     return notFound();
   }
 

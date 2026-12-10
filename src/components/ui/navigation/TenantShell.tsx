@@ -14,7 +14,7 @@ const employeeDetail = ({ employeeNumber, position }: NonNullable<ITenantMe["emp
 
 // Igual que AppShell, pero con el menú de módulos de la empresa y sin los accesos del admin
 export default async function TenantShell({ children }: { children: ReactNode }) {
-  const { profile, user, employee, suggestPassword, company, modules, branches, currentBranchId } = await getCurrentTenant();
+  const { profile, user, employee, suggestPassword, company, modules, branches, currentBranchId, theme } = await getCurrentTenant();
 
   // Empleado sin usuario: layout simple, sin el menú del ERP ni el selector de sucursal (sus pantallas llegan después)
   if (profile === "employee" || !user) {
@@ -31,7 +31,7 @@ export default async function TenantShell({ children }: { children: ReactNode })
               context="tenant"
               profileLabel="Mi perfil"
             />
-            <ThemeToggle />
+            <ThemeToggle saved={theme} />
           </div>
         </nav>
         <main className="min-h-0 min-w-0 overflow-y-auto p-3 md:p-6 flex-1">{children}</main>
@@ -61,6 +61,7 @@ export default async function TenantShell({ children }: { children: ReactNode })
           companyName={company.nameCompany}
           branches={branches ?? []}
           currentBranchId={currentBranchId ?? null}
+          theme={theme}
         />
         {/* md: columna flex para que las listas y fichas (ListLayout, FormLayout fullHeight) fijen su encabezado y solo
             su cuerpo haga scroll; lo demás sigue haciendo scroll aquí */}

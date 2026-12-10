@@ -441,3 +441,30 @@ export interface IUserOption {
   name: string;
   email: string;
 }
+
+/** Filtro de rol de la lista: leader = líder o subgerente de un departamento activo; approver = está en alguna regla de aprobadores. */
+export type EmployeeListRole = "leader" | "approver";
+
+export const EMPLOYEE_LIST_ROLE_OPTIONS: { value: EmployeeListRole; label: string }[] = [
+  { value: "leader", label: "Líderes y subgerentes" },
+  { value: "approver", label: "Aprobadores" },
+];
+
+// ---- Organigrama (GET /employees/org-chart) ----
+
+export type OrgNodeType = "company" | "department" | "director" | "manager" | "subManager" | "employee";
+
+/** Nodo plano { id, parentId }. Sin datos personales. Una persona puede salir varias veces (una por departamento que dirige). */
+export interface IOrgNode {
+  id: string;
+  parentId: string | null;
+  type: OrgNodeType;
+  name: string;
+  departmentId?: string | null;
+  departmentName?: string | null;
+  employeeId?: string;
+  employeeNumber?: number;
+  position?: string | null;
+  /** En departamentos: personas que aparecen dentro. */
+  total?: number;
+}

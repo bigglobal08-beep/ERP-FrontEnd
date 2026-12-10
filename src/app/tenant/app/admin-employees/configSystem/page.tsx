@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import {
+  fetchDocumentSettings,
   fetchEmployeeSettings,
   fetchHolidays,
   fetchPayPeriods,
@@ -11,6 +12,7 @@ import EmployeeConfig from "@/components/adminEmployees/config/EmployeeConfig";
 import LoadingPage from "@/components/ui/LoadingPage";
 import PageTitle from "@/components/ui/PageTitle";
 import StateMessage from "@/components/ui/StateMessage";
+import { DOCUMENTS_FIELD } from "@/lib/adminEmployees/documentSettings";
 import type { IApprovers, IEmployeeRef } from "@/lib/adminEmployees/interface";
 import { EMPLOYEE_CONFIG_PERMISSION, EMPLOYEES_MODULE } from "@/lib/adminEmployees/routes";
 import type { RawSearchParams } from "@/lib/listParams";
@@ -63,12 +65,15 @@ async function EmployeeConfigView({ searchParams }: { searchParams: Promise<RawS
   }
 
   const requestedYear = parseYear(first(params.year));
-  const [settings, periods, holidays, shifts, permissionTypes] = await Promise.all([
+  // Formatos de incidencias: con el campo documents oculto no se piden (el back responde 403)
+  const showDocuments = access.fields[DOCUMENTS_FIELD] !== "hidden";
+  const [settings, periods, holidays, shifts, permissionTypes, documents] = await Promise.all([
     fetchEmployeeSettings(),
     fetchPayPeriods(requestedYear),
     fetchHolidays(requestedYear),
     fetchShifts(),
     fetchPermissionTypes(),
+    showDocuments ? fetchDocumentSettings() : null,
   ]);
   if (!settings.success || !settings.data) return <StateMessage variant="error" message={settings.message} />;
   const refs = await approverRefs(settings.data.approvers);
@@ -90,6 +95,7 @@ async function EmployeeConfigView({ searchParams }: { searchParams: Promise<RawS
       currentYear={currentYear}
       initialTab={first(params.tab)}
       approverRefs={refs}
+      documents={documents}
     />
   );
 }

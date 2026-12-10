@@ -10,12 +10,15 @@ export default function FormDialog({
   onClose,
   children,
   wide = false,
+  persistent = false,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
   // Más ancho, para tablas (ej. el resumen de una importación); "xl" para tablas con muchas columnas
   wide?: boolean | "xl";
+  // Escape no lo cierra: solo sus botones (ej. un código que se muestra una sola vez)
+  persistent?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
 
@@ -26,7 +29,13 @@ export default function FormDialog({
   }, []);
 
   return (
-    <dialog ref={ref} className="modal" aria-label={title} onClose={onClose}>
+    <dialog
+      ref={ref}
+      className="modal"
+      aria-label={title}
+      onClose={onClose}
+      onCancel={persistent ? (event) => event.preventDefault() : undefined}
+    >
       <div className={`modal-box ${wide === "xl" ? "max-w-6xl" : wide ? "max-w-4xl" : "max-w-lg"}`}>
         <div className="mb-3 flex items-center justify-between gap-2">
           <h3 className="text-lg font-semibold">{title}</h3>

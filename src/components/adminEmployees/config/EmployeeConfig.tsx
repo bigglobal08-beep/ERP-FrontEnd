@@ -14,9 +14,12 @@ import type {
   IPeriodsRescheduled,
   IShift,
 } from "@/lib/adminEmployees/interface";
+import type { IDocumentSettings } from "@/lib/adminEmployees/documentSettings";
+import { DOCUMENTS_FIELD } from "@/lib/adminEmployees/documentSettings";
 import type { ActionResponse } from "@/lib/definitions";
 import type { IModuleAccess } from "@/lib/tenantAuth/interface";
 import ApproversTab from "./ApproversTab";
+import DocumentsTab from "./DocumentsTab";
 import HolidaysTab from "./HolidaysTab";
 import PayrollTab from "./PayrollTab";
 import PermissionTypesTab from "./PermissionTypesTab";
@@ -25,7 +28,7 @@ import { SettingsSavedContext } from "./SettingsSection";
 import ShiftsTab from "./ShiftsTab";
 import VacationsForm from "./VacationsForm";
 
-type TabId = EmployeeSettingsSection | "holidays" | "shifts" | "permissionTypes";
+type TabId = EmployeeSettingsSection | "holidays" | "shifts" | "permissionTypes" | "documents";
 
 const SECTION_TABS: { id: EmployeeSettingsSection; label: string }[] = [
   { id: "general", label: "General" },
@@ -64,6 +67,7 @@ export default function EmployeeConfig({
   currentYear,
   initialTab,
   approverRefs,
+  documents,
 }: {
   settings: IEmployeeSettings;
   periods: ActionResponse<IPayPeriod[]>;
@@ -76,6 +80,8 @@ export default function EmployeeConfig({
   initialTab?: string;
   // Nombre y número de los aprobadores ya guardados
   approverRefs: IEmployeeRef[];
+  // Formatos de incidencias; null si el campo documents está oculto para el usuario (no se pidieron)
+  documents: ActionResponse<IDocumentSettings> | null;
 }) {
   const router = useRouter();
   // Lo que regresó el back al guardar: no hace falta volver a pedir la configuración
@@ -87,6 +93,7 @@ export default function EmployeeConfig({
   const tabs: FormTab[] = [
     ...SECTION_TABS.map((tab) => ({ ...tab, hidden: !isVisible(tab.id) })),
     ...CATALOG_TABS,
+    { id: "documents", label: "Formatos", hidden: !documents },
   ];
   const visibleIds = tabs.filter((tab) => !tab.hidden).map((tab) => tab.id as TabId);
   const [tab, setTab] = useState<TabId>(
@@ -176,6 +183,13 @@ export default function EmployeeConfig({
           canUpdate={access.update}
         />,
       )}
+      <ConditionalRender cond={!!documents}>
+        {documents &&
+          panel(
+            "documents",
+            <DocumentsTab documents={documents} editable={access.update && access.fields[DOCUMENTS_FIELD] !== "readonly"} />,
+          )}
+      </ConditionalRender>
       {panel("permissionTypes", <PermissionTypesTab types={permissionTypes} canCreate={access.create} canUpdate={access.update} />)}
     </SettingsSavedContext>
   );

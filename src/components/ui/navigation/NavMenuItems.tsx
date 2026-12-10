@@ -1,6 +1,6 @@
 "use client";
 
-import { LayoutGrid } from "lucide-react";
+import { MenuIcon } from "./MenuIcon";
 import type { IMenuItem } from "@/lib/menu/interface";
 import { NavItem } from "./NavItem";
 
@@ -8,7 +8,7 @@ import { NavItem } from "./NavItem";
 const isInternal = (href: string) => href.startsWith("/") && !href.startsWith("//");
 
 function NavNode({ item }: { item: IMenuItem }) {
-  const icon = <LayoutGrid className="size-4 shrink-0" aria-hidden="true" />;
+  const icon = <MenuIcon name={item.className} />;
 
   if (item.children?.length) {
     return (

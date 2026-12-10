@@ -187,7 +187,8 @@ export const toEmployeeInput = (values: EmployeeSchemaType): EmployeeInput => ({
     kinship: contact.kinship,
     phone: toPhone(contact.phone, contact.phoneOriginal),
   })),
-  reportsParticipation: values.reportsParticipation,
+  // Apagado no lleva fecha (oculta en el formulario): así no queda guardada una que nadie ve
+  reportsParticipation: values.reportsParticipation.active ? values.reportsParticipation : { active: false, since: null },
   userId: values.userId === NO_USER ? null : values.userId || null,
 });
 

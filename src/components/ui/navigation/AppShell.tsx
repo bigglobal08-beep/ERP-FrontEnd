@@ -34,7 +34,7 @@ export default async function AppShell({ children }: { children: ReactNode }) {
         }
       />
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
-        <TopBarNav name={admin.name} menu={menu} />
+        <TopBarNav name={admin.name} menu={menu} theme={admin.theme} />
         <main className="min-h-0 min-w-0 overflow-y-auto p-3 md:p-6 flex-1">
           {children}
         </main>

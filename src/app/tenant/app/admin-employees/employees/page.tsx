@@ -14,7 +14,12 @@ import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/P
 import PageTitle from "@/components/ui/PageTitle";
 import { FormSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StateMessage from "@/components/ui/StateMessage";
-import type { EmployeeStatus, IEmployeeFormOptions } from "@/lib/adminEmployees/interface";
+import {
+  EMPLOYEE_LIST_ROLE_OPTIONS,
+  GENDER_OPTIONS,
+  type EmployeeStatus,
+  type IEmployeeFormOptions,
+} from "@/lib/adminEmployees/interface";
 import { EMPLOYEES_MODULE, EMPLOYEES_PATH, EMPLOYEES_PERMISSION } from "@/lib/adminEmployees/routes";
 import { BRANCHES_MODULE } from "@/lib/branches/routes";
 import { listHref, parseListParams, type RawSearchParams } from "@/lib/listParams";
@@ -28,6 +33,10 @@ const first = (value: string | string[] | undefined) => (Array.isArray(value) ? 
 // Estado de la lista: Activos por defecto; "all" = todos
 const parseStatus = (value: string | undefined): EmployeeStatus | undefined =>
   value === "all" ? undefined : value === "terminated" ? "terminated" : "active";
+
+// Sexo y rol: solo valores de la lista (uno desconocido en la URL se ignora en vez de provocar un 400)
+const pick = <T extends string>(options: { value: T }[], value: string | undefined): T | undefined =>
+  options.find((option) => option.value === value)?.value;
 
 const Breadcrumbs = ({ current, params = {} }: { current: string; params?: RawSearchParams }) => (
   <div className="breadcrumbs mb-2 text-sm">
@@ -101,6 +110,8 @@ async function EmployeesView({ searchParams }: { searchParams: Promise<RawSearch
       departmentId,
       positionId: first(params.positionId) || undefined,
       branchId: first(params.branchId) || undefined,
+      gender: pick(GENDER_OPTIONS, first(params.gender)),
+      role: pick(EMPLOYEE_LIST_ROLE_OPTIONS, first(params.role)),
     }),
     fetchEmployeeFormOptions(),
   ]);

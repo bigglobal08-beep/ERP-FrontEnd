@@ -3,6 +3,7 @@ import type {
   ICompanyModuleChild,
 } from "@/lib/companyModules/interface";
 import type { IMenuItem } from "@/lib/menu/interface";
+import type { ThemePreference } from "@/lib/theme";
 
 // Los módulos tienen la misma forma que en el admin: se reusan esos tipos
 export type { ICompanyModuleAssigned, ICompanyModuleChild };
@@ -102,6 +103,8 @@ export interface ITenantMe {
   // Vacío sin el módulo Sucursales. currentBranchId: la sucursal en la que está trabajando
   branches: ISessionBranch[];
   currentBranchId: string | null;
+  /** Tema de la cuenta de la sesión (usuario o empleado); null = nunca lo ha elegido. Opcional mientras el back no lo mande. */
+  theme?: ThemePreference | null;
 }
 
 /** Sesión de un usuario del ERP: las pantallas de los módulos solo se abren con ella. */

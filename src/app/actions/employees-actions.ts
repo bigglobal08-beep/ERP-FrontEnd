@@ -2,12 +2,15 @@
 
 import type {
   DepartmentInput,
+  EmployeeGender,
   EmployeeInput,
+  EmployeeListRole,
   EmployeeStatus,
   IDepartment,
   IEmployee,
   IEmployeeFormOptions,
   IEmployeeRef,
+  IOrgNode,
   IPosition,
   IUserOption,
   PositionInput,
@@ -32,8 +35,15 @@ export async function fetchEmployees(args: {
   departmentId?: string;
   positionId?: string;
   branchId?: string;
+  gender?: EmployeeGender;
+  role?: EmployeeListRole;
 }) {
   return runAction(() => apiRequest<IEmployee[]>("GET", `${BASE}/employees`, { query: args }));
+}
+
+/** Organigrama de los activos; con departmentId, solo esa rama (404 si no existe o está archivado). */
+export async function fetchOrgChart(departmentId?: string) {
+  return runAction(() => apiRequest<IOrgNode[]>("GET", `${BASE}/employees/org-chart`, { query: { departmentId } }));
 }
 
 export async function findEmployeeById(id: string) {

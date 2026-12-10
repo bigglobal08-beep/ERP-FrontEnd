@@ -87,7 +87,7 @@ export default function EmployeeForm({
   const initialValues = toEmployeeValues(employee, fieldAccess);
   const methods = useZodForm(employeeSchema, { defaultValues: initialValues });
   const showError = useActionError(methods.setError, mapField);
-  const departmentId = useWatch({ control: methods.control, name: "departmentId" });
+  const [departmentId, participates] = useWatch({ control: methods.control, name: ["departmentId", "reportsParticipation.active"] });
   // NIP recién generado en el alta (y la ficha a la que se va al cerrar)
   const [nip, setNip] = useState<{ nip: string; employeeNumber: number; id: string } | null>(null);
 
@@ -244,7 +244,10 @@ export default function EmployeeForm({
               md={3}
             >
               <FieldBoolean<Values> name="reportsParticipation.active" label="Participa en cálculos" variant="toggle" />
-              <FieldDate<Values> name="reportsParticipation.since" label="Desde" placeholder="Siempre" />
+              {/* Apagado no participa en ninguna fecha: "Desde" solo aplica encendido */}
+              <ConditionalRender cond={!!participates}>
+                <FieldDate<Values> name="reportsParticipation.since" label="Desde" placeholder="Siempre" />
+              </ConditionalRender>
             </FormGroup>
           </div>
 

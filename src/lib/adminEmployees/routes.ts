@@ -14,3 +14,14 @@ export const employeeHref = (id: string) => `${EMPLOYEES_PATH}?id=${encodeURICom
 /** Submenú Departamentos (con la pestaña Puestos) y su sección de permisos. */
 export const DEPARTMENTS_PATH = "/app/admin-employees/departments";
 export const DEPARTMENTS_PERMISSION = "admin-employees-departments";
+
+/** Submenú Checadores (tablets) y su sección de permisos. */
+export const CHECKERS_PATH = "/app/admin-employees/checkers";
+export const CHECKERS_PERMISSION = "admin-employees-checkers";
+
+/** Submenú Checadas (con la pestaña Sin conexión) y su sección de permisos. */
+export const ATTENDANCE_PATH = "/app/admin-employees/attendance";
+export const ATTENDANCE_PERMISSION = "admin-employees-attendance";
+
+/** Organigrama: lo ve quien lee Empleados o Departamentos (no tiene sección de permisos propia). */
+export const ORG_CHART_PATH = "/app/admin-employees/org-chart";

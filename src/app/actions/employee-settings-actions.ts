@@ -11,7 +11,16 @@ import type {
   PermissionTypeInput,
   ShiftInput,
 } from "@/lib/adminEmployees/interface";
+import {
+  isDocumentFormat,
+  isLogoSlot,
+  LOGO_TYPES,
+  MAX_LOGO_BYTES,
+  type DocumentFormatInput,
+  type IDocumentSettings,
+} from "@/lib/adminEmployees/documentSettings";
 import { apiRequest, pathId, runAction } from "@/lib/api";
+import type { ActionResponse } from "@/lib/definitions";
 
 // Configuración de Administración de empleados (sección admin-employees-config). El back valida módulo y permisos.
 // Ruta real en disco: el proxy reescribe /app hacia /tenant/app
@@ -94,4 +103,50 @@ export async function updatePermissionType(id: string, data: Partial<PermissionT
     () => apiRequest<IPermissionType>("PATCH", `${BASE}/permission-types/${pathId(id)}`, { body: { ...data } }),
     revalidate,
   );
+}
+
+// ---- Formatos de incidencias (logos y textos de los PDF) ----
+// Cada cambio regresa los formatos completos: la pestaña reemplaza su estado con ellos
+
+const DOCS = `${BASE}/document-settings`;
+
+export async function fetchDocumentSettings() {
+  return runAction(() => apiRequest<IDocumentSettings>("GET", DOCS));
+}
+
+// Solo los textos que cambiaron; null regresa ese texto al del sistema
+export async function updateDocumentFormat(format: string, data: DocumentFormatInput) {
+  if (!isDocumentFormat(format)) return { success: false, status: 400, message: "Formato no válido" } as ActionResponse<IDocumentSettings>;
+  return runAction(() => apiRequest<IDocumentSettings>("PATCH", `${DOCS}/formats/${format}`, { body: { ...data } }));
+}
+
+// FormData con "image" y, si el usuario ya los cambió, "width" y "height" (puntos). La imagen va tal cual (bytes)
+export async function uploadDocumentLogo(slot: string, formData: FormData): Promise<ActionResponse<IDocumentSettings>> {
+  if (!isLogoSlot(slot)) return { success: false, status: 400, message: "Logo no válido" };
+  const file = formData.get("image");
+  if (!(file instanceof File) || !file.size) return { success: false, status: 400, message: "No llegó la imagen" };
+  if (!LOGO_TYPES.includes(file.type)) return { success: false, status: 415, message: "La imagen debe ser PNG o JPG" };
+  if (file.size > MAX_LOGO_BYTES) return { success: false, status: 413, message: "La imagen pesa más de 2 MB" };
+
+  const size = (key: string) => {
+    const value = Number(formData.get(key));
+    return Number.isInteger(value) && value > 0 ? value : undefined;
+  };
+  const data = await file.arrayBuffer();
+  return runAction(() =>
+    apiRequest<IDocumentSettings>("PUT", `${DOCS}/logos/${slot}`, {
+      query: { width: size("width"), height: size("height") },
+      file: { data, contentType: file.type, name: file.name },
+    }),
+  );
+}
+
+export async function resizeDocumentLogo(slot: string, box: { width: number; height: number }) {
+  if (!isLogoSlot(slot)) return { success: false, status: 400, message: "Logo no válido" } as ActionResponse<IDocumentSettings>;
+  return runAction(() => apiRequest<IDocumentSettings>("PATCH", `${DOCS}/logos/${slot}`, { body: { ...box } }));
+}
+
+export async function removeDocumentLogo(slot: string) {
+  if (!isLogoSlot(slot)) return { success: false, status: 400, message: "Logo no válido" } as ActionResponse<IDocumentSettings>;
+  return runAction(() => apiRequest<IDocumentSettings>("DELETE", `${DOCS}/logos/${slot}`));
 }

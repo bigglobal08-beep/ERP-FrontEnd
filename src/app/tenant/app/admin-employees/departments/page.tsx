@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { fetchDepartments, fetchPositions } from "@/app/actions/employees-actions";
 import DepartmentsScreen from "@/components/adminEmployees/departments/DepartmentsScreen";
+import OrgChartButton from "@/components/adminEmployees/orgChart/OrgChartButton";
 import LoadingPage from "@/components/ui/LoadingPage";
 import PageTitle from "@/components/ui/PageTitle";
 import StateMessage from "@/components/ui/StateMessage";
@@ -28,7 +29,12 @@ async function DepartmentsView({ searchParams }: { searchParams: Promise<RawSear
 export default function PageDepartments({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
   return (
     <>
-      <PageTitle title="Departamentos" />
+      <PageTitle title="Departamentos">
+        {/* Revisa permisos sin frenar el título */}
+        <Suspense fallback={null}>
+          <OrgChartButton />
+        </Suspense>
+      </PageTitle>
       <Suspense fallback={<LoadingPage message="Cargando departamentos..." />}>
         <DepartmentsView searchParams={searchParams} />
       </Suspense>

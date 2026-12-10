@@ -3,6 +3,7 @@
 import { BellDot } from "lucide-react";
 import type { IMenuItem } from "@/lib/menu/interface";
 import type { ISessionBranch } from "@/lib/tenantAuth/interface";
+import type { ThemePreference } from "@/lib/theme";
 import BranchSwitcher from "./BranchSwitcher";
 import ConditionalRender from "../ConditionalRender";
 import ThemeToggle from "../ThemeToggle";
@@ -17,6 +18,7 @@ export default function TopBarNav({
   companyName,
   branches = [],
   currentBranchId = null,
+  theme,
 }: {
   name: string;
   menu: IMenuItem[];
@@ -25,6 +27,8 @@ export default function TopBarNav({
   // Empresas con Sucursales: el selector de sucursal actual
   branches?: ISessionBranch[];
   currentBranchId?: string | null;
+  // Tema guardado en la cuenta
+  theme?: ThemePreference | null;
 }) {
   return (
     <nav className="navbar bg-base-100 border-b border-base-200">
@@ -70,7 +74,7 @@ export default function TopBarNav({
         <BranchSwitcher branches={branches} currentBranchId={currentBranchId} />
         <BellDot />
         <UserAvatar name={name} context={context} />
-        <ThemeToggle />
+        <ThemeToggle saved={theme} />
       </div>
     </nav>
   );
