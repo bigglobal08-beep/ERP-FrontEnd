@@ -1,6 +1,6 @@
 "use client";
 
-import { Landmark } from "lucide-react";
+import { BadgePercent, Landmark } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useWatch } from "react-hook-form";
@@ -8,6 +8,7 @@ import { createSupplier, updateSupplier } from "@/app/actions/suppliers-actions"
 import ConditionalRender from "@/components/ui/ConditionalRender";
 import type { FieldAccess } from "@/components/ui/form/fieldAccess";
 import FieldBoolean from "@/components/ui/form/FieldBoolean";
+import FieldDate from "@/components/ui/form/FieldDate";
 import FieldMany2one from "@/components/ui/form/FieldMany2one";
 import FieldNumber from "@/components/ui/form/FieldNumber";
 import FieldOne2many from "@/components/ui/form/FieldOne2many";
@@ -17,6 +18,7 @@ import FieldsAddress from "@/components/ui/form/FieldsAddress";
 import FieldsFiscal from "@/components/ui/form/FieldsFiscal";
 import FieldTags from "@/components/ui/form/FieldTags";
 import FieldText from "@/components/ui/form/FieldText";
+import FieldTextarea from "@/components/ui/form/FieldTextarea";
 import FormFields from "@/components/ui/form/FormFields";
 import FormGroup from "@/components/ui/form/FormGroup";
 import FormLayout from "@/components/ui/form/FormLayout";
@@ -45,9 +47,18 @@ const TABS = [
   { id: "general", label: "Información general" },
   { id: "fiscal", label: "Datos fiscales" },
   { id: "purchases", label: "Compras y crédito" },
+  { id: "terms", label: "Condiciones de pago" },
   { id: "banks", label: "Cuentas bancarias" },
   { id: "contacts", label: "Contactos" },
 ];
+
+const shortDate = (value: string) => new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${value}T00:00:00Z`));
+
+/** "desde 1 dic 2026 hasta 31 dic 2026", "hasta 31 dic 2026" o "" (sin límite). */
+function validityText(from: unknown, to: unknown): string {
+  const parts = [from ? `desde ${shortDate(String(from))}` : "", to ? `hasta ${shortDate(String(to))}` : ""].filter(Boolean);
+  return parts.length ? `Vigente ${parts.join(" ")}` : "";
+}
 
 const toOptions = (values: string[]) => values.map((value) => ({ value, label: value }));
 
@@ -224,6 +235,72 @@ export default function SupplierForm({
           </FormGroup>
           {/* Solo lectura: lo escribe el back con el motivo de cada cambio */}
           {supplier && fieldAccess?.creditHistory !== "hidden" && <CreditHistory history={supplier.creditHistory ?? []} />}
+        </div>
+
+        <div className={tab === "terms" ? "flex flex-col gap-4" : "hidden"}>
+          <div role="note" className="alert alert-info alert-soft text-sm">
+            <BadgePercent className="size-5" />
+            <span>
+              Descuentos por pronto pago que nos da el proveedor. Los días cuentan desde la fecha de su factura y el descuento va sobre el subtotal;
+              los impuestos bajan en proporción. Ej.: $10,000 + IVA $1,600 = $11,600 con 2 % → pagas $11,368 (el proveedor emite la nota de crédito). Compras y
+              Cuentas por pagar lo aplicarán.
+            </span>
+          </div>
+          <FieldRecordList<Values>
+            name="paymentTerms"
+            label="Condiciones de pago"
+            hint="Los días no pueden pasar los días de crédito que da el proveedor. Sin vigencia, aplica siempre."
+            itemLabel="Condición de pago"
+            addLabel="Agregar condición"
+            emptyText="Sin condiciones de pago."
+            max={20}
+            newRow={() => ({ id: "", name: "", days: 0, discount: 0, minimumAmount: null, validFrom: null, validTo: null, paymentForm: null, notes: "" })}
+            renderCard={(row) => {
+              const min = row.minimumAmount as number | null;
+              const details = [
+                min ? `Desde ${new Intl.NumberFormat("es-MX", { style: "currency", currency: currency ?? "MXN" }).format(min)}` : "",
+                validityText(row.validFrom, row.validTo),
+                row.paymentForm ? `Solo ${PAYMENT_FORMS.find((form) => form.value === row.paymentForm)?.label ?? row.paymentForm}` : "",
+              ].filter(Boolean);
+              return (
+                <>
+                  <p className="flex items-center gap-2 font-medium">
+                    <BadgePercent className="size-4 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{String(row.name || "Sin nombre")}</span>
+                    <span className="badge badge-neutral badge-sm">{Number(row.discount ?? 0)} %</span>
+                  </p>
+                  <p className="text-base-content/70 mt-1">{Number(row.days) ? `Hasta ${Number(row.days)} días de la fecha de factura` : "De contado (el mismo día)"}</p>
+                  {!!details.length && <p className="text-base-content/60 mt-1 text-xs">{details.join(" · ")}</p>}
+                  {!!row.notes && <p className="text-base-content/60 mt-1 text-xs italic">{String(row.notes)}</p>}
+                </>
+              );
+            }}
+            renderForm={(path) => (
+              <FormGroup md={2}>
+                <FieldText<Values> name={`${path}.name` as "paymentTerms.0.name"} label="Nombre *" maxLength={80} placeholder="Ej. Pago puntual" />
+                <FieldNumber<Values> name={`${path}.days` as "paymentTerms.0.days"} label="Días de plazo *" widget="integer" hint="Desde la fecha de la factura; 0 = de contado" />
+                <FieldNumber<Values> name={`${path}.discount` as "paymentTerms.0.discount"} label="Descuento % *" widget="float" decimals={2} hint="Sobre el subtotal" />
+                <FieldNumber<Values>
+                  name={`${path}.minimumAmount` as "paymentTerms.0.minimumAmount"}
+                  label="Monto mínimo de factura"
+                  widget="monetary"
+                  currency={currency ?? "MXN"}
+                  hint="Subtotal desde el que aplica; vacío = cualquiera"
+                />
+                <FieldDate<Values> name={`${path}.validFrom` as "paymentTerms.0.validFrom"} label="Vigente desde" />
+                <FieldDate<Values> name={`${path}.validTo` as "paymentTerms.0.validTo"} label="Vigente hasta" />
+                <FieldMany2one<Values>
+                  name={`${path}.paymentForm` as "paymentTerms.0.paymentForm"}
+                  label="Forma de pago requerida"
+                  options={PAYMENT_FORMS}
+                  allowClear
+                  placeholder="Cualquiera"
+                  hint="Ej. solo por transferencia"
+                />
+                <FieldTextarea<Values> name={`${path}.notes` as "paymentTerms.0.notes"} label="Notas" maxLength={300} rows={2} />
+              </FormGroup>
+            )}
+          />
         </div>
 
         <div className={tab === "banks" ? "flex flex-col gap-6" : "hidden"}>
