@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useWatch } from "react-hook-form";
 import { fetchUsedSatProductKeys, searchSatProductKeys } from "@/app/actions/sat-actions";
 import {
   addProductImage,
@@ -14,6 +15,7 @@ import FieldBoolean from "@/components/ui/form/FieldBoolean";
 import FieldImages, { type GalleryItem } from "@/components/ui/form/FieldImages";
 import FieldMany2many from "@/components/ui/form/FieldMany2many";
 import FieldMany2one from "@/components/ui/form/FieldMany2one";
+import FieldNumber from "@/components/ui/form/FieldNumber";
 import FieldSelect from "@/components/ui/form/FieldSelect";
 import FieldTags from "@/components/ui/form/FieldTags";
 import FieldText from "@/components/ui/form/FieldText";
@@ -31,6 +33,7 @@ import {
   INVOICE_POLICIES,
   MAX_PRODUCT_IMAGES,
   TAX_OBJECTS,
+  PRODUCT_TRACKINGS,
   PRODUCT_TYPES,
   type IProduct,
   type ProductLabels,
@@ -39,6 +42,7 @@ import { satProductKeyOption, type ISatProductKey } from "@/lib/sat/interface";
 import { taxOption, type ITax } from "@/lib/taxes/interface";
 import type { IUom } from "@/lib/uoms/interface";
 import { productSchema, toProductInput, toProductValues, type ProductSchemaType } from "@/schemas/product.schema";
+import ProductFixedLocations from "./ProductFixedLocations";
 import ProductPricesTab from "./ProductPricesTab";
 import ProductUomsTab from "./ProductUomsTab";
 import { PRODUCTS_PATH, productHref } from "@/lib/products/routes";
@@ -50,6 +54,7 @@ const TABS = [
   { id: "classification", label: "Clasificación" },
   { id: "uoms", label: "Unidades" },
   { id: "prices", label: "Precios de venta" },
+  { id: "inventory", label: "Inventario" },
   { id: "accounting", label: "Contabilidad" },
 ];
 
@@ -137,6 +142,7 @@ export default function ProductForm({
     .filter((tax) => tax.active || product?.saleTaxIds.includes(tax.id) || product?.purchaseTaxIds.includes(tax.id))
     .map(taxOption);
   const showError = useActionError(methods.setError);
+  const [productType, tracking, expiryTracking] = useWatch({ control: methods.control, name: ["type", "tracking", "expiryTracking"] });
 
   // Primero los datos; la galería va después porque necesita el id del producto
   const save = async (values: Values) => {
@@ -193,7 +199,19 @@ export default function ProductForm({
           />
           <FormGroup md={2}>
             <FieldText<Values> name="name" label="Nombre *" maxLength={150} />
-            <FieldSelect<Values> name="type" label="Tipo *" options={PRODUCT_TYPES} />
+            <FieldSelect<Values>
+              name="type"
+              label="Tipo *"
+              options={PRODUCT_TYPES}
+              // Un servicio no lleva inventario: sin lote ni serie
+              onChange={(value, form) => {
+                if (value === "service") {
+                  form.setValue("tracking", "none", { shouldDirty: true });
+                  form.setValue("expiryTracking", false, { shouldDirty: true });
+                  form.setValue("shelfLifeDays", null, { shouldDirty: true });
+                }
+              }}
+            />
             <FieldText<Values> name="sku" label="SKU" maxLength={60} hint="Código interno; no se repite en tu empresa" />
             <FieldText<Values> name="barcode" label="Código de barras" maxLength={60} />
             <ConditionalRender cond={!isCreate}>
@@ -245,6 +263,59 @@ export default function ProductForm({
 
         <div className={tab === "prices" ? "" : "hidden"}>
           <ProductPricesTab uoms={uoms} taxes={taxes} />
+        </div>
+
+        <div className={tab === "inventory" ? "" : "hidden"}>
+          {productType === "service" ? (
+            <p className="text-base-content/60 text-sm">Un servicio no lleva inventario: no tiene existencias, lotes ni series.</p>
+          ) : (
+            <FormGroup
+              md={2}
+              title="Trazabilidad"
+              description="Cómo se identifica cada pieza en entradas, salidas y traspasos. No se cambia cuando el producto ya tiene movimientos de inventario."
+            >
+              <FieldSelect<Values>
+                name="tracking"
+                label="Control *"
+                options={PRODUCT_TRACKINGS}
+                hint={PRODUCT_TRACKINGS.find((item) => item.value === tracking)?.hint}
+                // La caducidad solo va con lote
+                onChange={(value, form) => {
+                  if (value !== "lot") {
+                    form.setValue("expiryTracking", false, { shouldDirty: true });
+                    form.setValue("shelfLifeDays", null, { shouldDirty: true });
+                  }
+                }}
+              />
+              <ConditionalRender cond={tracking === "lot"}>
+                <FieldBoolean<Values>
+                  name="expiryTracking"
+                  label="Controla caducidad"
+                  variant="toggle"
+                  hint="Cada lote lleva fecha de caducidad y se surte primero lo que caduca antes"
+                  onChange={(value, form) => {
+                    if (!value) form.setValue("shelfLifeDays", null, { shouldDirty: true });
+                  }}
+                />
+              </ConditionalRender>
+              <ConditionalRender cond={tracking === "lot" && !!expiryTracking}>
+                <FieldNumber<Values>
+                  name="shelfLifeDays"
+                  label="Vida útil (días)"
+                  widget="integer"
+                  hint="Propone la caducidad al recibir; vacío = se captura a mano"
+                />
+              </ConditionalRender>
+            </FormGroup>
+          )}
+          {productType !== "service" && (
+            <FormGroup
+              title="Ubicación fija por almacén"
+              description="Dónde se guarda el producto en cada almacén que controla ubicaciones. Se propone al capturar entradas, salidas y traspasos; se puede cambiar en cada documento."
+            >
+              <ProductFixedLocations />
+            </FormGroup>
+          )}
         </div>
 
         <div className={tab === "accounting" ? "" : "hidden"}>

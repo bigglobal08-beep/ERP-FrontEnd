@@ -1,0 +1,145 @@
+"use server";
+
+import { apiRequest, pathId, runAction } from "@/lib/api";
+import type { ActionResponse } from "@/lib/definitions";
+import { MAX_IMPORT_FILE_BYTES, XLSX_TYPE, type IImportSummary } from "@/lib/import/interface";
+import type {
+  IInventoryCount,
+  IInventoryDocument,
+  IInventoryLocation,
+  IInventoryProduct,
+  IInventorySettings,
+  IInventoryWarehouse,
+  IKardexRow,
+  IStockRow,
+  InventoryDocumentInput,
+  InventorySettingsInput,
+} from "@/lib/inventory/interface";
+
+// Inventario de la empresa de la sesión (pestaña Inventario de la Configuración de Sucursales); el back valida los permisos.
+// Ruta real en disco: el proxy reescribe /app hacia /tenant/app
+const revalidate = { path: "/tenant/app/branches/settings", type: "layout" } as const;
+
+export async function fetchInventorySettings() {
+  return runAction(() => apiRequest<IInventorySettings>("GET", "/tenant/inventory/settings"));
+}
+
+export async function updateInventorySettings(data: Partial<InventorySettingsInput>) {
+  return runAction(() => apiRequest<IInventorySettings>("PATCH", "/tenant/inventory/settings", { body: { ...data } }), revalidate);
+}
+
+// ---- Existencias, documentos y kardex ----
+
+const revalidateInventory = { path: "/tenant/app/branches/inventory", type: "layout" } as const;
+
+export async function fetchInventoryWarehouses() {
+  return runAction(() => apiRequest<IInventoryWarehouse[]>("GET", "/tenant/inventory/options/warehouses"));
+}
+
+export async function fetchInventoryLocations(warehouseId: string) {
+  return runAction(() => apiRequest<IInventoryLocation[]>("GET", `/tenant/inventory/options/warehouses/${pathId(warehouseId)}/locations`));
+}
+
+export async function searchInventoryProducts(search: string) {
+  return runAction(() => apiRequest<IInventoryProduct[]>("GET", "/tenant/inventory/options/products", { query: { search } }));
+}
+
+export async function fetchStock(args: { page?: number; limit?: number; search?: string; warehouseId?: string; productId?: string }) {
+  return runAction(() => apiRequest<IStockRow[]>("GET", "/tenant/inventory/stock", { query: args }));
+}
+
+export async function fetchKardex(args: { productId: string; warehouseId?: string; from?: string; to?: string; page?: number; limit?: number }) {
+  return runAction(() => apiRequest<IKardexRow[]>("GET", "/tenant/inventory/kardex", { query: args }));
+}
+
+export async function fetchInventoryDocuments(args: { page?: number; limit?: number; search?: string; type?: string; status?: string; warehouseId?: string }) {
+  return runAction(() => apiRequest<IInventoryDocument[]>("GET", "/tenant/inventory/documents", { query: args }));
+}
+
+export async function findInventoryDocument(id: string) {
+  return runAction(() => apiRequest<IInventoryDocument>("GET", `/tenant/inventory/documents/${pathId(id)}`));
+}
+
+export async function createInventoryDocument(data: InventoryDocumentInput) {
+  return runAction(() => apiRequest<IInventoryDocument>("POST", "/tenant/inventory/documents", { body: { ...data } }), revalidateInventory);
+}
+
+export async function updateInventoryDocument(id: string, data: Partial<InventoryDocumentInput>) {
+  return runAction(() => apiRequest<IInventoryDocument>("PATCH", `/tenant/inventory/documents/${pathId(id)}`, { body: { ...data } }), revalidateInventory);
+}
+
+// Aplica el borrador: folio y movimientos en el kardex (todo o nada)
+export async function applyInventoryDocument(id: string) {
+  return runAction(() => apiRequest<IInventoryDocument>("POST", `/tenant/inventory/documents/${pathId(id)}/apply`), revalidateInventory);
+}
+
+export async function cancelInventoryDocument(id: string) {
+  return runAction(() => apiRequest<IInventoryDocument>("POST", `/tenant/inventory/documents/${pathId(id)}/cancel`), revalidateInventory);
+}
+
+// ---- Consumo interno: autorización ----
+
+export async function requestInventoryApproval(id: string) {
+  return runAction(() => apiRequest<IInventoryDocument>("POST", `/tenant/inventory/documents/${pathId(id)}/request-approval`), revalidateInventory);
+}
+
+export async function approveInventoryDocument(id: string) {
+  return runAction(() => apiRequest<IInventoryDocument>("POST", `/tenant/inventory/documents/${pathId(id)}/approve`), revalidateInventory);
+}
+
+export async function rejectInventoryDocument(id: string, reason: string) {
+  return runAction(() => apiRequest<IInventoryDocument>("POST", `/tenant/inventory/documents/${pathId(id)}/reject`, { body: { reason } }), revalidateInventory);
+}
+
+// ---- Carga inicial por Excel (se usa con .bind(null, warehouseId, date)) ----
+
+async function importInitialLoad(warehouseId: string, date: string, formData: FormData, mode: "review" | "apply"): Promise<ActionResponse<IImportSummary>> {
+  const file = formData.get("file");
+  if (!(file instanceof File) || !file.size) return { success: false, status: 400, message: "Elige el archivo de Excel" };
+  if (!file.name.toLowerCase().endsWith(".xlsx")) return { success: false, status: 415, message: "El archivo debe ser de Excel (.xlsx)" };
+  if (file.size > MAX_IMPORT_FILE_BYTES) return { success: false, status: 413, message: "El archivo pesa más de 5 MB" };
+  const data = await file.arrayBuffer();
+  return runAction(
+    () => apiRequest<IImportSummary>("POST", "/tenant/inventory/initial-load/import", { query: { mode, warehouseId, date }, file: { data, contentType: XLSX_TYPE, name: file.name } }),
+    mode === "apply" ? revalidateInventory : undefined,
+  );
+}
+
+export async function reviewInitialLoad(warehouseId: string, date: string, formData: FormData) {
+  return importInitialLoad(warehouseId, date, formData, "review");
+}
+
+export async function applyInitialLoad(warehouseId: string, date: string, formData: FormData) {
+  return importInitialLoad(warehouseId, date, formData, "apply");
+}
+
+// ---- Conteos ----
+
+export async function fetchCounts(args: { page?: number; limit?: number; search?: string; status?: string; warehouseId?: string }) {
+  return runAction(() => apiRequest<IInventoryCount[]>("GET", "/tenant/inventory/counts", { query: args }));
+}
+
+export async function findCount(id: string) {
+  return runAction(() => apiRequest<IInventoryCount>("GET", `/tenant/inventory/counts/${pathId(id)}`));
+}
+
+export async function startCount(data: { warehouseId: string; date: string; scope: string; locationIds: string[]; productIds: string[]; purpose: string; notes: string | null }) {
+  return runAction(() => apiRequest<IInventoryCount>("POST", "/tenant/inventory/counts", { body: { ...data } }), revalidateInventory);
+}
+
+export async function saveCount(id: string, lines: { id?: string; productId: string; locationId: string | null; lotName: string | null; expiryDate: string | null; counted: number | null; unitCost: number | null }[]) {
+  return runAction(() => apiRequest<IInventoryCount>("PATCH", `/tenant/inventory/counts/${pathId(id)}`, { body: { lines } }), revalidateInventory);
+}
+
+export async function finishCount(id: string, zeroUncounted: boolean) {
+  return runAction(() => apiRequest<IInventoryCount>("POST", `/tenant/inventory/counts/${pathId(id)}/finish`, { body: { zeroUncounted } }), revalidateInventory);
+}
+
+export async function cancelCount(id: string) {
+  return runAction(() => apiRequest<IInventoryCount>("POST", `/tenant/inventory/counts/${pathId(id)}/cancel`), revalidateInventory);
+}
+
+// Traspaso entre sucursales: se recibe completo en el destino
+export async function receiveTransfer(id: string) {
+  return runAction(() => apiRequest<IInventoryDocument>("POST", `/tenant/inventory/documents/${pathId(id)}/receive`), revalidateInventory);
+}

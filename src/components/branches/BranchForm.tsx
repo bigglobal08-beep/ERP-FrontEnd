@@ -2,6 +2,7 @@
 
 import type { FieldAccess } from "@/components/ui/form/fieldAccess";
 import { useRouter } from "next/navigation";
+import { useState, type ReactNode } from "react";
 import { useWatch } from "react-hook-form";
 import { createBranch, updateBranch } from "@/app/actions/branches-actions";
 import ConditionalRender from "@/components/ui/ConditionalRender";
@@ -14,6 +15,7 @@ import FieldText from "@/components/ui/form/FieldText";
 import FormFields from "@/components/ui/form/FormFields";
 import FormGroup from "@/components/ui/form/FormGroup";
 import FormLayout from "@/components/ui/form/FormLayout";
+import FormTabs from "@/components/ui/form/FormTabs";
 import { modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import useActionError from "@/hooks/useActionError";
 import useZodForm from "@/hooks/useZodForm";
@@ -40,6 +42,7 @@ export default function BranchForm({
   users,
   canEdit,
   fieldAccess,
+  warehouses,
 }: {
   branch?: IBranch;
   // Todas las sucursales: para elegir de cuál se surte
@@ -48,8 +51,15 @@ export default function BranchForm({
   canEdit: boolean;
   // Campos ocultos o de solo lectura para el usuario de la sesión
   fieldAccess?: FieldAccess;
+  // Pestaña Almacenes (solo en la ficha): sus tarjetas y el botón para crear uno ligado a la sucursal
+  warehouses?: ReactNode;
 }) {
   const isCreate = !branch;
+  const [tab, setTab] = useState("branch");
+  const tabs = [
+    { id: "branch", label: "Sucursal" },
+    { id: "warehouses", label: "Almacenes", hidden: isCreate || !warehouses },
+  ];
   const router = useRouter();
   const methods = useZodForm(branchSchema, { defaultValues: toBranchValues(branch) });
   const showError = useActionError(methods.setError);
@@ -77,8 +87,10 @@ export default function BranchForm({
   return (
     <FormLayout
       fullHeight methods={methods} onSubmit={onSubmit} readMode={!isCreate} canEdit={canEdit} resetAfterSave={isCreate} fieldAccess={fieldAccess}>
+      <FormTabs tabs={tabs} value={tab} onChange={setTab} />
       <FormFields disabled={!canEdit}>
-        <div className="flex flex-col gap-6">
+        {/* Se oculta sin desmontar: sus campos siguen en la validación */}
+        <div className={tab === "branch" ? "flex flex-col gap-6" : "hidden"}>
           <FormGroup title="General" md={2} lg={3}>
             <FieldText<Values> name="name" label="Nombre *" maxLength={80} />
             <FieldText<Values>
@@ -145,6 +157,7 @@ export default function BranchForm({
             </ConditionalRender>
           </FormGroup>
         </div>
+        {!isCreate && warehouses && <div className={tab === "warehouses" ? "" : "hidden"}>{warehouses}</div>}
       </FormFields>
     </FormLayout>
   );

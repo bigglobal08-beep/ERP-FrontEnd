@@ -67,6 +67,13 @@ export const productSchema = z
     .trim()
     .regex(/^(\d{8})?$/, "La clave del SAT son 8 dígitos (c_ClaveProdServ)"),
   invoicePolicy: z.enum(["ordered", "delivered"], "Elige la política de facturación"),
+  tracking: z.enum(["none", "lot", "serial"], "Elige la trazabilidad"),
+  expiryTracking: z.boolean(),
+  shelfLifeDays: z.number("Debe ser un número").int("Días enteros").min(1, "Al menos 1 día").max(36500, "Máximo 36500 días").nullable(),
+  fixedLocations: z
+    .array(z.object({ warehouseId: z.string().min(1, "Elige el almacén"), locationId: z.string().min(1, "Elige la ubicación") }))
+    .max(50, "Máximo 50 ubicaciones fijas")
+    .refine((rows) => new Set(rows.map((row) => row.warehouseId)).size === rows.length, "Un almacén solo puede tener una ubicación fija"),
   taxObject: z.enum(["01", "02", "03"], "Elige el objeto de impuesto"),
   saleTaxIds: z.array(z.string()).max(10, "Máximo 10 impuestos"),
   purchaseTaxIds: z.array(z.string()).max(10, "Máximo 10 impuestos"),
@@ -109,6 +116,10 @@ export const toProductValues = (product?: IProduct, defaultUomId = "", defaultTa
   tags: product?.tags ?? [],
   satProductKey: product?.satProductKey ?? "",
   invoicePolicy: product?.invoicePolicy ?? "ordered",
+  tracking: product?.tracking ?? "none",
+  expiryTracking: product?.expiryTracking ?? false,
+  shelfLifeDays: product?.shelfLifeDays ?? null,
+  fixedLocations: product?.fixedLocations ?? [],
   taxObject: product?.taxObject ?? "02",
   saleTaxIds: product?.taxObject ? product.saleTaxIds : defaultTaxId ? [defaultTaxId] : [],
   purchaseTaxIds: product?.taxObject ? product.purchaseTaxIds : defaultTaxId ? [defaultTaxId] : [],
@@ -147,6 +158,11 @@ export const toProductInput = (values: ProductSchemaType): ProductInput => ({
   width: values.width,
   height: values.height,
   invoicePolicy: values.invoicePolicy,
+  // Un servicio va sin control; la caducidad solo con lote y la vida útil solo con caducidad (el back también lo ajusta)
+  tracking: values.type === "service" ? "none" : values.tracking,
+  expiryTracking: values.type !== "service" && values.tracking === "lot" && values.expiryTracking,
+  shelfLifeDays: values.type !== "service" && values.tracking === "lot" && values.expiryTracking ? values.shelfLifeDays : null,
+  fixedLocations: values.type === "service" ? [] : values.fixedLocations,
   taxObject: values.taxObject,
   saleTaxIds: values.saleTaxIds,
   purchaseTaxIds: values.purchaseTaxIds,

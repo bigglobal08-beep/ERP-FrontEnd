@@ -1,0 +1,117 @@
+"use client";
+
+import type { FieldAccess } from "@/components/ui/form/fieldAccess";
+import { Calculator } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { updateInventorySettings } from "@/app/actions/inventory-actions";
+import FieldMany2many from "@/components/ui/form/FieldMany2many";
+import FieldNumber from "@/components/ui/form/FieldNumber";
+import FieldRadio from "@/components/ui/form/FieldRadio";
+import FormFields from "@/components/ui/form/FormFields";
+import FormGroup from "@/components/ui/form/FormGroup";
+import FormLayout from "@/components/ui/form/FormLayout";
+import { modalSuccess, withLoading } from "@/components/ui/modal/modal";
+import useActionError from "@/hooks/useActionError";
+import useZodForm from "@/hooks/useZodForm";
+import type { ITenantUserOption } from "@/lib/branches/interface";
+import { INITIAL_LOAD_METHODS, RESERVATION_POLICIES, type IInventorySettings } from "@/lib/inventory/interface";
+import {
+  inventorySettingsSchema,
+  toInventorySettingsInput,
+  toInventorySettingsValues,
+  type InventorySettingsSchemaInput,
+  type InventorySettingsSchemaType,
+} from "@/schemas/inventory-settings.schema";
+
+type Values = InventorySettingsSchemaInput;
+
+/**
+ * Configuración de Inventario de la empresa. Abre en solo lectura; Editar habilita los campos.
+ * El costeo es fijo (costo promedio por empresa) y solo se informa.
+ */
+export default function InventorySettingsForm({
+  settings,
+  users,
+  canEdit,
+  fieldAccess,
+}: {
+  settings: IInventorySettings;
+  users: ITenantUserOption[];
+  canEdit: boolean;
+  fieldAccess?: FieldAccess;
+}) {
+  const router = useRouter();
+  const methods = useZodForm(inventorySettingsSchema, { defaultValues: toInventorySettingsValues(settings) });
+  const showError = useActionError(methods.setError);
+  const userOptions = users.map((user) => ({ value: user.id, label: user.name, hint: user.email }));
+
+  const onSubmit = async (values: InventorySettingsSchemaType) => {
+    const res = await withLoading(updateInventorySettings(toInventorySettingsInput(values)), "Guardando configuración...");
+    if (!res.success) {
+      await showError(res);
+      return false;
+    }
+    await modalSuccess(res.message);
+    router.refresh();
+  };
+
+  return (
+    <FormLayout fullHeight methods={methods} onSubmit={onSubmit} readMode canEdit={canEdit} fieldAccess={fieldAccess}>
+      <FormFields disabled={!canEdit}>
+        <div className="flex flex-col gap-6">
+          <div role="note" className="alert alert-info alert-soft text-sm">
+            <Calculator className="size-5" />
+            <span>
+              <strong>Costeo: costo promedio por empresa.</strong> Cada entrada con costo (compra, sobrante) recalcula el costo del producto; las salidas y
+              traspasos salen al costo promedio vigente. Las existencias negativas están bloqueadas y los ajustes siempre se autorizan.
+            </span>
+          </div>
+
+          <FormGroup title="Reservas" description="Cuándo se aparta la mercancía de un pedido de venta.">
+            <FieldRadio<Values> name="reservationPolicy" options={RESERVATION_POLICIES} />
+          </FormGroup>
+
+          <FormGroup title="Carga inicial" description="Formas permitidas para cargar las existencias con las que arranca un almacén.">
+            <FieldMany2many<Values>
+              name="initialLoadMethods"
+              label="Formas permitidas *"
+              options={INITIAL_LOAD_METHODS.map((method) => ({ value: method.value, label: method.label, hint: method.hint }))}
+              placeholder="Agregar forma"
+              emptyText="Deja al menos una"
+            />
+          </FormGroup>
+
+          <FormGroup title="Autorizaciones" description="Quién quede vacío: nadie puede autorizar. Quien solicita un ajuste no se lo autoriza a sí mismo." md={2}>
+            <FieldMany2many<Values>
+              name="negativeStockApproverIds"
+              label="Autorizan salidas sin existencia"
+              options={userOptions}
+              max={20}
+              placeholder="Agregar usuario"
+              emptyText="Nadie: las salidas sin existencia quedan bloqueadas"
+              hint="Ventas o traspasos cuando el sistema dice que no hay"
+            />
+            <FieldMany2many<Values>
+              name="adjustmentApproverIds"
+              label="Autorizan ajustes"
+              options={userOptions}
+              max={20}
+              placeholder="Agregar usuario"
+              emptyText="Nadie: los ajustes quedan pendientes"
+              hint="Mermas, sobrantes, faltantes y diferencias de conteos"
+            />
+          </FormGroup>
+
+          <FormGroup title="Lotes" md={2}>
+            <FieldNumber<Values>
+              name="expiryAlertDays"
+              label="Avisar lotes por caducar con"
+              widget="integer"
+              hint="Días de anticipación (0 = sin aviso)"
+            />
+          </FormGroup>
+        </div>
+      </FormFields>
+    </FormLayout>
+  );
+}

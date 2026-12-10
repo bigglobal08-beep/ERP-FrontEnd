@@ -20,12 +20,22 @@ export const PRODUCT_FILTER_GROUPS: FilterGroup[] = [
       { value: "service", label: "Servicios" },
     ],
   },
+  {
+    key: "tracking",
+    label: "Trazabilidad",
+    options: [
+      { value: "none", label: "Sin control" },
+      { value: "lot", label: "Por lote" },
+      { value: "serial", label: "Por serie" },
+    ],
+  },
 ];
 
 export interface IProductFilters {
   search?: string;
   active?: boolean;
   type?: "good" | "service";
+  tracking?: "none" | "lot" | "serial";
   name?: string[];
   sku?: string[];
   barcode?: string[];
@@ -41,10 +51,12 @@ export function parseProductFilters(params: RawSearchParams | URLSearchParams): 
   const one = (key: string) => allValues(params, key)[0];
   const active = one("active");
   const type = one("type");
+  const tracking = one("tracking");
   const filters: IProductFilters = {
     search: one("search")?.slice(0, 100),
     active: active === "true" ? true : active === "false" ? false : undefined,
     type: type === "good" || type === "service" ? type : undefined,
+    tracking: tracking === "none" || tracking === "lot" || tracking === "serial" ? tracking : undefined,
   };
   return filters;
 }

@@ -250,7 +250,33 @@ Antes de programar compras, ventas, inventario, productos y facturación hay que
 
 - [ ] Con Compras y Cuentas por pagar: mostrar y aplicar las condiciones de pago en la factura de compra y en el pago (ver el README del back).
 - [ ] Probar el scroll fijo en listas y fichas; decidir si se aplica al panel del admin.
-- [ ] Inventario; "Olvidé mi contraseña".
+- [x] Inventario: primera fase (ver abajo).
+- [ ] "Olvidé mi contraseña".
+
+
+### 10/12/2026 (tarde): Almacenes, ubicaciones e Inventario (primera fase)
+
+**Cambios** (pendiente de probar todo en el navegador). Documento de reglas: **Reglas de Inventario**.
+
+- **Almacenes** (lista en tarjetas y ficha; también en la pestaña Almacenes de la sucursal): uso del almacén, domicilio copiado de la sucursal y "Controla ubicaciones".
+- **Ubicaciones** (pestaña de la ficha del almacén): árbol con buscador, alta y edición en diálogo, Excel (importar y descargar).
+- **Configuración** (`/app/branches/settings`, pestaña Inventario; `components/inventory/InventorySettingsForm.tsx`).
+- **Productos**, pestaña Inventario: trazabilidad (control, caducidad, vida útil) y **Ubicación fija por almacén** (`components/products/ProductFixedLocations.tsx`, `FieldOne2many` con almacén y ubicación; requiere permiso de Inventario para listar almacenes).
+- **Inventario** (`/app/branches/inventory`, `components/inventory/`):
+  - `InventoryTabs`: Existencias (`StockList`, con kardex por producto en `KardexDialog`), Documentos (`DocumentsList`) y Conteos (`CountsList`).
+  - `InventoryDocumentForm`: carga inicial, consumo interno, ajuste y traspaso; renglones con `FieldRecordList` cuyos campos cambian según la trazabilidad (lote, caducidad, series). Al elegir el producto se propone su ubicación fija (origen y destino). Botones de pedir autorización, autorizar, rechazar con motivo, aplicar/enviar y cancelar.
+  - `TransferReceipt`: recepción de un traspaso en tránsito, con la ubicación destino por renglón (propone la fija).
+  - `InitialLoadImport` (Excel de carga inicial), `CountStartForm` y `CountForm` (conteos).
+  - `DocumentsList`: botones Traspaso, Ajuste y Consumo interno; filtro En tránsito; columna origen → destino.
+- `lib/inventory/` (interface y routes), `app/actions/inventory-actions.ts`, `schemas/inventory-document.schema.ts`.
+
+**Pendientes**
+
+- [ ] Probar en el navegador: carga inicial (manual, Excel y conteo), consumo interno, ajustes con autorización, conteos, traspasos en la misma sucursal y entre sucursales, ubicación fija.
+- [ ] Bloquear movimientos de ubicaciones en conteo y protecciones con existencias (ver el README del back).
+- [ ] Ejercicio de flujo de punta a punta.
+- [ ] Kardex avanzado por almacén (al final).
+- [ ] Probar el scroll fijo en listas y fichas; "Olvidé mi contraseña".
 
 
 ---

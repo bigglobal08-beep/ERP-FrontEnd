@@ -15,7 +15,7 @@ export interface IPermissionModule {
   // Ruta de su submenú
   href: string;
   // Qué significa cada acción en el módulo; delete null = no aplica
-  actions: { read: string; create: string; update: string; delete: string | null };
+  actions: { read: string; create: string | null; update: string; delete: string | null };
   // Todos los campos de su formulario. required: si se restringe, el usuario ya no puede crear ahí
   fields: { key: string; label: string; required?: boolean }[];
 }

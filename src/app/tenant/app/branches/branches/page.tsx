@@ -4,6 +4,9 @@ import { fetchBranches, fetchTenantUserOptions, findBranchById } from "@/app/act
 import BranchDelete from "@/components/branches/BranchDelete";
 import BranchesList from "@/components/branches/BranchesList";
 import BranchForm from "@/components/branches/BranchForm";
+import BranchWarehouses from "@/components/warehouses/BranchWarehouses";
+import { fetchWarehouses } from "@/app/actions/warehouses-actions";
+import { WAREHOUSES_PERMISSION } from "@/lib/warehouses/routes";
 import LoadingPage from "@/components/ui/LoadingPage";
 import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/PendingNavigation";
 import RecordPager from "@/components/ui/navigation/RecordPager";
@@ -39,11 +42,14 @@ async function BranchesView({ searchParams }: { searchParams: Promise<RawSearchP
   const filters = search || active !== undefined;
 
   // Todas: para elegir de cuál se surte y para el nombre de la que surte a cada una (son pocas)
-  const [all, users, detail, filtered] = await Promise.all([
+  const warehouseAccess = moduleAccess(user, WAREHOUSES_PERMISSION);
+  const [all, users, detail, filtered, warehouses] = await Promise.all([
     fetchBranches(),
     fetchTenantUserOptions(),
     id ? findBranchById(id) : null,
     filters ? fetchBranches({ search, active }) : null,
+    // Almacenes de la sucursal abierta (quien ve Sucursales también los ve)
+    id ? fetchWarehouses({ branchId: id }) : null,
   ]);
   if (!all.success) return <StateMessage variant="error" message={all.message} />;
   const branches = all.data ?? [];
@@ -73,7 +79,25 @@ async function BranchesView({ searchParams }: { searchParams: Promise<RawSearchP
         </PageTitle>
         <PendingSwap skeleton={<FormSkeleton />}>
           {/* Se vuelve a montar con los datos nuevos después de guardar */}
-          <BranchForm key={branch.updatedAt} branch={branch} branches={branches} users={userOptions} canEdit={canEdit} fieldAccess={access.fields} />
+          <BranchForm
+            key={branch.updatedAt}
+            branch={branch}
+            branches={branches}
+            users={userOptions}
+            canEdit={canEdit}
+            fieldAccess={access.fields}
+            warehouses={
+              warehouses?.success ? (
+                <BranchWarehouses
+                  branchId={branch.id}
+                  branchActive={branch.active}
+                  warehouses={warehouses.data ?? []}
+                  users={userOptions}
+                  canCreate={warehouseAccess.create}
+                />
+              ) : undefined
+            }
+          />
           {access.delete && <BranchDelete branch={branch} />}
         </PendingSwap>
       </PendingNavigationRoot>
