@@ -33,6 +33,22 @@ export interface ISupplierBankAccount {
   principal: boolean;
 }
 
+/**
+ * Condición de pago (pronto pago): si se le paga dentro de `days` días desde la fecha de su factura, el proveedor
+ * descuenta `discount` % sobre el subtotal (los impuestos bajan en proporción).
+ */
+export interface ISupplierPaymentTerm {
+  id: string;
+  name: string;
+  days: number;
+  discount: number;
+  minimumAmount: number | null;
+  validFrom: string | null;
+  validTo: string | null;
+  paymentForm: string | null;
+  notes: string | null;
+}
+
 /** Cambio de cuentas bancarias (solo lectura; before/after enmascarados por el back). */
 export interface ISupplierBankChange {
   id: string;
@@ -69,6 +85,7 @@ export interface ISupplier {
   // Comprador asignado (usuario de la empresa) y su nombre
   buyerId: string | null;
   buyerName: string | null;
+  paymentTerms: ISupplierPaymentTerm[];
   leadTimeDays: number | null;
   minimumOrder: number | null;
   bankAccounts: ISupplierBankAccount[];
@@ -98,6 +115,7 @@ export interface SupplierInput {
   paymentForm: string | null;
   paymentMethod: string | null;
   buyerId: string | null;
+  paymentTerms: (Partial<Pick<ISupplierPaymentTerm, "id">> & Omit<ISupplierPaymentTerm, "id">)[];
   leadTimeDays: number | null;
   minimumOrder: number | null;
   bankAccounts: (Partial<Pick<ISupplierBankAccount, "id">> & Omit<ISupplierBankAccount, "id">)[];

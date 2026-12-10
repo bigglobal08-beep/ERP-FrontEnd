@@ -211,7 +211,7 @@ Antes de programar compras, ventas, inventario, productos y facturación hay que
 
 **Pendientes**
 
-- [ ] Probar en el navegador el alta, la edición, los contactos y domicilios, la importación y la exportación.
+- [x] Probar en el navegador el alta, la edición, los contactos y domicilios, la importación y la exportación. Hecho (10/12/2026).
 - [ ] Pasar el formulario de Empresas a `FieldsFiscal`.
 - [ ] **Saldo del cliente (al crear Facturación y Cobranza):** mostrar en la tarjeta y la ficha del cliente el **adeudo**, lo **vencido** y el **crédito disponible** (límite − adeudo − pedidos sin facturar).
 
@@ -233,13 +233,25 @@ Antes de programar compras, ventas, inventario, productos y facturación hay que
 
 **Pendientes**
 
-**Prioridad para el 10/12/2026**
-
-- [ ] **Pestaña "Condiciones de pago" en la ficha del proveedor:** tabla con nombre (ej. Pago puntual), días de plazo y descuento %, con un ejemplo del cálculo (sobre el subtotal, el IVA baja en proporción). Ver el detalle en el README del back.
-
-- [ ] Probar Proveedores en el navegador (cuentas y su historial, crédito, importación y exportación).
+- [x] **Pestaña "Condiciones de pago" en la ficha del proveedor.** Hecho (10/12/2026).
+- [x] Probar Proveedores en el navegador (cuentas y su historial, crédito, importación y exportación). Hecho (10/12/2026).
 - [ ] Probar el scroll fijo en listas y fichas; decidir si se aplica al panel del admin.
 - [ ] **Saldo del proveedor (al crear Compras y Cuentas por pagar):** mostrar adeudo, vencido y crédito disponible en la tarjeta y la ficha.
+
+### 10/12/2026: condiciones de pago del proveedor
+
+**Cambios** (probado en el navegador)
+
+- Pestaña **Condiciones de pago** en `components/suppliers/SupplierForm.tsx`, entre Compras y crédito y Cuentas bancarias: `FieldRecordList` con tarjetas ("Pago puntual · 2 % · Hasta 10 días de la fecha de factura", más monto mínimo, vigencia, forma de pago y notas) y diálogo con nombre, días, descuento %, monto mínimo (monetario en la moneda del proveedor), vigencia desde/hasta (`FieldDate`), forma de pago requerida y notas.
+- Aviso explicativo: los días cuentan desde la fecha de la factura del proveedor, el descuento va sobre el subtotal y los impuestos bajan en proporción ($11,600 con 2 % → $11,368).
+- `lib/suppliers/interface.ts` (`ISupplierPaymentTerm`, `paymentTerms`) y `schemas/supplier.schema.ts` (renglón validado; la vigencia no termina antes de empezar y los días no pasan los días de crédito). No viajan en el Excel.
+
+**Pendientes**
+
+- [ ] Con Compras y Cuentas por pagar: mostrar y aplicar las condiciones de pago en la factura de compra y en el pago (ver el README del back).
+- [ ] Probar el scroll fijo en listas y fichas; decidir si se aplica al panel del admin.
+- [ ] Inventario; "Olvidé mi contraseña".
+
 
 ---
 

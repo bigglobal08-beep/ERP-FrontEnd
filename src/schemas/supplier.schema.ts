@@ -32,6 +32,26 @@ const bankRow = z
     if (!value.clabe && !value.accountNumber) ctx.addIssue({ code: "custom", path: ["clabe"], message: "Captura la CLABE o el número de cuenta" });
   });
 
+const isoDate = z.string().nullable();
+
+const paymentTermRow = z
+  .object({
+    id: z.string().optional(),
+    name: z.string().trim().min(1, "Nombre: campo obligatorio").max(80, "Máximo 80 caracteres"),
+    days: z.number("Indica los días").int("Días enteros").min(0, "No puede ser negativo").max(365, "Máximo 365 días"),
+    discount: z.number("Indica el descuento").min(0, "No puede ser negativo").max(100, "Máximo 100 %"),
+    minimumAmount: z.number("Debe ser un número").min(0, "No puede ser negativo").nullable(),
+    validFrom: isoDate,
+    validTo: isoDate,
+    paymentForm: z.string().nullable(),
+    notes: z.string().trim().max(300, "Máximo 300 caracteres"),
+  })
+  .superRefine((value, ctx) => {
+    if (value.validFrom && value.validTo && value.validTo < value.validFrom) {
+      ctx.addIssue({ code: "custom", path: ["validTo"], message: "La vigencia termina antes de empezar" });
+    }
+  });
+
 const optionalNumber = (label: string, integer = false) =>
   (integer ? z.number(`${label}: debe ser un número`).int("Días enteros") : z.number(`${label}: debe ser un número`)).min(0, "No puede ser negativo").nullable();
 
@@ -59,6 +79,7 @@ export const supplierSchema = z
     paymentForm: z.string().nullable(),
     paymentMethod: z.string().nullable(),
     buyerId: z.string().nullable(),
+    paymentTerms: z.array(paymentTermRow).max(20, "Máximo 20 condiciones"),
     leadTimeDays: optionalNumber("Tiempo de entrega", true),
     minimumOrder: optionalNumber("Pedido mínimo"),
     bankAccounts: z.array(bankRow).max(10, "Máximo 10 cuentas"),
@@ -70,6 +91,11 @@ export const supplierSchema = z
       const result = addressSchema.safeParse(value.address);
       if (!result.success) result.error.issues.forEach((issue) => ctx.addIssue({ ...issue, path: ["address", ...issue.path] }));
     }
+    value.paymentTerms.forEach((term, index) => {
+      if (term.days > value.creditDays) {
+        ctx.addIssue({ code: "custom", path: ["paymentTerms", index, "days"], message: `Pasa los días de crédito del proveedor (${value.creditDays})` });
+      }
+    });
     const emails = new Set<string>();
     value.billingEmails.forEach((row, index) => {
       if (emails.has(row.email)) ctx.addIssue({ code: "custom", path: ["billingEmails", index, "email"], message: "Correo repetido" });
@@ -99,6 +125,7 @@ export const toSupplierValues = (supplier?: ISupplier): SupplierSchemaInput => (
   paymentForm: supplier?.paymentForm ?? null,
   paymentMethod: supplier?.paymentMethod ?? null,
   buyerId: supplier?.buyerId ?? null,
+  paymentTerms: (supplier?.paymentTerms ?? []).map((term) => ({ ...term, notes: term.notes ?? "" })),
   leadTimeDays: supplier?.leadTimeDays ?? null,
   minimumOrder: supplier?.minimumOrder ?? null,
   bankAccounts: (supplier?.bankAccounts ?? []).map((account) => ({
@@ -135,6 +162,17 @@ export const toSupplierInput = (values: SupplierSchemaType): SupplierInput => ({
   paymentForm: values.paymentForm || null,
   paymentMethod: values.paymentMethod || null,
   buyerId: values.buyerId || null,
+  paymentTerms: values.paymentTerms.map((term) => ({
+    ...(term.id ? { id: term.id } : {}),
+    name: term.name,
+    days: term.days,
+    discount: term.discount,
+    minimumAmount: term.minimumAmount,
+    validFrom: term.validFrom || null,
+    validTo: term.validTo || null,
+    paymentForm: term.paymentForm || null,
+    notes: orNull(term.notes),
+  })),
   leadTimeDays: values.leadTimeDays,
   minimumOrder: values.minimumOrder,
   bankAccounts: values.bankAccounts.map((account) => ({
