@@ -17,6 +17,7 @@ import StateMessage from "@/components/ui/StateMessage";
 import useActionError from "@/hooks/useActionError";
 import useZodForm from "@/hooks/useZodForm";
 import {
+  ABSENCE_CANCELLED_TOAST,
   formatDateTimeIn,
   PENDING_REASON_LABELS,
   PENDING_STATUS_LABELS,
@@ -54,6 +55,7 @@ function ReviewDialog({ check, mode, onClose }: { check: IPendingCheck; mode: "a
     }
     onClose();
     toast.success(res.message);
+    if (approve) toast(ABSENCE_CANCELLED_TOAST);
     router.refresh();
   };
 

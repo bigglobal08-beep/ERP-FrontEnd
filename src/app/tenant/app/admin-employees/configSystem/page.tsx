@@ -8,6 +8,7 @@ import {
   fetchShifts,
 } from "@/app/actions/employee-settings-actions";
 import { fetchEmployeeOptions, findEmployeeById } from "@/app/actions/employees-actions";
+import { fetchDocTypes } from "@/app/actions/records-actions";
 import EmployeeConfig from "@/components/adminEmployees/config/EmployeeConfig";
 import LoadingPage from "@/components/ui/LoadingPage";
 import PageTitle from "@/components/ui/PageTitle";
@@ -67,13 +68,14 @@ async function EmployeeConfigView({ searchParams }: { searchParams: Promise<RawS
   const requestedYear = parseYear(first(params.year));
   // Formatos de incidencias: con el campo documents oculto no se piden (el back responde 403)
   const showDocuments = access.fields[DOCUMENTS_FIELD] !== "hidden";
-  const [settings, periods, holidays, shifts, permissionTypes, documents] = await Promise.all([
+  const [settings, periods, holidays, shifts, permissionTypes, documents, docTypes] = await Promise.all([
     fetchEmployeeSettings(),
     fetchPayPeriods(requestedYear),
     fetchHolidays(requestedYear),
     fetchShifts(),
     fetchPermissionTypes(),
     showDocuments ? fetchDocumentSettings() : null,
+    fetchDocTypes(),
   ]);
   if (!settings.success || !settings.data) return <StateMessage variant="error" message={settings.message} />;
   const refs = await approverRefs(settings.data.approvers);
@@ -96,6 +98,7 @@ async function EmployeeConfigView({ searchParams }: { searchParams: Promise<RawS
       initialTab={first(params.tab)}
       approverRefs={refs}
       documents={documents}
+      docTypes={docTypes}
     />
   );
 }

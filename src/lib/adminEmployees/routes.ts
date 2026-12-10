@@ -25,3 +25,7 @@ export const ATTENDANCE_PERMISSION = "admin-employees-attendance";
 
 /** Organigrama: lo ve quien lee Empleados o Departamentos (no tiene sección de permisos propia). */
 export const ORG_CHART_PATH = "/app/admin-employees/org-chart";
+
+/** Submenú Faltas (con la pestaña Proceso) y su sección de permisos. Campos: justify y cancel. */
+export const ABSENCES_PATH = "/app/admin-employees/absences";
+export const ABSENCES_PERMISSION = "admin-employees-absences";

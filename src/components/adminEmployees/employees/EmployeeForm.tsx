@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { useWatch } from "react-hook-form";
 import { createEmployee, updateEmployee } from "@/app/actions/employees-actions";
 import ConditionalRender from "@/components/ui/ConditionalRender";
@@ -16,7 +16,7 @@ import FieldText from "@/components/ui/form/FieldText";
 import FormFields from "@/components/ui/form/FormFields";
 import FormGroup from "@/components/ui/form/FormGroup";
 import FormLayout from "@/components/ui/form/FormLayout";
-import FormTabs from "@/components/ui/form/FormTabs";
+import FormTabs, { type FormTab } from "@/components/ui/form/FormTabs";
 import { modalConfirm, withLoading } from "@/components/ui/modal/modal";
 import SecretDialog from "@/components/ui/modal/SecretDialog";
 import useActionError from "@/hooks/useActionError";
@@ -28,6 +28,7 @@ import {
   type IUserOption,
 } from "@/lib/adminEmployees/interface";
 import { employeeHref } from "@/lib/adminEmployees/routes";
+import EmployeeDocuments from "./EmployeeDocuments";
 import {
   changedFields,
   employeeSchema,
@@ -70,6 +71,7 @@ export default function EmployeeForm({
   withBranches,
   canEdit,
   fieldAccess,
+  records,
 }: {
   employee?: IEmployee;
   options: IEmployeeFormOptions;
@@ -80,6 +82,8 @@ export default function EmployeeForm({
   // Puede editar (en el alta, crear)
   canEdit: boolean;
   fieldAccess: FieldAccess;
+  // Expediente (pestaña Documentos): solo en un empleado que ya existe y con permiso de leerlo
+  records?: ComponentProps<typeof EmployeeDocuments> | null;
 }) {
   const isCreate = !employee;
   const router = useRouter();
@@ -109,6 +113,14 @@ export default function EmployeeForm({
   ];
 
   const restricted = Object.keys(fieldAccess);
+  const tabs: FormTab[] = [
+    { id: "general", label: "Datos generales" },
+    { id: "job", label: "Puesto y nómina" },
+    { id: "contacts", label: "Contactos de emergencia", hidden: fieldAccess.emergencyContacts === "hidden" },
+    { id: "access", label: "Acceso", hidden: fieldAccess.userId === "hidden" },
+    { id: "documents", label: "Documentos", hidden: isCreate || !records },
+  ];
+  const onDocuments = tab === "documents" && !!records;
 
   const onSubmit = async (values: EmployeeSchemaType) => {
     const input = toEmployeeInput(values);
@@ -138,6 +150,9 @@ export default function EmployeeForm({
 
   return (
     <>
+      {/* En Documentos el formulario se oculta sin desmontarse: no se pierden cambios sin guardar ni aplican sus
+          botones Editar / Guardar / Cancelar (el expediente guarda cada acción por separado) */}
+      <div hidden={onDocuments}>
       <FormLayout
         methods={methods}
         onSubmit={onSubmit}
@@ -146,16 +161,7 @@ export default function EmployeeForm({
         resetAfterSave={isCreate}
         fieldAccess={fieldAccess}
       >
-        <FormTabs
-          tabs={[
-            { id: "general", label: "Datos generales" },
-            { id: "job", label: "Puesto y nómina" },
-            { id: "contacts", label: "Contactos de emergencia", hidden: fieldAccess.emergencyContacts === "hidden" },
-            { id: "access", label: "Acceso", hidden: fieldAccess.userId === "hidden" },
-          ]}
-          value={tab}
-          onChange={setTab}
-        />
+        <FormTabs tabs={tabs} value={tab} onChange={setTab} />
         <FormFields disabled={!canEdit}>
           {/* Las pestañas se ocultan sin desmontar: sus campos siguen en la validación */}
           <div className={tab === "general" ? "flex flex-col gap-6" : "hidden"}>
@@ -300,6 +306,15 @@ export default function EmployeeForm({
           </div>
         </FormFields>
       </FormLayout>
+      </div>
+
+      {/* Fuera del <form>: sus modales tienen formularios propios */}
+      {onDocuments && records && (
+        <div className="flex flex-col gap-2">
+          <FormTabs tabs={tabs} value={tab} onChange={setTab} />
+          <EmployeeDocuments {...records} />
+        </div>
+      )}
 
       {nip && (
         <NipDialog

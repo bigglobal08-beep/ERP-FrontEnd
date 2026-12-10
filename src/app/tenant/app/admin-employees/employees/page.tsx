@@ -14,6 +14,7 @@ import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/P
 import PageTitle from "@/components/ui/PageTitle";
 import { FormSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StateMessage from "@/components/ui/StateMessage";
+import { fetchEmployeeDocs } from "@/app/actions/records-actions";
 import {
   EMPLOYEE_LIST_ROLE_OPTIONS,
   GENDER_OPTIONS,
@@ -21,6 +22,8 @@ import {
   type IEmployeeFormOptions,
 } from "@/lib/adminEmployees/interface";
 import { EMPLOYEES_MODULE, EMPLOYEES_PATH, EMPLOYEES_PERMISSION } from "@/lib/adminEmployees/routes";
+import { companyTimeZone } from "@/lib/adminEmployees/companyTimeZone";
+import { RECORDS_PERMISSION } from "@/lib/adminEmployees/records";
 import { BRANCHES_MODULE } from "@/lib/branches/routes";
 import { listHref, parseListParams, type RawSearchParams } from "@/lib/listParams";
 import { moduleAccess } from "@/lib/tenantAuth/access";
@@ -63,10 +66,15 @@ async function EmployeesView({ searchParams }: { searchParams: Promise<RawSearch
     if (isNew && !access.create) return <StateMessage variant="forbidden" message="No tienes permiso para dar de alta empleados." />;
     // Sin permiso para ver el usuario ligado no se piden los usuarios
     const withUsers = access.fields.userId !== "hidden";
-    const [detail, optionsRes, usersRes] = await Promise.all([
+    // Expediente (pestaña Documentos): su propia sección de permisos; sin leerla no se pide
+    const recordsAccess = moduleAccess(user, RECORDS_PERMISSION);
+    const withRecords = !!id && recordsAccess.read;
+    const [detail, optionsRes, usersRes, docs, timeZone] = await Promise.all([
       id ? findEmployeeById(id) : null,
       fetchEmployeeFormOptions(),
       withUsers ? fetchUserOptions() : null,
+      withRecords ? fetchEmployeeDocs(id) : null,
+      withRecords ? companyTimeZone() : null,
     ]);
     const options = optionsRes.success ? (optionsRes.data ?? EMPTY_OPTIONS) : EMPTY_OPTIONS;
     const users = usersRes?.success ? (usersRes.data ?? []) : null;
@@ -93,7 +101,13 @@ async function EmployeesView({ searchParams }: { searchParams: Promise<RawSearch
           <EmployeeActions employee={employee} canUpdate={access.update} fieldAccess={access.fields} />
         </PageTitle>
         <PendingSwap skeleton={<FormSkeleton fields={6} tabs={4} />}>
-          <EmployeeForm key={employee.updatedAt} employee={employee} {...formProps} canEdit={access.update} />
+          <EmployeeForm
+            key={employee.updatedAt}
+            employee={employee}
+            {...formProps}
+            canEdit={access.update}
+            records={docs && timeZone ? { employeeId: employee.id, initial: docs, access: recordsAccess, timeZone } : null}
+          />
           <EmployeeHistory employee={employee} />
         </PendingSwap>
       </PendingNavigationRoot>

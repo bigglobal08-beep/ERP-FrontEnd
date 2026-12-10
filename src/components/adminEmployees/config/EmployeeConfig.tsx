@@ -15,10 +15,12 @@ import type {
   IShift,
 } from "@/lib/adminEmployees/interface";
 import type { IDocumentSettings } from "@/lib/adminEmployees/documentSettings";
+import type { IDocType } from "@/lib/adminEmployees/records";
 import { DOCUMENTS_FIELD } from "@/lib/adminEmployees/documentSettings";
 import type { ActionResponse } from "@/lib/definitions";
 import type { IModuleAccess } from "@/lib/tenantAuth/interface";
 import ApproversTab from "./ApproversTab";
+import DocTypesTab from "./DocTypesTab";
 import DocumentsTab from "./DocumentsTab";
 import HolidaysTab from "./HolidaysTab";
 import PayrollTab from "./PayrollTab";
@@ -28,7 +30,7 @@ import { SettingsSavedContext } from "./SettingsSection";
 import ShiftsTab from "./ShiftsTab";
 import VacationsForm from "./VacationsForm";
 
-type TabId = EmployeeSettingsSection | "holidays" | "shifts" | "permissionTypes" | "documents";
+type TabId = EmployeeSettingsSection | "holidays" | "shifts" | "permissionTypes" | "docTypes" | "documents";
 
 const SECTION_TABS: { id: EmployeeSettingsSection; label: string }[] = [
   { id: "general", label: "General" },
@@ -46,6 +48,7 @@ const CATALOG_TABS: { id: TabId; label: string }[] = [
   { id: "holidays", label: "Festivos" },
   { id: "shifts", label: "Turnos" },
   { id: "permissionTypes", label: "Tipos de permiso" },
+  { id: "docTypes", label: "Tipos de documento" },
 ];
 
 // Tolerancias por defecto de un turno nuevo si la pestaña Checador está oculta (valores de fábrica del back)
@@ -68,6 +71,7 @@ export default function EmployeeConfig({
   initialTab,
   approverRefs,
   documents,
+  docTypes,
 }: {
   settings: IEmployeeSettings;
   periods: ActionResponse<IPayPeriod[]>;
@@ -82,6 +86,7 @@ export default function EmployeeConfig({
   approverRefs: IEmployeeRef[];
   // Formatos de incidencias; null si el campo documents está oculto para el usuario (no se pidieron)
   documents: ActionResponse<IDocumentSettings> | null;
+  docTypes: ActionResponse<IDocType[]>;
 }) {
   const router = useRouter();
   // Lo que regresó el back al guardar: no hace falta volver a pedir la configuración
@@ -190,6 +195,7 @@ export default function EmployeeConfig({
             <DocumentsTab documents={documents} editable={access.update && access.fields[DOCUMENTS_FIELD] !== "readonly"} />,
           )}
       </ConditionalRender>
+      {panel("docTypes", <DocTypesTab types={docTypes} canCreate={access.create} canUpdate={access.update} />)}
       {panel("permissionTypes", <PermissionTypesTab types={permissionTypes} canCreate={access.create} canUpdate={access.update} />)}
     </SettingsSavedContext>
   );

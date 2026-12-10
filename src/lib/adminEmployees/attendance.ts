@@ -185,8 +185,11 @@ export const TONE_TEXT: Record<Tone, string> = {
 export const PENDING_REASON_LABELS: Record<PendingCheckReason, string> = {
   tooLate: "Llegó con más de 24 h de retraso",
   periodClosed: "La prenómina del periodo ya se cerró",
-  dayWithAbsence: "El día ya tenía falta",
+  dayWithAbsence: "El día tenía falta",
 };
+
+// Después de validar una checada o agregar una manual: si ese día tenía falta, el back la cancela sola
+export const ABSENCE_CANCELLED_TOAST = "Si había falta ese día, se canceló.";
 
 export const PENDING_STATUS_LABELS: Record<PendingCheckStatus, string> = {
   pending: "Por validar",

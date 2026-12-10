@@ -21,6 +21,7 @@ import StateMessage from "@/components/ui/StateMessage";
 import useActionError from "@/hooks/useActionError";
 import useZodForm from "@/hooks/useZodForm";
 import {
+  ABSENCE_CANCELLED_TOAST,
   checkStatusLabel,
   DAY_COLUMNS,
   formatTimeIn,
@@ -166,6 +167,7 @@ function ManualCheckDialog({ timeZone, onClose, onDone }: { timeZone: string; on
       return false;
     }
     toast.success(res.message);
+    toast(ABSENCE_CANCELLED_TOAST);
     onDone(res.data);
   };
 

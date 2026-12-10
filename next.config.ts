@@ -7,10 +7,12 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: true,
-  // Las imágenes de productos (hasta 2 MB) y el Excel de importación (hasta 5 MB) pasan por server actions,
-  // cuyo tope por defecto es 1 MB
+  // Las imágenes de productos (hasta 2 MB), el Excel de importación (hasta 5 MB) y los documentos del expediente
+  // (hasta 10 MB) pasan por server actions, cuyo tope por defecto es 1 MB. El proxy guarda en memoria el body de
+  // cada petición hasta 10 MB por defecto: se sube igual para que no corte un archivo de 10 MB más el multipart
   experimental: {
-    serverActions: { bodySizeLimit: "6mb" },
+    serverActions: { bodySizeLimit: "11mb" },
+    proxyClientMaxBodySize: "11mb",
   },
   turbopack: {
     rules: {
