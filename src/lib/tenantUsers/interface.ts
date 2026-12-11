@@ -16,6 +16,9 @@ export interface IPermissionModule {
   href: string;
   // Qué significa cada acción en el módulo; delete null = no aplica
   actions: { read: string; create: string | null; update: string; delete: string | null };
+  // Acciones de flujo de sus documentos (confirmar, aplicar...), cada una ligada a una acción base
+  // group view = botones de la lista (qué puede crear); flow = botones del documento (confirmar, aplicar...)
+  operations?: { key: string; label: string; description: string; action: "create" | "update" | "delete"; group: "view" | "flow" }[];
   // Todos los campos de su formulario. required: si se restringe, el usuario ya no puede crear ahí
   fields: { key: string; label: string; required?: boolean }[];
 }

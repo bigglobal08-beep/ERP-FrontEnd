@@ -13,10 +13,11 @@ import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/P
 import PageTitle from "@/components/ui/PageTitle";
 import { FormSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StateMessage from "@/components/ui/StateMessage";
-import { COUNT_STATUS_BADGE, COUNT_STATUS_LABELS, DOCUMENT_STATUS_BADGE, DOCUMENT_STATUS_LABELS, DOCUMENT_TYPE_LABELS } from "@/lib/inventory/interface";
+import DocumentStatusBar from "@/components/ui/DocumentStatusBar";
+import { COUNT_STATUS_BADGE, COUNT_STATUS_LABELS, DOCUMENT_STATUS_LABELS, DOCUMENT_TYPE_LABELS, documentStatusSteps, type InventoryOperations } from "@/lib/inventory/interface";
 import { INVENTORY_MODULE, INVENTORY_PERMISSION, inventoryTabHref } from "@/lib/inventory/routes";
 import { parseListParams, type RawSearchParams } from "@/lib/listParams";
-import { moduleAccess } from "@/lib/tenantAuth/access";
+import { canOperate, moduleAccess } from "@/lib/tenantAuth/access";
 import { getCurrentTenantUser } from "@/lib/tenantSession";
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
@@ -40,6 +41,23 @@ async function InventoryView({ searchParams }: { searchParams: Promise<RawSearch
   }
   const access = moduleAccess(user, INVENTORY_PERMISSION);
   if (!access.read) return <StateMessage variant="forbidden" message="No tienes permiso para ver el inventario." />;
+  // Costos (Usuarios › Permisos): ocultos no se ven; ocultos o de solo lectura no se capturan (sin cargas iniciales)
+  const showCosts = access.fields.costs !== "hidden";
+  const captureCosts = !access.fields.costs;
+  // Acciones de flujo (Usuarios › Permisos): sin ellas no se ven sus botones
+  const can: InventoryOperations = {
+    createInitial: captureCosts && canOperate(access, "createInitial", "create"),
+    createTransfer: canOperate(access, "createTransfer", "create"),
+    createAdjustment: canOperate(access, "createAdjustment", "create"),
+    createConsumption: canOperate(access, "createConsumption", "create"),
+    startCount: canOperate(access, "startCount", "create"),
+    confirm: canOperate(access, "confirm", "update"),
+    apply: canOperate(access, "apply", "update"),
+    receive: canOperate(access, "receive", "update"),
+    revert: canOperate(access, "revert", "update"),
+    cancel: canOperate(access, "cancel", "delete"),
+    finishCount: canOperate(access, "finishCount", "update"),
+  };
 
   const rawTab = first(params.tab);
   const tab = rawTab === "documents" || rawTab === "counts" ? rawTab : "stock";
@@ -54,29 +72,30 @@ async function InventoryView({ searchParams }: { searchParams: Promise<RawSearch
       const res = await findInventoryDocument(id);
       if (!res.success || !res.data) return <StateMessage variant="error" message={res.message} />;
       const doc = res.data;
+      // Traspaso entre sucursales: lleva el paso En tránsito
+      const interBranch = doc.type === "transfer" && !!doc.destWarehouseId && warehouses.find((item) => item.id === doc.destWarehouseId)?.branchId !== doc.branchId;
       return (
         <PendingNavigationRoot>
           <Breadcrumbs current={doc.folio ?? "Borrador"} />
           <PageTitle title={`${doc.typeLabel} ${doc.folio ?? "(borrador)"}`}>
-            <span className={`badge badge-soft badge-sm ${DOCUMENT_STATUS_BADGE[doc.status]}`}>
-              {DOCUMENT_STATUS_LABELS[doc.status]}
-            </span>
+            <DocumentStatusBar steps={documentStatusSteps(doc.type, interBranch)} current={doc.status} offLabel={DOCUMENT_STATUS_LABELS[doc.status]} />
           </PageTitle>
           <PendingSwap skeleton={<FormSkeleton />}>
-            <InventoryDocumentForm key={doc.updatedAt} document={doc} warehouses={warehouses} canCreate={access.create} canUpdate={access.update} canCancel={access.delete} />
+            <InventoryDocumentForm key={doc.updatedAt} document={doc} warehouses={warehouses} canCreate={access.create} canUpdate={access.update} canCancel={access.delete} can={can} captureCosts={captureCosts} />
           </PendingSwap>
         </PendingNavigationRoot>
       );
     }
-    if (!access.create) return <StateMessage variant="forbidden" message="No tienes permiso para capturar documentos de inventario." />;
     const rawType = first(params.type);
     const type = rawType === "consumption" || rawType === "adjustment" || rawType === "transfer" ? rawType : "initial";
+    const allowed = { initial: can.createInitial, transfer: can.createTransfer, adjustment: can.createAdjustment, consumption: can.createConsumption }[type];
+    if (!allowed) return <StateMessage variant="forbidden" message={`No tienes permiso para crear ${DOCUMENT_TYPE_LABELS[type].toLowerCase()}.`} />;
     const title = `${type === "initial" ? "Nueva" : "Nuevo"} ${DOCUMENT_TYPE_LABELS[type].toLowerCase()}`;
     return (
       <>
         <Breadcrumbs current={title} />
         <PageTitle title={title} />
-        <InventoryDocumentForm key={`new-${type}`} type={type} warehouses={warehouses} canCreate canUpdate={access.update} canCancel={access.delete} />
+        <InventoryDocumentForm key={`new-${type}`} type={type} warehouses={warehouses} canCreate canUpdate={access.update} canCancel={access.delete} can={can} captureCosts={captureCosts} />
       </>
     );
   }
@@ -95,17 +114,17 @@ async function InventoryView({ searchParams }: { searchParams: Promise<RawSearch
             <span className={`badge badge-soft badge-sm ${COUNT_STATUS_BADGE[count.status]}`}>{COUNT_STATUS_LABELS[count.status]}</span>
           </PageTitle>
           <PendingSwap skeleton={<FormSkeleton />}>
-            <CountForm key={count.updatedAt} count={count} canUpdate={access.update} canCancel={access.delete} />
+            <CountForm key={count.updatedAt} count={count} canUpdate={access.update} canCancel={access.delete} canFinish={can.finishCount} captureCosts={captureCosts} />
           </PendingSwap>
         </PendingNavigationRoot>
       );
     }
-    if (!access.create) return <StateMessage variant="forbidden" message="No tienes permiso para iniciar conteos." />;
+    if (!can.startCount) return <StateMessage variant="forbidden" message="No tienes permiso para iniciar conteos." />;
     return (
       <>
         <Breadcrumbs current="Nuevo conteo" tab="counts" />
         <PageTitle title="Nuevo conteo" />
-        <CountStartForm warehouses={warehouses} />
+        <CountStartForm warehouses={warehouses} canInitial={can.createInitial} />
       </>
     );
   }
@@ -121,12 +140,12 @@ async function InventoryView({ searchParams }: { searchParams: Promise<RawSearch
     const status = first(params.status);
     const res = await fetchCounts({ page, limit, search, warehouseId, status: status && ["counting", "done", "cancelled"].includes(status) ? status : undefined });
     if (!res.success) return <StateMessage variant="error" message={res.message} />;
-    return <CountsList counts={res.data ?? []} total={Number(res.dataExtra?.total ?? 0)} page={page} limit={limit} warehouses={warehouses} canCreate={access.create} tabs={tabs} />;
+    return <CountsList counts={res.data ?? []} total={Number(res.dataExtra?.total ?? 0)} page={page} limit={limit} warehouses={warehouses} canCreate={can.startCount} tabs={tabs} />;
   }
 
   if (tab === "documents") {
     const status = first(params.status);
-    const res = await fetchInventoryDocuments({ page, limit, search, warehouseId, status: status && ["draft", "pending", "in_transit", "done", "cancelled"].includes(status) ? status : undefined });
+    const res = await fetchInventoryDocuments({ page, limit, search, warehouseId, status: status && ["draft", "confirmed", "pending", "in_transit", "done", "cancelled"].includes(status) ? status : undefined });
     if (!res.success) return <StateMessage variant="error" message={res.message} />;
     return (
       <DocumentsList
@@ -135,8 +154,9 @@ async function InventoryView({ searchParams }: { searchParams: Promise<RawSearch
         page={page}
         limit={limit}
         warehouses={warehouses}
-        canCreate={access.create}
-        canImport={access.create && access.update}
+        can={can}
+        canImport={can.createInitial && can.apply}
+        showCosts={showCosts}
         tabs={tabs}
       />
     );
@@ -144,7 +164,7 @@ async function InventoryView({ searchParams }: { searchParams: Promise<RawSearch
 
   const res = await fetchStock({ page, limit, search, warehouseId });
   if (!res.success) return <StateMessage variant="error" message={res.message} />;
-  return <StockList rows={res.data ?? []} total={Number(res.dataExtra?.total ?? 0)} page={page} limit={limit} warehouses={warehouses} tabs={tabs} />;
+  return <StockList rows={res.data ?? []} total={Number(res.dataExtra?.total ?? 0)} page={page} limit={limit} warehouses={warehouses} tabs={tabs} showCosts={showCosts} />;
 }
 
 export default function PageInventory({ searchParams }: { searchParams: Promise<RawSearchParams> }) {

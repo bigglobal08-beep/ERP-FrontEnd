@@ -235,7 +235,7 @@ Antes de programar compras, ventas, inventario, productos y facturación hay que
 
 - [x] **Pestaña "Condiciones de pago" en la ficha del proveedor.** Hecho (10/12/2026).
 - [x] Probar Proveedores en el navegador (cuentas y su historial, crédito, importación y exportación). Hecho (10/12/2026).
-- [ ] Probar el scroll fijo en listas y fichas; decidir si se aplica al panel del admin.
+- [x] Probar el scroll fijo en listas y fichas; decidir si se aplica al panel del admin. Probado (11/12/2026); el panel del admin se queda sin scroll fijo.
 - [ ] **Saldo del proveedor (al crear Compras y Cuentas por pagar):** mostrar adeudo, vencido y crédito disponible en la tarjeta y la ficha.
 
 ### 10/12/2026: condiciones de pago del proveedor
@@ -249,7 +249,7 @@ Antes de programar compras, ventas, inventario, productos y facturación hay que
 **Pendientes**
 
 - [ ] Con Compras y Cuentas por pagar: mostrar y aplicar las condiciones de pago en la factura de compra y en el pago (ver el README del back).
-- [ ] Probar el scroll fijo en listas y fichas; decidir si se aplica al panel del admin.
+- [x] Probar el scroll fijo en listas y fichas; decidir si se aplica al panel del admin. Probado (11/12/2026); el panel del admin se queda sin scroll fijo.
 - [x] Inventario: primera fase (ver abajo).
 - [ ] "Olvidé mi contraseña".
 
@@ -272,11 +272,40 @@ Antes de programar compras, ventas, inventario, productos y facturación hay que
 
 **Pendientes**
 
-- [ ] Probar en el navegador: carga inicial (manual, Excel y conteo), consumo interno, ajustes con autorización, conteos, traspasos en la misma sucursal y entre sucursales, ubicación fija.
-- [ ] Bloquear movimientos de ubicaciones en conteo y protecciones con existencias (ver el README del back).
+- [x] Probado en el navegador (10/12/2026): carga inicial manual, consumo interno con autorización y traspaso entre almacenes de la misma sucursal (General → Merma), con existencias y kardex.
+- [ ] Probar en el navegador: **ajuste** (sobrante y faltante, autorizar y rechazar), **conteo** (por ubicaciones, con diferencia → ajuste pendiente), **traspaso entre sucursales** (enviar, en tránsito, recibir con ubicación), carga inicial por Excel y por conteo, producto por serie, ubicación fija propuesta y salida sin existencia suficiente.
+- [x] Bloquear movimientos de ubicaciones en conteo y protecciones con existencias (ver el README del back).
+- [x] Restricciones homogéneas por módulo (ver el README del back): un campo oculto desaparece en todas las vistas del módulo (lista, tarjetas, ficha). Primer caso, "Costos" en Sucursales/Inventario: quitar costo, valor y totales en Existencias, kardex, documentos y conteos; sin carga inicial en almacenes valuados.
+- [x] Total en $0.00 en consumo interno, ajustes y traspasos (se corrige en el back; revisar que el documento muestre el costo de salida).
+- [x] Reacomodo entre ubicaciones del mismo almacén: permitir en el traspaso el mismo almacén como destino, pidiendo la ubicación destino.
+- [x] Estatus "Listo" con folio de seguimiento (ver el README del back): botón para confirmar el borrador como listo; el folio se muestra desde ahí en la lista y el título.
+- [x] **Valor en Existencias (bug):** `StockList` muestra "-" en el valor de almacenes no disponibles; debe mostrarlo en todos los valuados (Merma, consignación en cliente) y "-" solo en consignación de proveedor. El back debe mandar `valued` por renglón.
+- [x] **Encabezado del kardex:** al abrirlo desde un renglón se filtra por ese almacén, pero el costo promedio, la existencia valuada y el valor son de toda la empresa. Decirlo en el texto (ej. "Empresa: 41 pza valuadas · $123.41") para no confundir.
 - [ ] Ejercicio de flujo de punta a punta.
 - [ ] Kardex avanzado por almacén (al final).
-- [ ] Probar el scroll fijo en listas y fichas; "Olvidé mi contraseña".
+- [x] Probar el scroll fijo (11/12/2026; el panel del admin se queda igual).
+- [ ] "Olvidé mi contraseña".
+
+
+### 11/12/2026: estados de los documentos, acciones en permisos, costos restringidos y correcciones de Inventario
+
+**Cambios** (pendiente de probar en el navegador lo marcado abajo; ver el README del back)
+
+- **Componentes genéricos nuevos:**
+  - `ui/DocumentStatusBar.tsx`: barra de pasos del documento junto al título (actual resaltado; cancelado aparte con los pasos apagados).
+  - `ui/history/StatusHistory.tsx`: historial de estados al pie del documento (sobre `HistoryTable`).
+- **Documentos de inventario** (`InventoryDocumentForm`): botones según el estado: Eliminar (borrador sin folio), Confirmar, Aplicar / Aplicar traspaso / Enviar, Pedir autorización, Retirar solicitud, Regresar a borrador, Cancelar (con folio). `documentStatusSteps` en `lib/inventory/interface.ts`; filtro Confirmados en la lista.
+- **Permisos** (`TenantUserPermissions`): bloques "Acciones de la vista" y "Acciones de los documentos" por sección (`operations` del catálogo); quien edita no da lo que no tiene. `canOperate` en `lib/tenantAuth/access.ts`; la página de Inventario arma `InventoryOperations` y oculta botones (crear cada tipo, conteos, confirmar, aplicar, recibir, regresar, cancelar, terminar conteo). Sin permiso, la URL de alta muestra "No tienes permiso".
+- **Costos restringidos:** `showCosts`/`captureCosts` desde `access.fields.costs`: sin columnas de costo y valor en Existencias y kardex, sin total en Documentos, sin campo de costo en renglones y conteos; sin Carga inicial (ni Excel ni conteo de carga inicial). `moneyText` acepta null ("-").
+- **Reacomodo:** el mismo almacén aparece como destino del traspaso si controla ubicaciones ("Reacomodo entre ubicaciones"); valida que la ubicación destino sea otra.
+- Costo total en documentos aplicados (salidas y traspasos al promedio; ajuste: efecto neto). Valor de Merma y consignación en cliente en Existencias. Encabezado del kardex: "Movimientos del almacén X. Toda la empresa: …".
+
+**Pendientes**
+
+- [ ] Probar en el navegador: ciclo de estados (confirmar, regresar a borrador, cancelar, eliminar) y su historial; permisos por acción (quitar Aplicar, Crear ajustes…); usuario con Costos ocultos y de solo lectura; reacomodo; traspaso bloqueado por conteo abierto; eliminar almacén o ubicación en uso; más lo pendiente de ayer (ajuste, conteo, traspaso entre sucursales, series, carga inicial por Excel y por conteo).
+- [ ] Ejercicio de flujo de punta a punta.
+- [ ] Kardex avanzado por almacén (al final).
+- [ ] "Olvidé mi contraseña".
 
 
 ---

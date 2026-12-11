@@ -63,8 +63,17 @@ export const inventoryDocumentSchema = z
   })
   .superRefine((values, ctx) => {
     if (values.isTransfer && !values.destWarehouseId) ctx.addIssue({ code: "custom", path: ["destWarehouseId"], message: "Elige el almacén destino" });
-    if (values.isTransfer && values.destWarehouseId && values.destWarehouseId === values.warehouseId) {
-      ctx.addIssue({ code: "custom", path: ["destWarehouseId"], message: "El destino debe ser otro almacén" });
+    // El mismo almacén solo para reacomodar entre ubicaciones (y cada renglón a otra ubicación)
+    const relocation = values.isTransfer && !!values.destWarehouseId && values.destWarehouseId === values.warehouseId;
+    if (relocation && !values.usesLocations) {
+      ctx.addIssue({ code: "custom", path: ["destWarehouseId"], message: "El destino debe ser otro almacén (el mismo solo si controla ubicaciones)" });
+    }
+    if (relocation) {
+      values.lines.forEach((line, index) => {
+        if (line.locationId && line.destLocationId === line.locationId) {
+          ctx.addIssue({ code: "custom", path: ["lines", index, "destLocationId"], message: "Debe ser otra ubicación" });
+        }
+      });
     }
     values.lines.forEach((line, index) => {
       const entry = lineEntry(values.mode, line.direction);
@@ -136,7 +145,8 @@ export const toInventoryDocumentValues = (
     expiryDate: line.expiryDate,
     serialsText: line.serials.join("\n"),
     quantity: line.quantity,
-    unitCost: line.unitCost,
+    // Aplicado: el costo con el que se aplicó (solo se muestra; un aplicado ya no se guarda)
+    unitCost: line.postedUnitCost ?? line.unitCost,
     destLocationId: line.destLocationId,
   })),
 });

@@ -73,8 +73,24 @@ export async function applyInventoryDocument(id: string) {
   return runAction(() => apiRequest<IInventoryDocument>("POST", `/tenant/inventory/documents/${pathId(id)}/apply`), revalidateInventory);
 }
 
+// Con folio y sin aplicar: queda cancelado y conserva su folio
 export async function cancelInventoryDocument(id: string) {
   return runAction(() => apiRequest<IInventoryDocument>("POST", `/tenant/inventory/documents/${pathId(id)}/cancel`), revalidateInventory);
+}
+
+// Borrador → confirmado: recibe su folio y ya no se edita (carga inicial y traspaso)
+export async function confirmInventoryDocument(id: string) {
+  return runAction(() => apiRequest<IInventoryDocument>("POST", `/tenant/inventory/documents/${pathId(id)}/confirm`), revalidateInventory);
+}
+
+// Confirmado o por autorizar → borrador para corregirlo; conserva el folio
+export async function revertInventoryDocument(id: string) {
+  return runAction(() => apiRequest<IInventoryDocument>("POST", `/tenant/inventory/documents/${pathId(id)}/draft`), revalidateInventory);
+}
+
+// Borrador que nunca tuvo folio: se elimina sin dejar rastro
+export async function deleteInventoryDraft(id: string) {
+  return runAction(() => apiRequest<{ id: string }>("DELETE", `/tenant/inventory/documents/${pathId(id)}`), revalidateInventory);
 }
 
 // ---- Consumo interno: autorización ----

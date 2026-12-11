@@ -10,7 +10,7 @@ import Pagination from "@/components/ui/list/Pagination";
 import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/PendingNavigation";
 import { TableSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StateMessage from "@/components/ui/StateMessage";
-import { DOCUMENT_STATUS_BADGE, DOCUMENT_STATUS_LABELS, moneyText, type IInventoryDocument, type IInventoryWarehouse } from "@/lib/inventory/interface";
+import { DOCUMENT_STATUS_BADGE, DOCUMENT_STATUS_LABELS, moneyText, type IInventoryDocument, type IInventoryWarehouse, type InventoryOperations } from "@/lib/inventory/interface";
 import { inventoryDocumentHref, newInventoryDocumentHref } from "@/lib/inventory/routes";
 import type { FilterGroup } from "@/lib/listSearch";
 import InitialLoadImport from "./InitialLoadImport";
@@ -22,8 +22,9 @@ export default function DocumentsList({
   page,
   limit,
   warehouses,
-  canCreate,
+  can,
   canImport,
+  showCosts,
   tabs,
 }: {
   documents: IInventoryDocument[];
@@ -31,9 +32,12 @@ export default function DocumentsList({
   page: number;
   limit: number;
   warehouses: IInventoryWarehouse[];
-  canCreate: boolean;
+  // Qué documentos puede crear (acciones de la vista en Usuarios › Permisos)
+  can: Pick<InventoryOperations, "createInitial" | "createTransfer" | "createAdjustment" | "createConsumption">;
   // Carga inicial por Excel: crear y aplicar, y que la configuración lo permita
   canImport: boolean;
+  // Costos ocultos (Usuarios › Permisos): sin columna de total
+  showCosts: boolean;
   tabs: React.ReactNode;
 }) {
   const [importing, setImporting] = useState(false);
@@ -43,6 +47,7 @@ export default function DocumentsList({
       label: "Estatus",
       options: [
         { value: "draft", label: "Borradores" },
+        { value: "confirmed", label: "Confirmados" },
         { value: "pending", label: "Por autorizar" },
         { value: "in_transit", label: "En tránsito" },
         { value: "done", label: "Aplicados" },
@@ -58,27 +63,29 @@ export default function DocumentsList({
         {tabs}
         <ListToolbar
           createLabel="Carga inicial"
-          createHref={canCreate ? newInventoryDocumentHref("initial") : undefined}
+          createHref={can.createInitial ? newInventoryDocumentHref("initial") : undefined}
           filterGroups={filterGroups}
           searchPlaceholder="Buscar por folio..."
           actions={
             <>
               {canImport && <ListActionsMenu actions={[{ key: "import", label: "Carga inicial desde Excel", icon: FileSpreadsheet, onSelect: () => setImporting(true) }]} />}
-              {canCreate && (
-                <>
-                  <Link href={newInventoryDocumentHref("transfer")} className="btn btn-outline btn-sm">
-                    <ArrowRightLeft className="size-4" />
-                    Traspaso
-                  </Link>
-                  <Link href={newInventoryDocumentHref("adjustment")} className="btn btn-outline btn-sm">
-                    <Scale className="size-4" />
-                    Ajuste
-                  </Link>
-                  <Link href={newInventoryDocumentHref("consumption")} className="btn btn-outline btn-sm">
-                    <PackageMinus className="size-4" />
-                    Consumo interno
-                  </Link>
-                </>
+              {can.createTransfer && (
+                <Link href={newInventoryDocumentHref("transfer")} className="btn btn-outline btn-sm">
+                  <ArrowRightLeft className="size-4" />
+                  Traspaso
+                </Link>
+              )}
+              {can.createAdjustment && (
+                <Link href={newInventoryDocumentHref("adjustment")} className="btn btn-outline btn-sm">
+                  <Scale className="size-4" />
+                  Ajuste
+                </Link>
+              )}
+              {can.createConsumption && (
+                <Link href={newInventoryDocumentHref("consumption")} className="btn btn-outline btn-sm">
+                  <PackageMinus className="size-4" />
+                  Consumo interno
+                </Link>
               )}
             </>
           }
@@ -97,7 +104,7 @@ export default function DocumentsList({
                       <th>Fecha</th>
                       <th>Almacén</th>
                       <th className="text-right">Renglones</th>
-                      <th className="text-right">Total</th>
+                      {showCosts && <th className="text-right">Total</th>}
                       <th>Estatus</th>
                     </tr>
                   </thead>
@@ -116,7 +123,7 @@ export default function DocumentsList({
                           {doc.destWarehouseCode && ` → ${doc.destWarehouseCode}`} <span className="text-base-content/60 text-xs">{doc.branchName}</span>
                         </td>
                         <td className="text-right tabular-nums">{doc.lineCount}</td>
-                        <td className="text-right tabular-nums">{moneyText(doc.total)}</td>
+                        {showCosts && <td className="text-right tabular-nums">{moneyText(doc.total)}</td>}
                         <td>
                           <span className={`badge badge-soft badge-sm ${DOCUMENT_STATUS_BADGE[doc.status]}`}>{DOCUMENT_STATUS_LABELS[doc.status]}</span>
                         </td>
