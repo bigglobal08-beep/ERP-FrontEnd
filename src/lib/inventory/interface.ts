@@ -115,6 +115,8 @@ export interface IInventoryDocument {
   destWarehouseCode: string | null;
   destBranchName: string | null;
   receivedAt: string | null;
+  // Traspaso entre sucursales: cuándo se envió (KPI)
+  inTransitAt?: string | null;
   date: string;
   status: InventoryDocumentStatus;
   notes: string | null;
