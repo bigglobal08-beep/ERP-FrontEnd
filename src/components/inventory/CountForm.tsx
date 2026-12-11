@@ -132,7 +132,20 @@ function AddedCells({ index, locations, usesLocations, products }: { index: numb
  * Captura de un conteo: lo que dice el sistema (foto al iniciar) contra lo contado, más lo encontrado que el sistema
  * no tenía. Terminar genera el ajuste de las diferencias (por autorizar) o aplica la carga inicial.
  */
-export default function CountForm({ count, canUpdate, canCancel }: { count: IInventoryCount; canUpdate: boolean; canCancel: boolean }) {
+export default function CountForm({
+  count,
+  canUpdate,
+  canCancel,
+  canFinish,
+  captureCosts,
+}: {
+  count: IInventoryCount;
+  canUpdate: boolean;
+  canCancel: boolean;
+  canFinish: boolean;
+  // Costos restringidos (Usuarios › Permisos): sin columna de costo; lo encontrado entra al promedio
+  captureCosts: boolean;
+}) {
   const router = useRouter();
   const counting = count.status === "counting";
   const editable = counting && canUpdate;
@@ -243,7 +256,7 @@ export default function CountForm({ count, canUpdate, canCancel }: { count: IInv
                 Cancelar
               </button>
             )}
-            {canUpdate && (
+            {canFinish && (
               <button type="button" className="btn btn-primary btn-sm" onClick={finish}>
                 <ClipboardCheck className="size-4" />
                 Terminar conteo
@@ -280,7 +293,7 @@ export default function CountForm({ count, canUpdate, canCancel }: { count: IInv
                   <th className="text-right">Sistema</th>
                   <th className="w-32">Contado</th>
                   <th className="text-right">Diferencia</th>
-                  <th className="w-32">{initial ? "Costo *" : "Costo (sobrante)"}</th>
+                  {captureCosts && <th className="w-32">{initial ? "Costo *" : "Costo (sobrante)"}</th>}
                   {editable && <th className="w-10" />}
                 </tr>
               </thead>
@@ -317,7 +330,9 @@ export default function CountForm({ count, canUpdate, canCancel }: { count: IInv
                       <td className={`text-right tabular-nums ${difference ? (difference > 0 ? "text-success" : "text-error") : ""}`}>
                         {difference === null ? "" : `${difference > 0 ? "+" : ""}${quantityText(difference, 4)}`}
                       </td>
-                      <td>{(initial || (difference ?? 0) > 0) && <FieldNumber<Values> name={`lines.${index}.unitCost`} widget="monetary" currency="MXN" />}</td>
+                      {captureCosts && (
+                        <td>{(initial || (difference ?? 0) > 0) && <FieldNumber<Values> name={`lines.${index}.unitCost`} widget="monetary" currency="MXN" />}</td>
+                      )}
                       {editable && (
                         <td className="pt-3">
                           {line!.added && (
@@ -342,7 +357,9 @@ export default function CountForm({ count, canUpdate, canCancel }: { count: IInv
           <p className="text-base-content/60 mt-2 text-xs">
             {initial
               ? "Lo contado entra como carga inicial con su costo (obligatorio en almacenes cuya mercancía es nuestra)."
-              : "Costo de un sobrante: vacío = entra al costo promedio vigente. Las diferencias se calculan contra la foto del sistema al iniciar."}
+              : captureCosts
+                ? "Costo de un sobrante: vacío = entra al costo promedio vigente. Las diferencias se calculan contra la foto del sistema al iniciar."
+                : "Lo encontrado de más entra al costo promedio vigente. Las diferencias se calculan contra la foto del sistema al iniciar."}
           </p>
         </FormFields>
       </FormLayout>

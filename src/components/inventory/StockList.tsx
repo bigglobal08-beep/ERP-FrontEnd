@@ -20,6 +20,7 @@ export default function StockList({
   limit,
   warehouses,
   tabs,
+  showCosts,
 }: {
   rows: IStockRow[];
   total: number;
@@ -27,6 +28,8 @@ export default function StockList({
   limit: number;
   warehouses: IInventoryWarehouse[];
   tabs: React.ReactNode;
+  // Costos ocultos (Usuarios › Permisos): sin columnas de costo ni valor
+  showCosts: boolean;
 }) {
   const [kardex, setKardex] = useState<IStockRow | null>(null);
   const filterGroups: FilterGroup[] = [
@@ -52,8 +55,8 @@ export default function StockList({
                       <th>Ubicación</th>
                       <th>Lote / serie</th>
                       <th className="text-right">Existencia</th>
-                      <th className="text-right">Costo promedio</th>
-                      <th className="text-right">Valor</th>
+                      {showCosts && <th className="text-right">Costo promedio</th>}
+                      {showCosts && <th className="text-right">Valor</th>}
                       <th className="w-10" />
                     </tr>
                   </thead>
@@ -84,8 +87,8 @@ export default function StockList({
                           <td className="text-right tabular-nums">
                             {quantityText(row.quantity, decimals)} {row.product?.uom ?? ""}
                           </td>
-                          <td className="text-right tabular-nums">{moneyText(row.averageCost)}</td>
-                          <td className="text-right tabular-nums">{row.available ? moneyText(row.quantity * row.averageCost) : "-"}</td>
+                          {showCosts && <td className="text-right tabular-nums">{moneyText(row.averageCost)}</td>}
+                          {showCosts && <td className="text-right tabular-nums">{row.valued && row.averageCost !== null ? moneyText(row.quantity * row.averageCost) : "-"}</td>}
                           <td>
                             <button type="button" className="btn btn-ghost btn-xs btn-square" title="Kardex" aria-label={`Kardex de ${row.product?.name ?? ""}`} onClick={() => setKardex(row)}>
                               <History className="size-4" />
@@ -108,6 +111,7 @@ export default function StockList({
           productLabel={`${kardex.product?.sku ? `${kardex.product.sku} · ` : ""}${kardex.product?.name ?? ""}`}
           warehouseId={kardex.warehouseId}
           warehouseLabel={kardex.warehouseCode ?? undefined}
+          showCosts={showCosts}
           onClose={() => setKardex(null)}
         />
       )}

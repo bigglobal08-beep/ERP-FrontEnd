@@ -16,17 +16,20 @@ export default function KardexDialog({
   productLabel,
   warehouseId,
   warehouseLabel,
+  showCosts,
   onClose,
 }: {
   productId: string;
   productLabel: string;
   warehouseId?: string;
   warehouseLabel?: string;
+  // Costos ocultos (Usuarios › Permisos): sin costo unitario, promedio ni valor
+  showCosts: boolean;
   onClose: () => void;
 }) {
   const [page, setPage] = useState(1);
   const [rows, setRows] = useState<IKardexRow[] | null>(null);
-  const [extra, setExtra] = useState<{ total: number; averageCost: number; valuedQuantity: number; value: number; product?: IInventoryProduct } | null>(null);
+  const [extra, setExtra] = useState<{ total: number; averageCost: number | null; valuedQuantity: number; value: number | null; product?: IInventoryProduct } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -49,8 +52,12 @@ export default function KardexDialog({
   return (
     <FormDialog title={`Kardex · ${productLabel}`} onClose={onClose} wide="xl">
       <p className="text-base-content/70 mb-3 text-sm">
-        {warehouseLabel ? `Almacén ${warehouseLabel}. ` : "Todos los almacenes. "}
-        {extra && `Costo promedio ${moneyText(extra.averageCost)} · existencia valuada ${quantityText(extra.valuedQuantity, decimals)} ${uom} · valor ${moneyText(extra.value)}`}
+        {warehouseLabel ? `Movimientos del almacén ${warehouseLabel}. ` : "Movimientos de todos los almacenes. "}
+        {/* El costo es por empresa: no depende del almacén del filtro */}
+        {extra &&
+          (showCosts
+            ? `Toda la empresa: costo promedio ${moneyText(extra.averageCost)} · existencia valuada ${quantityText(extra.valuedQuantity, decimals)} ${uom} · valor ${moneyText(extra.value)}`
+            : `Toda la empresa: existencia valuada ${quantityText(extra.valuedQuantity, decimals)} ${uom}`)}
       </p>
       {error ? (
         <StateMessage variant="error" message={error} />
@@ -72,8 +79,8 @@ export default function KardexDialog({
                 <th className="text-right">Entrada</th>
                 <th className="text-right">Salida</th>
                 <th className="text-right">Existencia</th>
-                <th className="text-right">Costo unitario</th>
-                <th className="text-right">Costo promedio</th>
+                {showCosts && <th className="text-right">Costo unitario</th>}
+                {showCosts && <th className="text-right">Costo promedio</th>}
               </tr>
             </thead>
             <tbody>
@@ -90,8 +97,8 @@ export default function KardexDialog({
                   <td className="text-success text-right tabular-nums">{row.quantity > 0 ? quantityText(row.quantity, decimals) : ""}</td>
                   <td className="text-error text-right tabular-nums">{row.quantity < 0 ? quantityText(-row.quantity, decimals) : ""}</td>
                   <td className="text-right tabular-nums">{quantityText(row.warehouseQuantityAfter, decimals)}</td>
-                  <td className="text-right tabular-nums">{moneyText(row.unitCost)}</td>
-                  <td className="text-right tabular-nums">{row.valued ? moneyText(row.averageCostAfter) : "-"}</td>
+                  {showCosts && <td className="text-right tabular-nums">{moneyText(row.unitCost)}</td>}
+                  {showCosts && <td className="text-right tabular-nums">{row.valued ? moneyText(row.averageCostAfter) : "-"}</td>}
                 </tr>
               ))}
             </tbody>

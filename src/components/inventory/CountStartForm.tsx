@@ -40,7 +40,7 @@ type Values = z.input<typeof schema>;
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 
 /** Inicia un conteo: almacén, propósito y alcance. Al guardarse toma la foto de lo que dice el sistema. */
-export default function CountStartForm({ warehouses }: { warehouses: IInventoryWarehouse[] }) {
+export default function CountStartForm({ warehouses, canInitial }: { warehouses: IInventoryWarehouse[]; canInitial: boolean }) {
   const router = useRouter();
   const methods = useZodForm(schema, { defaultValues: { warehouseId: "", date: today(), purpose: "cycle", scope: "full", locationIds: [], productIds: [], notes: "" } });
   const showError = useActionError(methods.setError);
@@ -88,15 +88,18 @@ export default function CountStartForm({ warehouses }: { warehouses: IInventoryW
             <FieldDate<Values> name="date" label="Fecha *" />
             <FieldText<Values> name="notes" label="Notas" maxLength={500} />
           </FormGroup>
-          <FormGroup title="Propósito">
-            <FieldRadio<Values>
-              name="purpose"
-              options={[
-                { value: "cycle", label: "Conteo: las diferencias generan un ajuste por autorizar" },
-                { value: "initial", label: "Carga inicial por conteo: el almacén arranca sin existencias y lo contado entra con su costo" },
-              ]}
-            />
-          </FormGroup>
+          {/* La carga inicial por conteo pide también poder crear cargas iniciales */}
+          {canInitial && (
+            <FormGroup title="Propósito">
+              <FieldRadio<Values>
+                name="purpose"
+                options={[
+                  { value: "cycle", label: "Conteo: las diferencias generan un ajuste por autorizar" },
+                  { value: "initial", label: "Carga inicial por conteo: el almacén arranca sin existencias y lo contado entra con su costo" },
+                ]}
+              />
+            </FormGroup>
+          )}
           {purpose === "cycle" && (
             <FormGroup title="Alcance" md={2}>
               <FieldSelect<Values>

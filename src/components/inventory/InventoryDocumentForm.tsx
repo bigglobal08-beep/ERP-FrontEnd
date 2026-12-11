@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRightLeft, Ban, CheckCircle2, PackageMinus, PackagePlus, Send, ShieldCheck, Undo2 } from "lucide-react";
+import { ArrowRightLeft, Ban, CheckCircle2, ClipboardCheck, PackageMinus, PackagePlus, Send, ShieldCheck, Trash2, Undo2 } from "lucide-react";
 import TransferReceipt from "./TransferReceipt";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -10,6 +10,9 @@ import {
   applyInventoryDocument,
   approveInventoryDocument,
   cancelInventoryDocument,
+  confirmInventoryDocument,
+  deleteInventoryDraft,
+  revertInventoryDocument,
   rejectInventoryDocument,
   requestInventoryApproval,
   createInventoryDocument,
@@ -28,6 +31,7 @@ import FieldTextarea from "@/components/ui/form/FieldTextarea";
 import FormFields from "@/components/ui/form/FormFields";
 import FormGroup from "@/components/ui/form/FormGroup";
 import FormLayout from "@/components/ui/form/FormLayout";
+import StatusHistory from "@/components/ui/history/StatusHistory";
 import { modalConfirm, modalError, modalPrompt, modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import useActionError from "@/hooks/useActionError";
 import useZodForm from "@/hooks/useZodForm";
@@ -36,10 +40,12 @@ import {
   quantityText,
   VALUED_WAREHOUSE_USES,
   type IInventoryDocument,
+  type InventoryOperations,
   type IInventoryLocation,
   type IInventoryProduct,
   type IInventoryWarehouse,
   type InventoryDocumentType,
+  DOCUMENT_STATUS_LABELS,
   DOCUMENT_TYPE_LABELS,
 } from "@/lib/inventory/interface";
 import { inventoryDocumentHref, inventoryTabHref } from "@/lib/inventory/routes";
@@ -64,12 +70,15 @@ function LineFields({
   locations,
   destLocations,
   products,
+  captureCosts,
 }: {
   path: string;
   locations: IInventoryLocation[];
   // Traspaso: ubicaciones del almacén destino (vacío si no las controla)
   destLocations: IInventoryLocation[];
   products: Map<string, IInventoryProduct>;
+  // Costos restringidos (Usuarios › Permisos): no se captura el costo (los sobrantes entran al promedio)
+  captureCosts: boolean;
 }) {
   const { control } = useFormContext<Values>();
   const p = (key: string) => `${path}.${key}` as "lines.0.productId";
@@ -136,7 +145,8 @@ function LineFields({
             };
             const origin = usesLocations ? fixedIn(warehouseId, locations) : null;
             if (origin) set("locationId", origin);
-            const dest = isTransfer ? fixedIn(destWarehouseId, destLocations) : null;
+            // En un reacomodo (mismo almacén) la fija es el origen: el destino se elige
+            const dest = isTransfer && destWarehouseId !== warehouseId ? fixedIn(destWarehouseId, destLocations) : null;
             if (dest) set("destLocationId", dest);
           }}
         />
@@ -178,7 +188,7 @@ function LineFields({
           hint={requiredDest ? undefined : "Entre sucursales se puede elegir al recibir"}
         />
       )}
-      {entry && (
+      {entry && captureCosts && (
         <FieldNumber<Values>
           name={p("unitCost")}
           label={mode === "entry" && valued ? "Costo unitario *" : "Costo unitario"}
@@ -198,8 +208,9 @@ function LineFields({
 }
 
 /**
- * Alta y ficha de un documento de inventario (hoy, la carga inicial). En borrador se edita; Aplicar le da folio y
- * genera los movimientos (todo o nada). Aplicado o cancelado queda en solo lectura.
+ * Alta y ficha de un documento de inventario. Ciclo: borrador (sin folio, se edita y se elimina) → confirmado o por
+ * autorizar (recibe folio; se puede regresar a borrador) → aplicado (movimientos en el kardex, todo o nada).
+ * Con folio y sin aplicar se cancela (conserva el folio). Aplicado o cancelado queda en solo lectura.
  */
 export default function InventoryDocumentForm({
   document,
@@ -208,6 +219,8 @@ export default function InventoryDocumentForm({
   canCreate,
   canUpdate,
   canCancel,
+  can,
+  captureCosts,
 }: {
   document?: IInventoryDocument;
   // Alta: carga inicial o consumo interno
@@ -216,10 +229,16 @@ export default function InventoryDocumentForm({
   canCreate: boolean;
   canUpdate: boolean;
   canCancel: boolean;
+  // Acciones de flujo (confirmar, aplicar, recibir...): sin ellas no se ve el botón
+  can: InventoryOperations;
+  // Costos restringidos (Usuarios › Permisos): no los captura
+  captureCosts: boolean;
 }) {
   const router = useRouter();
   const isCreate = !document;
   const isDraft = !document || document.status === "draft";
+  const confirmed = document?.status === "confirmed";
+  const pending = document?.status === "pending";
   const type = document?.type ?? newType;
   const entry = type === "initial";
   const typeLabel = DOCUMENT_TYPE_LABELS[type].toLowerCase();
@@ -295,7 +314,7 @@ export default function InventoryDocumentForm({
             { title: sameBranchTransfer ? "¿Aplicar el traspaso?" : "¿Enviar el traspaso?", confirmText: sameBranchTransfer ? "Aplicar" : "Enviar" },
           )
         : await modalConfirm(
-            `Se aplicarán ${document.lineCount} renglones en ${document.warehouseName}: se asigna el folio y entran al kardex. Un documento aplicado ya no se cambia.`,
+            `Se aplicarán ${document.lineCount} renglones en ${document.warehouseName}: entran al kardex. Un documento aplicado ya no se cambia.`,
             { title: "¿Aplicar la carga inicial?", confirmText: "Aplicar" },
           );
     if (!ok) return;
@@ -305,11 +324,56 @@ export default function InventoryDocumentForm({
     router.refresh();
   };
 
+  // Carga inicial y traspaso: borrador → confirmado (recibe folio)
+  const confirmDocument = async () => {
+    if (!document) return;
+    if (methods.formState.isDirty) return modalError("Guarda los cambios del borrador antes de confirmarlo.");
+    const ok = await modalConfirm(
+      document.folio
+        ? `Conserva su folio ${document.folio} y ya no se edita; queda listo para ${type === "transfer" ? "aplicarse o enviarse" : "aplicarse"}.`
+        : `Recibe su folio y ya no se edita; queda listo para ${type === "transfer" ? "aplicarse o enviarse" : "aplicarse"}. Si hay que corregirlo, se puede regresar a borrador.`,
+      { title: `¿Confirmar ${entry ? "la" : "el"} ${typeLabel}?`, confirmText: "Confirmar" },
+    );
+    if (!ok) return;
+    const res = await withLoading(confirmInventoryDocument(document.id), "Confirmando...");
+    if (!res.success) return modalError(res.message);
+    toast.success(res.message);
+    router.refresh();
+  };
+
+  // Confirmado o por autorizar → borrador (conserva el folio)
+  const revert = async () => {
+    if (!document) return;
+    const ok = await modalConfirm(
+      pending ? "Se retira la solicitud de autorización y vuelve a borrador para corregirlo; conserva su folio." : "Vuelve a borrador para corregirlo; conserva su folio.",
+      { title: pending ? "¿Retirar la solicitud?" : "¿Regresar a borrador?", confirmText: pending ? "Retirar" : "Regresar a borrador" },
+    );
+    if (!ok) return;
+    const res = await withLoading(revertInventoryDocument(document.id), "Regresando a borrador...");
+    if (!res.success) return modalError(res.message);
+    toast.success(res.message);
+    router.refresh();
+  };
+
+  // Borrador sin folio: se elimina sin dejar rastro
+  const remove = async () => {
+    if (!document) return;
+    const ok = await modalConfirm("Nunca tuvo folio: se elimina sin dejar rastro.", { title: "¿Eliminar el borrador?", confirmText: "Eliminar", danger: true });
+    if (!ok) return;
+    const res = await withLoading(deleteInventoryDraft(document.id), "Eliminando...");
+    if (!res.success) return modalError(res.message);
+    toast.success(res.message);
+    router.push(inventoryTabHref("documents"));
+  };
+
   // Consumo interno: pedir autorización, autorizar (aplica) o rechazar (regresa a borrador)
   const requestApproval = async () => {
     if (!document) return;
     if (methods.formState.isDirty) return modalError("Guarda los cambios del borrador antes de pedir la autorización.");
-    const ok = await modalConfirm("Lo revisa un autorizador de ajustes; mientras tanto ya no se edita.", { title: "¿Pedir la autorización?", confirmText: "Pedir autorización" });
+    const ok = await modalConfirm(
+      `${document.folio ? `Conserva su folio ${document.folio}` : "Recibe su folio"}. Lo revisa un autorizador de ajustes; mientras tanto ya no se edita.`,
+      { title: "¿Pedir la autorización?", confirmText: "Pedir autorización" },
+    );
     if (!ok) return;
     const res = await withLoading(requestInventoryApproval(document.id), "Enviando...");
     if (!res.success) return modalError(res.message);
@@ -342,7 +406,7 @@ export default function InventoryDocumentForm({
 
   const cancel = async () => {
     if (!document) return;
-    const ok = await modalConfirm("El documento queda cancelado y ya no se puede aplicar.", { title: "¿Cancelar el documento?", confirmText: "Cancelar documento", danger: true });
+    const ok = await modalConfirm(`${document.folio} queda cancelado (conserva su folio) y ya no se puede aplicar.`, { title: "¿Cancelar el documento?", confirmText: "Cancelar documento", danger: true });
     if (!ok) return;
     const res = await withLoading(cancelInventoryDocument(document.id), "Cancelando...");
     if (!res.success) return modalError(res.message);
@@ -351,7 +415,6 @@ export default function InventoryDocumentForm({
   };
 
   const editable = isDraft && (isCreate ? canCreate : canUpdate);
-  const pending = document?.status === "pending";
 
   return (
     <>
@@ -359,7 +422,7 @@ export default function InventoryDocumentForm({
         <div role="alert" className="alert alert-warning alert-soft mb-3 text-sm">
           <Undo2 className="size-5" />
           <span>
-            Rechazado por {document.rejectedByName ?? "un autorizador"}: {document.rejectionReason}. Corrígelo y vuelve a pedir la autorización, o cancélalo.
+            Rechazado por {document.rejectedByName ?? "un autorizador"}: {document.rejectionReason}. Corrígelo y vuelve a pedir la autorización, o cancélalo (conserva su folio).
           </span>
         </div>
       )}
@@ -371,28 +434,46 @@ export default function InventoryDocumentForm({
           </span>
         </div>
       )}
-      {document?.status === "in_transit" && canUpdate && <TransferReceipt document={document} destUsesLocations={!!warehouseOf(document.destWarehouseId ?? "")?.usesLocations} />}
-      {document && (isDraft || pending) && (
+      {document?.status === "in_transit" && can.receive && <TransferReceipt document={document} destUsesLocations={!!warehouseOf(document.destWarehouseId ?? "")?.usesLocations} />}
+      {document && (isDraft || confirmed || pending) && (
         <div className="mb-3 flex flex-wrap justify-end gap-2">
-          {canCancel && (
+          {isDraft && !document.folio && canCancel && (
+            <button type="button" className="btn btn-outline btn-error btn-sm" onClick={remove}>
+              <Trash2 className="size-4" />
+              Eliminar
+            </button>
+          )}
+          {document.folio && can.cancel && (
             <button type="button" className="btn btn-outline btn-error btn-sm" onClick={cancel}>
               <Ban className="size-4" />
               Cancelar
             </button>
           )}
-          {isDraft && canUpdate && entry && (
+          {(confirmed || pending) && can.revert && (
+            <button type="button" className="btn btn-outline btn-sm" onClick={revert}>
+              <Undo2 className="size-4" />
+              {pending ? "Retirar solicitud" : "Regresar a borrador"}
+            </button>
+          )}
+          {isDraft && can.confirm && (entry || type === "transfer") && (
+            <button type="button" className="btn btn-primary btn-sm" onClick={confirmDocument}>
+              <ClipboardCheck className="size-4" />
+              Confirmar
+            </button>
+          )}
+          {confirmed && can.apply && entry && (
             <button type="button" className="btn btn-primary btn-sm" onClick={apply}>
               <CheckCircle2 className="size-4" />
               Aplicar
             </button>
           )}
-          {isDraft && canUpdate && type === "transfer" && (
+          {confirmed && can.apply && type === "transfer" && (
             <button type="button" className="btn btn-primary btn-sm" onClick={apply}>
               <ArrowRightLeft className="size-4" />
               {sameBranchTransfer ? "Aplicar traspaso" : "Enviar"}
             </button>
           )}
-          {isDraft && canUpdate && !entry && type !== "transfer" && (
+          {isDraft && can.confirm && !entry && type !== "transfer" && (
             <button type="button" className="btn btn-primary btn-sm" onClick={requestApproval}>
               <Send className="size-4" />
               Pedir autorización
@@ -434,13 +515,18 @@ export default function InventoryDocumentForm({
                 <FieldMany2one<Values>
                   name="destWarehouseId"
                   label="Almacén destino *"
-                  options={warehouseOptions.filter((option) => option.value !== warehouseId)}
+                  // El mismo almacén aparece si controla ubicaciones: reacomodo entre ellas
+                  options={warehouseOptions
+                    .filter((option) => option.value !== warehouseId || !!warehouseOf(warehouseId)?.usesLocations)
+                    .map((option) => (option.value === warehouseId ? { ...option, hint: "Reacomodo entre ubicaciones" } : option))}
                   placeholder="Elige el destino"
                   hint={
                     destWarehouseId
-                      ? sameBranchTransfer
-                        ? "Misma sucursal: se aplica en un paso"
-                        : "Otra sucursal: se envía y queda en tránsito hasta recibirlo"
+                      ? destWarehouseId === warehouseId
+                        ? "Mismo almacén: reacomodo a otra ubicación, en un paso"
+                        : sameBranchTransfer
+                          ? "Misma sucursal: se aplica en un paso"
+                          : "Otra sucursal: se envía y queda en tránsito hasta recibirlo"
                       : undefined
                   }
                   onChange={(value, form) => {
@@ -504,9 +590,15 @@ export default function InventoryDocumentForm({
                   </>
                 );
               }}
-              renderForm={(path) => <LineFields path={path} locations={locations} destLocations={destLocations} products={products} />}
+              renderForm={(path) => <LineFields path={path} locations={locations} destLocations={destLocations} products={products} captureCosts={captureCosts} />}
             />
-            {document && entry && <p className="text-base-content/70 text-right text-sm">Total de la carga: {moneyText(document.total)}</p>}
+            {/* Carga inicial: el costo capturado. Salidas y traspasos: el costo con el que se aplicaron (al promedio) */}
+            {document && document.total !== null && (entry || document.status === "done" || document.status === "in_transit") && (
+              <p className="text-base-content/70 text-right text-sm">
+                {entry ? "Total de la carga" : type === "adjustment" ? "Efecto neto (sobrantes − faltantes)" : "Costo total"}: {moneyText(document.total)}
+              </p>
+            )}
+            {document && <StatusHistory items={document.statusHistory ?? []} labels={DOCUMENT_STATUS_LABELS} />}
           </div>
         </FormFields>
       </FormLayout>

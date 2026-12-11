@@ -36,7 +36,16 @@ export type ProductTracking = "none" | "lot" | "serial";
 export type InventoryDocumentType = "initial" | "consumption" | "adjustment" | "transfer";
 /** Ajuste: in = sobrante (entra), out = faltante (sale). */
 export type LineDirection = "in" | "out";
-export type InventoryDocumentStatus = "draft" | "pending" | "in_transit" | "done" | "cancelled";
+// Ciclo base: borrador (sin folio) → confirmado (folio) → aplicado; cancelado conserva el folio
+export type InventoryDocumentStatus = "draft" | "confirmed" | "pending" | "in_transit" | "done" | "cancelled";
+
+/** Renglón de la bitácora de estados del documento. */
+export interface IStatusChange {
+  status: InventoryDocumentStatus;
+  at: string;
+  byName: string | null;
+  note: string | null;
+}
 export type WarehouseUse = "general" | "supplier_consignment" | "customer_consignment" | "scrap" | "transit";
 
 /** Producto para elegir y mostrar en Inventario (unidad base y trazabilidad). */
@@ -83,6 +92,8 @@ export interface IInventoryLine {
   serials: string[];
   quantity: number;
   unitCost: number | null;
+  // Costo unitario con el que se aplicó (las salidas, al promedio vigente)
+  postedUnitCost: number | null;
   // Traspaso: ubicación en el almacén destino
   destLocationId: string | null;
   destLocationCode: string | null;
@@ -104,6 +115,8 @@ export interface IInventoryDocument {
   destWarehouseCode: string | null;
   destBranchName: string | null;
   receivedAt: string | null;
+  // Traspaso entre sucursales: cuándo se envió (KPI)
+  inTransitAt?: string | null;
   date: string;
   status: InventoryDocumentStatus;
   notes: string | null;
@@ -115,10 +128,14 @@ export interface IInventoryDocument {
   rejectedByName: string | null;
   rejectionReason: string | null;
   appliedByName: string | null;
+  confirmedByName: string | null;
+  confirmedAt: string | null;
+  statusHistory: IStatusChange[];
   // Solo en el detalle: el usuario de la sesión puede autorizarlo
   canApprove?: boolean;
   lineCount: number;
-  total: number;
+  // null: costos ocultos (Usuarios › Permisos)
+  total: number | null;
   // Solo en el detalle
   lines?: IInventoryLine[];
   appliedAt: string | null;
@@ -156,6 +173,8 @@ export interface IStockRow {
   warehouseName: string | null;
   warehouseCode: string | null;
   available: boolean;
+  // Mercancía nuestra: cuenta en el valor aunque no esté disponible (merma, consignación en cliente)
+  valued: boolean;
   locationId: string | null;
   locationCode: string | null;
   lotId: string | null;
@@ -164,7 +183,7 @@ export interface IStockRow {
   expiryDate: string | null;
   quantity: number;
   reserved: number;
-  averageCost: number;
+  averageCost: number | null; // null: costos ocultos (Usuarios › Permisos)
 }
 
 export interface IKardexRow {
@@ -179,17 +198,18 @@ export interface IKardexRow {
   lotKind: "lot" | "serial" | null;
   lotName: string | null;
   quantity: number;
-  unitCost: number;
-  totalCost: number;
+  unitCost: number | null;
+  totalCost: number | null;
   valued: boolean;
   warehouseQuantityAfter: number;
   valuedQuantityAfter: number;
-  averageCostAfter: number;
+  averageCostAfter: number | null;
   createdAt: string;
 }
 
 export const DOCUMENT_STATUS_LABELS: Record<InventoryDocumentStatus, string> = {
   draft: "Borrador",
+  confirmed: "Confirmado",
   pending: "Por autorizar",
   in_transit: "En tránsito",
   done: "Aplicado",
@@ -197,11 +217,43 @@ export const DOCUMENT_STATUS_LABELS: Record<InventoryDocumentStatus, string> = {
 };
 export const DOCUMENT_STATUS_BADGE: Record<InventoryDocumentStatus, string> = {
   draft: "badge-warning",
+  confirmed: "badge-primary",
   pending: "badge-info",
   in_transit: "badge-secondary",
   done: "badge-success",
   cancelled: "badge-neutral",
 };
+/**
+ * Pasos de la barra de estados según el tipo. Carga inicial y traspaso: Borrador → Confirmado → Aplicado (entre
+ * sucursales con En tránsito antes de Aplicado). Consumo interno y ajuste: Borrador → Por autorizar → Aplicado.
+ */
+/** Acciones de flujo que el usuario de la sesión puede hacer en Inventario (permisos: operations de la sección). */
+export interface InventoryOperations {
+  // Vista: qué documentos puede crear
+  createInitial: boolean;
+  createTransfer: boolean;
+  createAdjustment: boolean;
+  createConsumption: boolean;
+  startCount: boolean;
+  // Flujo del documento
+  confirm: boolean;
+  apply: boolean;
+  receive: boolean;
+  revert: boolean;
+  cancel: boolean;
+  finishCount: boolean;
+}
+
+export function documentStatusSteps(type: InventoryDocumentType, interBranch = false): { value: InventoryDocumentStatus; label: string }[] {
+  const keys: InventoryDocumentStatus[] =
+    type === "consumption" || type === "adjustment"
+      ? ["draft", "pending", "done"]
+      : type === "transfer" && interBranch
+        ? ["draft", "confirmed", "in_transit", "done"]
+        : ["draft", "confirmed", "done"];
+  return keys.map((value) => ({ value, label: DOCUMENT_STATUS_LABELS[value] }));
+}
+
 export const DOCUMENT_TYPE_LABELS: Record<InventoryDocumentType, string> = {
   initial: "Carga inicial",
   consumption: "Consumo interno",
@@ -214,7 +266,8 @@ export const APPROVAL_DOCUMENT_TYPES: InventoryDocumentType[] = ["consumption", 
 export const VALUED_WAREHOUSE_USES: WarehouseUse[] = ["general", "customer_consignment", "scrap", "transit"];
 
 const money = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", minimumFractionDigits: 2, maximumFractionDigits: 4 });
-export const moneyText = (value: number) => money.format(value);
+// null: el costo está oculto para el usuario
+export const moneyText = (value: number | null) => (value === null ? "-" : money.format(value));
 export const quantityText = (value: number, decimals = 0) =>
   new Intl.NumberFormat("es-MX", { minimumFractionDigits: 0, maximumFractionDigits: Math.max(decimals, 0) || 4 }).format(value);
 

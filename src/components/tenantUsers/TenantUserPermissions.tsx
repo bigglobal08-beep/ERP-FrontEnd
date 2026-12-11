@@ -4,7 +4,7 @@ import { Copy, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { modalConfirm } from "@/components/ui/modal/modal";
-import { moduleAccess, NO_ACCESS } from "@/lib/tenantAuth/access";
+import { canOperate, moduleAccess, NO_ACCESS } from "@/lib/tenantAuth/access";
 import type { FieldRestriction, IModuleAccess, IPermissionModule, ITenantPermissions, ITenantUser } from "@/lib/tenantUsers/interface";
 import { toPermissionValues } from "@/schemas/tenant-user.schema";
 
@@ -24,6 +24,14 @@ const LEVELS: { key: Level; label: string }[] = [
 ];
 // Del más abierto al más cerrado: nadie deja un campo más abierto de lo que él lo tiene
 const RANK: Record<Level, number> = { visible: 2, readonly: 1, hidden: 0 };
+// Acciones que se pueden quitar aunque tenga la acción base: se oculta el botón y el back no las deja hacer
+const OPERATION_GROUPS: { key: "view" | "flow"; label: string }[] = [
+  { key: "view", label: "Acciones de la vista (qué puede crear)" },
+  {
+    key: "flow",
+    label: "Acciones de los documentos (confirmar, aplicar, cancelar…)",
+  },
+];
 const levelOf = (access: IModuleAccess, field: string): Level => access.fields[field] ?? "visible";
 
 /**
@@ -43,18 +51,45 @@ export default function TenantUserPermissions({
   actor: Pick<ITenantUser, "role" | "permissions">;
 }) {
   const mine = (moduleKey: string) => moduleAccess(actor, moduleKey);
-  const { control, setValue } = useFormContext<{ permissions: ITenantPermissions }>();
+  const { control, setValue } = useFormContext<{
+    permissions: ITenantPermissions;
+  }>();
   const permissions = (useWatch({ control, name: "permissions" }) ?? {}) as ITenantPermissions;
   const [copyFrom, setCopyFrom] = useState("");
 
   const change = (moduleKey: string, next: IModuleAccess) =>
-    setValue(`permissions.${moduleKey}` as "permissions", next as never, { shouldDirty: true });
+    setValue(`permissions.${moduleKey}` as "permissions", next as never, {
+      shouldDirty: true,
+    });
 
   const setAction = (module: IPermissionModule, action: Action, value: boolean) => {
     const current = permissions[module.key];
     // Sin leer no se hace nada más en el módulo
-    const next = action === "read" && !value ? { ...current, read: false, create: false, update: false, delete: false } : { ...current, [action]: value };
-    change(module.key, next);
+    const next: IModuleAccess =
+      action === "read" && !value
+        ? {
+            ...current,
+            read: false,
+            create: false,
+            update: false,
+            delete: false,
+          }
+        : { ...current, [action]: value };
+    // Las acciones de flujo que quien edita no tiene quedan quitadas (no las puede dar)
+    const own = mine(module.key);
+    const operations = { ...(next.operations ?? {}) };
+    for (const operation of module.operations ?? []) {
+      if (!canOperate(own, operation.key, operation.action)) operations[operation.key] = false;
+    }
+    change(module.key, { ...next, operations });
+  };
+
+  const setOperation = (module: IPermissionModule, key: string, value: boolean) => {
+    const current = permissions[module.key];
+    const operations = { ...(current.operations ?? {}) };
+    if (value) delete operations[key];
+    else operations[key] = false;
+    change(module.key, { ...current, operations });
   };
 
   const setLevel = (module: IPermissionModule, field: string, level: Level) => {
@@ -84,7 +119,9 @@ export default function TenantUserPermissions({
       confirmText: "Copiar",
     });
     if (!ok) return;
-    setValue("permissions", toPermissionValues(catalog, source.permissions), { shouldDirty: true });
+    setValue("permissions", toPermissionValues(catalog, source.permissions), {
+      shouldDirty: true,
+    });
     setCopyFrom("");
   };
 
@@ -122,12 +159,44 @@ export default function TenantUserPermissions({
           ))}
         </div>
 
+        {access.read &&
+          OPERATION_GROUPS.map((group) => {
+            const operations = (module.operations ?? []).filter((operation) => operation.group === group.key);
+            if (!operations.length) return null;
+            return (
+              <div key={group.key} className="border-base-300 mt-3 border-t pt-3">
+                <p className="text-base-content/70 mb-2 text-xs font-medium">{group.label}</p>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {operations.map((operation) => {
+                    const base = !!access[operation.action];
+                    const checked = canOperate(access, operation.key, operation.action);
+                    return (
+                      <label key={operation.key} className="flex items-start gap-2">
+                        <input
+                          type="checkbox"
+                          className="toggle toggle-sm mt-0.5"
+                          checked={checked}
+                          // Depende de su acción base; lo que quien edita no tiene, no lo da
+                          disabled={!base || (!checked && !canOperate(own, operation.key, operation.action))}
+                          onChange={(event) => setOperation(module, operation.key, event.target.checked)}
+                        />
+                        <span className="text-sm">
+                          <span className="font-medium">{operation.label}</span>
+                          <span className="text-base-content/60 block text-xs">{operation.description}</span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+
         {access.read && access.create && blockedRequired.length > 0 && (
           <div role="alert" className="alert alert-warning alert-soft mt-3 py-2 text-sm">
             <TriangleAlert className="size-4" />
             <span>
-              Con {blockedRequired.map((field) => field.label).join(", ")} restringido no podrá crear en {module.label}: son
-              obligatorios.
+              Con {blockedRequired.map((field) => field.label).join(", ")} restringido no podrá crear en {module.label}: son obligatorios.
             </span>
           </div>
         )}
@@ -197,7 +266,12 @@ export default function TenantUserPermissions({
   const groups = catalog.reduce<{ key: string; label: string; sections: IPermissionModule[] }[]>((list, section) => {
     const group = list.find((item) => item.key === section.module);
     if (group) group.sections.push(section);
-    else list.push({ key: section.module, label: section.label, sections: [section] });
+    else
+      list.push({
+        key: section.module,
+        label: section.label,
+        sections: [section],
+      });
     if (section.key === section.module) list.find((item) => item.key === section.module)!.label = section.label;
     return list;
   }, []);

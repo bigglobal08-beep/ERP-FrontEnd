@@ -8,6 +8,7 @@ const moduleAccessSchema = z.object({
   update: z.boolean(),
   delete: z.boolean(),
   fields: z.record(z.string(), z.enum(["hidden", "readonly"])),
+  operations: z.record(z.string(), z.boolean()).optional(),
 });
 
 // Mismas reglas que el validador del back (tenant-users.validator.ts). withBranches: la empresa tiene Sucursales
@@ -40,7 +41,10 @@ export const toPermissionValues = (catalog: IPermissionModule[], permissions: IT
   Object.fromEntries(
     catalog.map((module) => {
       const current = permissions[module.key];
-      return [module.key, current ? { ...NO_ACCESS, ...current, fields: { ...(current.fields ?? {}) } } : { ...NO_ACCESS, fields: {} }];
+      return [
+        module.key,
+        current ? { ...NO_ACCESS, ...current, fields: { ...(current.fields ?? {}) }, operations: { ...(current.operations ?? {}) } } : { ...NO_ACCESS, fields: {}, operations: {} },
+      ];
     }),
   );
 

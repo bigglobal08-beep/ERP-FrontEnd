@@ -18,6 +18,8 @@ export interface IModuleAccess {
   update: boolean;
   delete: boolean;
   fields: Record<string, FieldRestriction>;
+  // Acciones de flujo quitadas (false); las que no vienen las tiene si tiene su acción base
+  operations?: Record<string, boolean>;
 }
 
 /** Permisos por clave de módulo. El dueño no los usa: tiene todo. */
