@@ -1,0 +1,50 @@
+// Portal de la persona (empleado sin usuario, o usuario del ERP ligado a un empleado). Misma forma que el back.
+import type { SignatureSlot } from "@/lib/adminEmployees/permits";
+
+/** signature = te toca firmar; result = resultado de tu incidencia. complete = esa firma ya se hizo, se rechazó o se eliminó. */
+export interface INotification {
+  id: string;
+  kind: "signature" | "result";
+  ref: { type: "permit"; id: string };
+  slot: Exclude<SignatureSlot, "employee"> | null;
+  title: string;
+  message: string;
+  status: "pending" | "read" | "complete";
+  createdAt: string;
+  readAt: string | null;
+  completedAt: string | null;
+}
+
+/** Mi firma: url firmada de 1 hora. */
+export interface IMySignature {
+  configured: boolean;
+  url: string | null;
+  uploadedAt: string | null;
+}
+
+/** Tipo de permiso activo del portal (GET /tenant/me/permit-types). */
+export interface IPortalPermitType {
+  id: string;
+  name: string;
+  withPay: boolean;
+}
+
+export const MY_PERMITS_PATH = "/app/me/permits";
+export const TO_SIGN_PATH = "/app/me/to-sign";
+export const MY_SIGNATURE_PATH = "/app/me/signature";
+
+export const PORTAL_LINKS = [
+  { label: "Mis permisos", route: MY_PERMITS_PATH },
+  { label: "Por firmar", route: TO_SIGN_PATH },
+  { label: "Mi firma", route: MY_SIGNATURE_PATH },
+] as const;
+
+/** Abre un permiso de la página (desde la campana). */
+export const openPermitHref = (path: string, id: string) => `${path}?open=${encodeURIComponent(id)}`;
+
+// Firma dibujada: tamaño del PNG y tope del back
+export const SIGNATURE_WIDTH = 600;
+export const SIGNATURE_HEIGHT = 200;
+export const MAX_SIGNATURE_BYTES = 300 * 1024;
+// Cada cuánto se pide el contador de la campana
+export const NOTIFICATIONS_POLL_MS = 60_000;

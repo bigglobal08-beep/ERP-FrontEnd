@@ -1,9 +1,10 @@
 "use client";
 
-import { LogOut, UserRound } from "lucide-react";
+import { FileSignature, Inbox, LogOut, PenLine, UserRound } from "lucide-react";
 import Link from "next/link";
 import { logout } from "@/app/actions/auth-actions";
 import { tenantLogout } from "@/app/actions/tenantAuth-actions";
+import { MY_PERMITS_PATH, MY_SIGNATURE_PATH, TO_SIGN_PATH } from "@/lib/portal/interface";
 
 export type SessionContext = "admin" | "tenant";
 
@@ -12,12 +13,15 @@ export default function UserAvatar({
   context = "admin",
   detail,
   profileLabel = "Perfil",
+  portalLinks = false,
 }: {
   name: string;
   context?: SessionContext;
   // Segunda línea bajo el nombre (ej. el número y el puesto del empleado)
   detail?: string;
   profileLabel?: string;
+  // Personas con portal (empleado o usuario ligado): sus pantallas en el menú
+  portalLinks?: boolean;
 }) {
   // Cada contexto cierra solo su propia sesión. En empresa la navegación es una carga completa
   // para que pase por proxy.ts y llegue al login de empresa, no al del admin
@@ -52,6 +56,30 @@ export default function UserAvatar({
         tabIndex={-1}
         className="menu menu-sm dropdown-content bg-base-100 rounded-box z-10 mt-3 w-44 p-2 shadow"
       >
+        {portalLinks && (
+          <>
+            <li className="menu-title">Mi portal</li>
+            <li>
+              <Link href={MY_PERMITS_PATH}>
+                <FileSignature className="size-4" />
+                Mis permisos
+              </Link>
+            </li>
+            <li>
+              <Link href={TO_SIGN_PATH}>
+                <Inbox className="size-4" />
+                Por firmar
+              </Link>
+            </li>
+            <li>
+              <Link href={MY_SIGNATURE_PATH}>
+                <PenLine className="size-4" />
+                Mi firma
+              </Link>
+            </li>
+            <hr className="border-base-200 my-1" />
+          </>
+        )}
         {/* /app/profile existe en los dos contextos: en empresa el proxy lo reescribe a /tenant/app/profile */}
         <li>
           <Link href="/app/profile">

@@ -29,3 +29,7 @@ export const ORG_CHART_PATH = "/app/admin-employees/org-chart";
 /** Submenú Faltas (con la pestaña Proceso) y su sección de permisos. Campos: justify y cancel. */
 export const ABSENCES_PATH = "/app/admin-employees/absences";
 export const ABSENCES_PERMISSION = "admin-employees-absences";
+
+/** Submenú Permisos (vista de RH: ver y eliminar; pedir y firmar es en el portal) y su sección de permisos. */
+export const PERMITS_PATH = "/app/admin-employees/permits";
+export const PERMITS_PERMISSION = "admin-employees-permits";

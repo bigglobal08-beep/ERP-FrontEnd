@@ -16,6 +16,7 @@ import {
   absenceKind,
   CHECK_CANCEL_TEXT,
   PERIOD_CLOSED_TEXT,
+  PERMIT_CANCEL_TEXT,
   shiftText,
   type IAbsence,
 } from "@/lib/adminEmployees/absences";
@@ -57,7 +58,8 @@ const ACTIONS: Record<
 
 /**
  * Acciones que puede hacer el usuario con esa falta. Con la prenómina cerrada, ninguna. Restaurar solo las que
- * canceló RH: las canceladas por una checada vuelven si se anula la checada y se procesa el día.
+ * canceló RH: las canceladas por una checada vuelven si se anula la checada y se procesa el día, y las canceladas
+ * por un permiso vuelven si se elimina el permiso (el back responde 409 a restaurarlas).
  */
 export function absenceActions(absence: IAbsence, canJustify: boolean, canCancel: boolean): AbsenceActionKind[] {
   if (absence.periodClosed) return [];
@@ -247,6 +249,12 @@ export default function AbsenceDetail({
         <ConditionalRender cond={absence.status === "cancelled" && cancellation?.cause === "check" && !absence.periodClosed}>
           <div role="status" className="alert alert-info alert-soft py-2 text-sm">
             <span>{CHECK_CANCEL_TEXT}</span>
+          </div>
+        </ConditionalRender>
+
+        <ConditionalRender cond={absence.status === "cancelled" && cancellation?.cause === "incidence" && !absence.periodClosed}>
+          <div role="status" className="alert alert-info alert-soft py-2 text-sm">
+            <span>{PERMIT_CANCEL_TEXT}</span>
           </div>
         </ConditionalRender>
 

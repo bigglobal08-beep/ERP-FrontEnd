@@ -1,6 +1,6 @@
 "use client";
 
-import { BellDot } from "lucide-react";
+import NotificationBell from "@/components/portal/NotificationBell";
 import type { IMenuItem } from "@/lib/menu/interface";
 import type { ISessionBranch } from "@/lib/tenantAuth/interface";
 import type { ThemePreference } from "@/lib/theme";
@@ -19,6 +19,7 @@ export default function TopBarNav({
   branches = [],
   currentBranchId = null,
   theme,
+  portal = false,
 }: {
   name: string;
   menu: IMenuItem[];
@@ -29,6 +30,8 @@ export default function TopBarNav({
   currentBranchId?: string | null;
   // Tema guardado en la cuenta
   theme?: ThemePreference | null;
+  // Usuario ligado a un empleado: campana del portal y "Mi portal" en el menú del avatar
+  portal?: boolean;
 }) {
   return (
     <nav className="navbar bg-base-100 border-b border-base-200">
@@ -72,8 +75,8 @@ export default function TopBarNav({
       </div>
       <div className="navbar-end px-4 gap-3 items-center">
         <BranchSwitcher branches={branches} currentBranchId={currentBranchId} />
-        <BellDot />
-        <UserAvatar name={name} context={context} />
+        {portal && <NotificationBell />}
+        <UserAvatar name={name} context={context} portalLinks={portal} />
         <ThemeToggle saved={theme} />
       </div>
     </nav>

@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { ApiError, apiRequest } from "./api";
 import { getHostContext } from "./hostContext";
-import type { ITenantMe, ITenantUserMe } from "./tenantAuth/interface";
+import type { IEmployeeSelf, ITenantMe, ITenantUserMe } from "./tenantAuth/interface";
 
 // Mensaje del back cuando la empresa ya no tiene Administración de empleados (sesión de empleado)
 const EMPLOYEES_DISABLED = "Tu empresa no tiene activo el acceso de empleados";
@@ -32,6 +32,16 @@ export const getCurrentTenant = cache(async (): Promise<ITenantMe> => {
   if (me.company.tenant !== context.slug) redirect("/auth/expired");
   return me;
 });
+
+/**
+ * Sesión de las pantallas del portal (/app/me/*): el empleado, o el usuario ligado a un empleado. Un usuario sin
+ * empleado ligado (ej. el dueño) no tiene portal: el back le responde 403 y aquí regresa a su inicio.
+ */
+export async function getCurrentPerson(): Promise<ITenantMe & { employee: IEmployeeSelf }> {
+  const me = await getCurrentTenant();
+  if (!me.employee) redirect("/app");
+  return me as ITenantMe & { employee: IEmployeeSelf };
+}
 
 /**
  * Sesión de las pantallas de los módulos del ERP: solo usuarios. Un empleado sin usuario que entra a mano a

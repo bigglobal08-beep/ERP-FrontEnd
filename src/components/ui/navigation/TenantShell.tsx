@@ -1,9 +1,12 @@
 import type { ReactNode } from "react";
 import EmployeePasswordPrompt from "@/components/employeeSelf/EmployeePasswordPrompt";
 import TemporaryPasswordCard from "@/components/login/TemporaryPasswordCard";
+import NotificationBell from "@/components/portal/NotificationBell";
+import { PORTAL_LINKS } from "@/lib/portal/interface";
 import { toMenuItems, type ITenantMe } from "@/lib/tenantAuth/interface";
 import { getCurrentTenant } from "@/lib/tenantSession";
 import ThemeToggle from "../ThemeToggle";
+import { NavItem } from "./NavItem";
 import SidebarNav from "./SidebarNav";
 import TopBarNav from "./TopBarNav";
 import UserAvatar from "./UserAvatar";
@@ -16,20 +19,30 @@ const employeeDetail = ({ employeeNumber, position }: NonNullable<ITenantMe["emp
 export default async function TenantShell({ children }: { children: ReactNode }) {
   const { profile, user, employee, suggestPassword, company, modules, branches, currentBranchId, theme } = await getCurrentTenant();
 
-  // Empleado sin usuario: layout simple, sin el menú del ERP ni el selector de sucursal (sus pantallas llegan después)
+  // Empleado sin usuario: layout simple, sin el menú del ERP ni el selector de sucursal. Su portal va en la barra
+  // (en pantallas chicas, en el menú del avatar)
   if (profile === "employee" || !user) {
     return (
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
         <nav className="navbar bg-base-100 border-b border-base-200">
           <div className="navbar-start min-w-0">
             <span className="min-w-0 truncate px-2 font-semibold">{company.nameCompany}</span>
+            {employee && (
+              <ul className="menu menu-horizontal menu-sm hidden gap-1 lg:flex">
+                {PORTAL_LINKS.map((link) => (
+                  <NavItem key={link.route} label={link.label} route={link.route} />
+                ))}
+              </ul>
+            )}
           </div>
           <div className="navbar-end px-4 gap-3 items-center">
+            {employee && <NotificationBell />}
             <UserAvatar
               name={employee?.fullName ?? "Empleado"}
               detail={employee ? employeeDetail(employee) : undefined}
               context="tenant"
               profileLabel="Mi perfil"
+              portalLinks={!!employee}
             />
             <ThemeToggle saved={theme} />
           </div>
@@ -62,6 +75,7 @@ export default async function TenantShell({ children }: { children: ReactNode })
           branches={branches ?? []}
           currentBranchId={currentBranchId ?? null}
           theme={theme}
+          portal={!!employee}
         />
         {/* md: columna flex para que las listas y fichas (ListLayout, FormLayout fullHeight) fijen su encabezado y solo
             su cuerpo haga scroll; lo demás sigue haciendo scroll aquí */}
