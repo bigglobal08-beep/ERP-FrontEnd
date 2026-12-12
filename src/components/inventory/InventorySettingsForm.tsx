@@ -3,8 +3,11 @@
 import type { FieldAccess } from "@/components/ui/form/fieldAccess";
 import { Calculator } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { updateInventorySettings } from "@/app/actions/inventory-actions";
 import FieldMany2many from "@/components/ui/form/FieldMany2many";
+import FieldBoolean from "@/components/ui/form/FieldBoolean";
+import FieldSelect from "@/components/ui/form/FieldSelect";
 import FieldNumber from "@/components/ui/form/FieldNumber";
 import FieldRadio from "@/components/ui/form/FieldRadio";
 import FormFields from "@/components/ui/form/FormFields";
@@ -32,17 +35,25 @@ type Values = InventorySettingsSchemaInput;
 export default function InventorySettingsForm({
   settings,
   users,
+  positions,
   canEdit,
   fieldAccess,
 }: {
   settings: IInventorySettings;
   users: ITenantUserOption[];
+  // Puestos para el filtro de almacenistas: del catálogo de empleados (employee) o de los usuarios (user)
+  positions: { source: "employee" | "user"; options: { value: string; label: string }[] } | null;
   canEdit: boolean;
   fieldAccess?: FieldAccess;
 }) {
   const router = useRouter();
   const methods = useZodForm(inventorySettingsSchema, { defaultValues: toInventorySettingsValues(settings) });
   const showError = useActionError(methods.setError);
+  // Sin permitir cerrar faltantes, la opción propuesta queda fija en dejar pendiente
+  const allowCloseShortage = methods.watch("allowCloseShortage");
+  useEffect(() => {
+    if (!allowCloseShortage && methods.getValues("shortageDefault") === "close") methods.setValue("shortageDefault", "backorder", { shouldDirty: true });
+  }, [allowCloseShortage, methods]);
   const userOptions = users.map((user) => ({ value: user.id, label: user.name, hint: user.email }));
 
   const onSubmit = async (values: InventorySettingsSchemaType) => {
@@ -99,6 +110,65 @@ export default function InventorySettingsForm({
               placeholder="Agregar usuario"
               emptyText="Nadie: los ajustes quedan pendientes"
               hint="Mermas, sobrantes, faltantes y diferencias de conteos"
+            />
+          </FormGroup>
+
+          {positions && (
+            <FormGroup
+              title="Almacenistas"
+              description={
+                positions.source === "employee"
+                  ? "Quiénes aparecen en Surtió y Recibió de los documentos: empleados activos de estos puestos (Administración de empleados). Vacío = todos."
+                  : "Quiénes aparecen en Surtió y Recibió de los documentos: usuarios activos con estos puestos (campo Puesto del usuario). Vacío = todos."
+              }
+            >
+              {positions.source === "employee" ? (
+                <FieldMany2many<Values>
+                  name="stockKeeperPositionIds"
+                  label="Puestos de almacenistas"
+                  options={positions.options}
+                  max={50}
+                  placeholder="Agregar puesto"
+                  emptyText="Todos los empleados activos"
+                />
+              ) : (
+                <FieldMany2many<Values>
+                  name="stockKeeperUserPositions"
+                  label="Puestos de almacenistas (usuarios)"
+                  options={positions.options}
+                  max={50}
+                  placeholder="Agregar puesto"
+                  emptyText="Todos los usuarios activos"
+                  hint="Los puestos capturados en Usuarios; conviene escribirlos siempre igual (ej. Almacenista)"
+                />
+              )}
+            </FormGroup>
+          )}
+
+          <FormGroup title="Traspasos sin existencia suficiente" description="Al aplicar o enviar un traspaso con faltantes se envía lo disponible y se elige qué pasa con lo que falta." md={2}>
+            <FieldSelect<Values>
+              name="shortageDefault"
+              label="Opción propuesta"
+              disabled={!allowCloseShortage}
+              options={[
+                { value: "backorder", label: "Dejar pendiente lo que falta (traspaso nuevo ligado)" },
+                { value: "close", label: "Cerrar el faltante" },
+              ]}
+            />
+            <FieldBoolean<Values>
+              name="allowCloseShortage"
+              label="Permitir cerrar el faltante sin pendiente"
+              variant="toggle"
+              hint="Además, el usuario necesita la acción «Cerrar faltantes sin pendiente» en sus permisos y debe escribir un motivo"
+            />
+          </FormGroup>
+
+          <FormGroup title="Recepción de traspasos incompleta" description="Si al recibir no llegó todo, lo que falta sigue en tránsito en un traspaso nuevo ligado (Por recibir)." md={2}>
+            <FieldBoolean<Values>
+              name="allowCloseReceiptShortage"
+              label="Permitir cerrar lo que no llegó como faltante"
+              variant="toggle"
+              hint="Sale del tránsito como merma. Además, el usuario necesita la acción «Cerrar faltantes al recibir» en sus permisos y debe escribir un motivo"
             />
           </FormGroup>
 

@@ -18,6 +18,7 @@ import ProductsActions from "./ProductsActions";
 import Pagination from "@/components/ui/list/Pagination";
 import PageTitle from "@/components/ui/PageTitle";
 import StateMessage from "@/components/ui/StateMessage";
+import ProductStock from "./ProductStock";
 import StatusBadge from "@/components/ui/StatusBadge";
 import { productTypeLabel, type IProduct } from "@/lib/products/interface";
 import { priceWithTaxes, type ITax } from "@/lib/taxes/interface";
@@ -54,6 +55,8 @@ export default function ProductsList({
   // Catálogo de impuestos, para el precio con impuestos de venta
   taxes: ITax[];
 }) {
+  // Existencias: columnas solo si llegan (Inventario contratado y el usuario las ve)
+  const showStock = products.some((product) => product.stock);
   const taxById = new Map(taxes.map((tax) => [tax.id, tax]));
   // La ficha se abre con los filtros de la lista: el paginador ‹ › y el regreso los respetan
   const searchParams = useSearchParams();
@@ -134,6 +137,9 @@ export default function ProductsList({
                 <th>UdM</th>
                 <SortableHeader field="price" label="Precio de venta" className="text-right" align="right" />
                 <th className="text-right">Con impuestos</th>
+                {/* Existencia disponible (sin columna si el usuario no la ve o no hay Inventario) */}
+                {showStock && <th className="text-right">Sucursal</th>}
+                {showStock && <th className="text-right">Global</th>}
                 <SortableHeader field="brand" label="Marca" />
                 <SortableHeader field="family" label="Familia" />
                 <SortableHeader field="category" label="Categoría" />
@@ -162,6 +168,16 @@ export default function ProductsList({
                   <td className="whitespace-nowrap">{uomText(product)}</td>
                   <td className="text-right whitespace-nowrap">{salePrice(product) ?? "-"}</td>
                   <td className="text-right whitespace-nowrap">{salePriceWithTaxes(product) ?? "-"}</td>
+                  {showStock && (
+                    <td className={`text-right tabular-nums ${product.stock && (product.stock.branch ?? 0) <= 0 ? "text-error" : ""}`}>
+                      {product.type === "service" || product.stock?.branch == null ? "-" : product.stock.branch}
+                    </td>
+                  )}
+                  {showStock && (
+                    <td className={`text-right tabular-nums ${product.stock && product.stock.global <= 0 ? "text-error" : ""}`}>
+                      {product.type === "service" || !product.stock ? "-" : product.stock.global}
+                    </td>
+                  )}
                   <td>{product.brand || "-"}</td>
                   <td className="max-w-48 truncate">{product.family || "-"}</td>
                   <td className="max-w-64 truncate">{product.category || "-"}</td>
@@ -210,6 +226,7 @@ export default function ProductsList({
                     {price ?? <span className="text-base-content/50 font-normal">Sin precio</span>}
                   </p>
                   {price && <p className="text-base-content/60 text-xs">{salePriceWithTaxes(product)} con impuestos</p>}
+                  {product.type !== "service" && <ProductStock stock={product.stock} uom={baseUom(product)?.abbreviation} compact />}
                 </div>
               </Link>
             );

@@ -17,12 +17,20 @@ export interface IInventorySettings {
   negativeStockApproverIds: string[];
   adjustmentApproverIds: string[];
   expiryAlertDays: number;
+  // Almacenistas (Surtió / Recibió): puestos de empleados o de usuarios; vacío = todos
+  stockKeeperPositionIds: string[];
+  stockKeeperUserPositions: string[];
+  // Traspasos sin existencia suficiente: opción propuesta y si se permite cerrar el faltante
+  shortageDefault: "backorder" | "close";
+  allowCloseShortage: boolean;
+  // Recepción de traspasos: si se permite cerrar lo que no llegó como faltante (si no, sigue en tránsito)
+  allowCloseReceiptShortage: boolean;
   updatedAt: string;
 }
 
 export type InventorySettingsInput = Pick<
   IInventorySettings,
-  "reservationPolicy" | "initialLoadMethods" | "negativeStockApproverIds" | "adjustmentApproverIds" | "expiryAlertDays"
+  "reservationPolicy" | "initialLoadMethods" | "negativeStockApproverIds" | "adjustmentApproverIds" | "expiryAlertDays" | "stockKeeperPositionIds" | "stockKeeperUserPositions" | "shortageDefault" | "allowCloseShortage" | "allowCloseReceiptShortage"
 >;
 
 export const RESERVATION_POLICIES: { value: ReservationPolicy; label: string; hint: string }[] = [
@@ -62,6 +70,8 @@ export interface IInventoryProduct {
 }
 
 export interface IInventoryWarehouse {
+  // Recibe traspasos de (vacío = de cualquiera)
+  acceptsFromIds?: string[];
   id: string;
   name: string;
   code: string;
@@ -94,6 +104,12 @@ export interface IInventoryLine {
   unitCost: number | null;
   // Costo unitario con el que se aplicó (las salidas, al promedio vigente)
   postedUnitCost: number | null;
+  // Envío parcial (backorder): lo pedido; quantity / serials es lo enviado
+  requestedQuantity?: number | null;
+  requestedSerials?: string[] | null;
+  // Recibido parcialmente: lo enviado (quantity / serials es lo recibido)
+  shippedQuantity?: number | null;
+  shippedSerials?: string[] | null;
   // Traspaso: ubicación en el almacén destino
   destLocationId: string | null;
   destLocationCode: string | null;
@@ -129,6 +145,14 @@ export interface IInventoryDocument {
   rejectionReason: string | null;
   appliedByName: string | null;
   confirmedByName: string | null;
+  // Backorder: el traspaso original de este pendiente y los pendientes que dejó este
+  backorderOf?: { id: string; folio: string | null; status: InventoryDocumentStatus } | null;
+  backorders?: { id: string; folio: string | null; status: InventoryDocumentStatus; stage?: "send" | "receive" | null }[];
+  // send = faltó existencia al enviar (Backorder); receive = no llegó al recibir (Por recibir)
+  backorderStage?: "send" | "receive" | null;
+  // Almacenistas: Surtió y Recibió (nombre en ese momento)
+  picker?: { source: "employee" | "user"; id: string; name: string } | null;
+  receiver?: { source: "employee" | "user"; id: string; name: string } | null;
   confirmedAt: string | null;
   statusHistory: IStatusChange[];
   // Solo en el detalle: el usuario de la sesión puede autorizarlo
@@ -188,6 +212,9 @@ export interface IStockRow {
 
 export interface IKardexRow {
   id: string;
+  // De dónde viene y a dónde va, con ubicación: "MA · A" → "CU · 1"; del otro lado de lo que no es traspaso, el tipo de documento
+  origin: string | null;
+  destination: string | null;
   date: string;
   folio: string;
   documentId: string;
@@ -241,6 +268,10 @@ export interface InventoryOperations {
   receive: boolean;
   revert: boolean;
   cancel: boolean;
+  // Enviar lo disponible y cerrar el faltante sin pendiente
+  closeShortage: boolean;
+  // Al recibir: cerrar lo que no llegó como faltante (merma)
+  closeReceiptShortage: boolean;
   finishCount: boolean;
 }
 

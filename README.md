@@ -273,7 +273,7 @@ Antes de programar compras, ventas, inventario, productos y facturación hay que
 **Pendientes**
 
 - [x] Probado en el navegador (10/12/2026): carga inicial manual, consumo interno con autorización y traspaso entre almacenes de la misma sucursal (General → Merma), con existencias y kardex.
-- [ ] Probar en el navegador: **ajuste** (sobrante y faltante, autorizar y rechazar), **conteo** (por ubicaciones, con diferencia → ajuste pendiente), **traspaso entre sucursales** (enviar, en tránsito, recibir con ubicación), carga inicial por Excel y por conteo, producto por serie, ubicación fija propuesta y salida sin existencia suficiente.
+- [x] Probar en el navegador: **ajuste** (sobrante y faltante, autorizar y rechazar), **conteo** (por ubicaciones, con diferencia → ajuste pendiente), **traspaso entre sucursales** (enviar, en tránsito, recibir con ubicación), carga inicial por Excel y por conteo, producto por serie, ubicación fija propuesta y salida sin existencia suficiente. **Probado en el navegador (11/12/2026); el comité revisó el flujo y lo aprobó.**
 - [x] Bloquear movimientos de ubicaciones en conteo y protecciones con existencias (ver el README del back).
 - [x] Restricciones homogéneas por módulo (ver el README del back): un campo oculto desaparece en todas las vistas del módulo (lista, tarjetas, ficha). Primer caso, "Costos" en Sucursales/Inventario: quitar costo, valor y totales en Existencias, kardex, documentos y conteos; sin carga inicial en almacenes valuados.
 - [x] Total en $0.00 en consumo interno, ajustes y traspasos (se corrige en el back; revisar que el documento muestre el costo de salida).
@@ -302,10 +302,68 @@ Antes de programar compras, ventas, inventario, productos y facturación hay que
 
 **Pendientes**
 
-- [ ] Probar en el navegador: ciclo de estados (confirmar, regresar a borrador, cancelar, eliminar) y su historial; permisos por acción (quitar Aplicar, Crear ajustes…); usuario con Costos ocultos y de solo lectura; reacomodo; traspaso bloqueado por conteo abierto; eliminar almacén o ubicación en uso; más lo pendiente de ayer (ajuste, conteo, traspaso entre sucursales, series, carga inicial por Excel y por conteo).
+- [x] Probar en el navegador: ciclo de estados (confirmar, regresar a borrador, cancelar, eliminar) y su historial; permisos por acción (quitar Aplicar, Crear ajustes…); usuario con Costos ocultos y de solo lectura; reacomodo; traspaso bloqueado por conteo abierto; eliminar almacén o ubicación en uso; más lo pendiente de ayer (ajuste, conteo, traspaso entre sucursales, series, carga inicial por Excel y por conteo). **Probado en el navegador (11/12/2026); el comité revisó el flujo y lo aprobó.**
+- [x] **Comentarios del comité (11/12/2026), hechos el 12/12** (detalle en el README del back): 1) kardex con Origen y Destino con ubicación; 2) ubicación destino sugerida (fija → con existencia → Recepción); 3) "Recibe traspasos de" en el almacén; 4) Surtió y Recibió (almacenista); 5) motivo opcional en traspasos; 6) existencias en sucursal y global en el producto, con desglose en la ficha; 7) sucursal actual como filtro de Existencias, restringido a las sucursales del usuario.
+- [ ] Backorder (envío parcial con pendiente), después de los comentarios del comité.
 - [ ] Ejercicio de flujo de punta a punta.
 - [ ] Kardex avanzado por almacén (al final).
 - [ ] "Olvidé mi contraseña".
+
+
+### 12/12/2026: comentarios del comité en Inventario
+
+**Cambios** (probado en el navegador; ver el README del back)
+
+- **Kardex:** columnas Origen, Destino y Lote / serie.
+- **Traspasos:** ubicación destino sugerida (`lib/inventory/suggest.ts`: `suggestDestLocation`, `destLocationOptions`; sugeridas primero con "Fija" o "N en existencia"), en el renglón, al cambiar el destino y en `TransferReceipt`. El destino se filtra por "Recibe traspasos de". Motivo opcional. La recepción solo la ve la sucursal destino (la de origen ve un aviso).
+- **Almacenistas:** `components/inventory/StaffPanel.tsx` (Surtió / Recibió) arriba de los botones; se piden al aplicar, enviar, autorizar o recibir; entre sucursales cada lado edita el suyo. Configuración › Inventario › **Almacenistas** (puestos de empleados o de usuarios).
+- **Almacenes:** campo "Recibe traspasos de" (`FieldMany2many`) en la ficha.
+- **Existencias:** filtro "Sucursal" con la sucursal actual por defecto y "Todas mis sucursales". `FilterGroup.defaultValue` en `lib/listSearch.ts` / `ListSearch` (genérico: al quitarlo queda "all").
+- **Productos:** `ProductStock` (tarjeta: "Sucursal: X · Global: Y", cero en rojo), columnas Sucursal y Global en la tabla y `ProductStockDetail` (desglose por almacén) en la pestaña Inventario de la ficha.
+
+**Pendientes**
+
+- [x] Sucursal actual también en Documentos y Conteos. Hecho, ver abajo.
+- [x] Backorder (envío parcial con pendiente). Hecho, ver abajo.
+
+### 12/12/2026 (tarde): Inventario como módulo contratable, sucursal en Documentos y Conteos, y backorder
+
+**Cambios** (probado en el navegador; ver el README del back)
+
+- **Menú de Inventario:** las páginas pasan a `app/tenant/app/inventory/{warehouses,stock,settings}` (submenús Almacenes · Inventario · Configuración). Las rutas viejas `/app/branches/{warehouses,inventory,settings}` redirigen. `INVENTORY_REQUIRED_MODULES` en las páginas; la pestaña Almacenes de la sucursal solo aparece con Inventario contratado.
+- **Sucursal en Documentos y Conteos:** `branchFilterGroup()` en `lib/inventory/routes` (prop `branchFilter` en `StockList`, `DocumentsList` y `CountsList`, con la sucursal actual por defecto). El almacén origen de un documento y el de un conteo nuevo solo ofrecen los de las sucursales del usuario.
+- **Backorder:** `components/inventory/ShortageDialog.tsx` ("No alcanza la existencia": pedido, disponible, se envía y falta por renglón). Al aplicar o enviar un traspaso, `apply()` consulta `fetchTransferAvailability`; si falta, el diálogo ofrece dejar pendiente (por defecto), cerrar el faltante con motivo (solo con la configuración y la acción «Cerrar faltantes sin pendiente») o no enviar.
+  - Nota con ligas entre el original y el pendiente (con `Link`, sin recargar la página); el renglón muestra "Pedido X · enviado Y".
+  - Etiqueta **Backorder** en el título del documento y en la columna Tipo de la lista (al pasar el mouse dice de qué traspaso viene).
+  - Configuración › Inventario › **Traspasos sin existencia suficiente**: opción propuesta y "Permitir cerrar el faltante sin pendiente". Con el interruptor apagado, la opción propuesta queda fija en dejar pendiente.
+- **Filtros de Documentos:** Estatus › **Pendientes (sin aplicar)** y Backorder › **Solo backorders**, combinables con Sucursal y Almacén.
+- El formulario del documento usa `key={id-updatedAt}` para que al navegar entre documentos no se quede con los datos del anterior.
+
+**Pendientes**
+
+- [ ] Recepción parcial (por definir alcance y políticas).
+- [ ] Revisar si el folio en el Kardex también debe navegar con `Link` (hoy recarga la página).
+- [ ] Ejercicio de flujo de punta a punta; kardex avanzado por almacén (al final); "Olvidé mi contraseña".
+
+### 12/12/2026 (noche): recepción parcial de traspasos y Compras (primera parte)
+
+**Cambios** (ver el README del back para las políticas de Compras)
+
+- **Recepción parcial de traspasos:** `TransferReceipt` con la columna **Recibido** (cantidad, o las series que llegaron con casillas) y la ubicación destino solo en lo que llegó. Si falta algo, `components/inventory/ReceiptDifferenceDialog.tsx` ("No llegó todo": enviado, recibido y falta) ofrece dejarlo en tránsito (traspaso nuevo ligado, por defecto), cerrarlo como faltante con motivo (configuración y acción «Cerrar faltantes al recibir») o no recibir.
+  - `components/inventory/BackorderBadge.tsx`: **Backorder** (amarillo, faltó al enviar) o **Por recibir** (azul, no llegó al recibir), en el título del documento y en la lista. Las notas de liga dicen "Lo que no llegó sigue en tránsito en…" / "No llegó al recibir…". El renglón muestra "Pedido X · enviado Y · recibido Z".
+  - Configuración › Inventario › **Recepción de traspasos incompleta**; el filtro de Documentos se llama "Solo backorders y por recibir".
+- **Configuración de faltantes en traspasos:** con el interruptor apagado, la opción propuesta queda fija en dejar pendiente; texto de ayuda corregido.
+- **Compras (módulo `purchase-purchase`)**: páginas `app/tenant/app/purchases/{quotations,orders,settings}`; `receipts` y `returns` con aviso de "próximamente".
+  - `components/purchases/PurchasesPage.tsx` (lista, ficha y alta de las dos vistas), `PurchasesList.tsx`, `PurchaseOrderForm.tsx` y `PurchaseSettingsForm.tsx`; `lib/purchases/{interface,routes}.ts`, `app/actions/purchases-actions.ts`, `schemas/purchase-order.schema.ts`.
+  - Cotización: proveedor y producto con búsqueda en el back (proponen moneda, comprador, nombre e impuestos de compra), renglones con `FieldOne2many` (cantidad, precio, descuento, impuestos e importe), totales en vivo y total en pesos si es USD. Botones de flujo según estado y permisos (Marcar como enviada, Regresar a borrador, Confirmar orden, Cancelar con motivo); al confirmar pasa a Órdenes de compra. La orden muestra la tabla de recepción (pedido, recibido, pendiente) y la bitácora de estados.
+  - Listas con buscador, filtros (Sucursal con la actual por defecto, Estatus con "Pendientes de recibir", Moneda), columnas ordenables, avance de recepción y paginador en la ficha.
+
+**Pendientes**
+
+- [ ] Compras fase 2: Recepciones (con cuarentena) y Devoluciones; marca "Requiere inspección" en el producto.
+- [ ] Compras: importación y exportación por plantilla; compra por empaque o unidad de compra.
+- [ ] Revisar si el folio en el Kardex también debe navegar con `Link` (hoy recarga la página).
+- [ ] Ejercicio de flujo de punta a punta; kardex avanzado por almacén (al final); "Olvidé mi contraseña".
 
 
 ---

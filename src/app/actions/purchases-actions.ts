@@ -1,0 +1,81 @@
+"use server";
+
+import { apiRequest, listQuery, pathId, runAction } from "@/lib/api";
+import type { ListArgs } from "@/lib/definitions";
+import type {
+  IPurchaseOrder,
+  IPurchaseProductOption,
+  IPurchaseSettings,
+  IPurchaseSupplierOption,
+  IPurchaseTaxOption,
+  IPurchaseWarehouseOption,
+  PurchaseOrderInput,
+} from "@/lib/purchases/interface";
+import { purchaseFiltersQuery, type IPurchaseFilters } from "@/lib/purchases/routes";
+
+// Compras (módulo purchases; el back valida módulos, permisos y acciones de flujo).
+// Ruta real en disco: el proxy reescribe /app hacia /tenant/app
+const revalidate = { path: "/tenant/app/purchases", type: "layout" } as const;
+
+export async function fetchPurchaseOrders(args: ListArgs = {}, filters: IPurchaseFilters = {}, order?: string) {
+  return runAction(() =>
+    apiRequest<IPurchaseOrder[]>("GET", "/tenant/purchases/orders", {
+      // filters va DESPUÉS: listQuery trae search y active aunque vengan vacíos
+      query: { ...listQuery(args), ...purchaseFiltersQuery(filters), order },
+    }),
+  );
+}
+
+export async function findPurchaseOrder(id: string) {
+  return runAction(() => apiRequest<IPurchaseOrder>("GET", `/tenant/purchases/orders/${pathId(id)}`));
+}
+
+export async function fetchPurchaseNeighbors(id: string, filters: IPurchaseFilters = {}, order?: string) {
+  return runAction(() =>
+    apiRequest<{ position: number; total: number; previousId: string | null; nextId: string | null }>("GET", `/tenant/purchases/orders/${pathId(id)}/neighbors`, {
+      query: { ...purchaseFiltersQuery(filters), order },
+    }),
+  );
+}
+
+export async function createPurchaseOrder(data: PurchaseOrderInput) {
+  return runAction(() => apiRequest<IPurchaseOrder>("POST", "/tenant/purchases/orders", { body: { ...data } }), revalidate);
+}
+
+export async function updatePurchaseOrder(id: string, data: Partial<PurchaseOrderInput>) {
+  return runAction(() => apiRequest<IPurchaseOrder>("PATCH", `/tenant/purchases/orders/${pathId(id)}`, { body: { ...data } }), revalidate);
+}
+
+/** Acciones de flujo: send, confirm, draft (regresar a borrador) y cancel (con motivo). */
+export async function purchaseFlow(id: string, step: "send" | "confirm" | "draft" | "cancel", reason?: string) {
+  return runAction(() => apiRequest<IPurchaseOrder>("POST", `/tenant/purchases/orders/${pathId(id)}/${step}`, { body: reason ? { reason } : {} }), revalidate);
+}
+
+export async function fetchPurchaseSettings() {
+  return runAction(() => apiRequest<IPurchaseSettings>("GET", "/tenant/purchases/settings"));
+}
+
+export async function updatePurchaseSettings(data: Partial<Pick<IPurchaseSettings, "overReceiptTolerance" | "allowCloseShortage">>) {
+  return runAction(() => apiRequest<IPurchaseSettings>("PATCH", "/tenant/purchases/settings", { body: { ...data } }), revalidate);
+}
+
+// Opciones de los selectores: quien tiene Compras no necesita permiso de Proveedores ni de Productos
+export async function fetchPurchaseSupplierOptions(search = "") {
+  return runAction(() => apiRequest<IPurchaseSupplierOption[]>("GET", "/tenant/purchases/options/suppliers", { query: { search } }));
+}
+
+export async function fetchPurchaseProductOptions(search = "") {
+  return runAction(() => apiRequest<IPurchaseProductOption[]>("GET", "/tenant/purchases/options/products", { query: { search } }));
+}
+
+export async function fetchPurchaseWarehouseOptions() {
+  return runAction(() => apiRequest<IPurchaseWarehouseOption[]>("GET", "/tenant/purchases/options/warehouses"));
+}
+
+export async function fetchPurchaseTaxOptions() {
+  return runAction(() => apiRequest<IPurchaseTaxOption[]>("GET", "/tenant/purchases/options/taxes"));
+}
+
+export async function fetchPurchaseBuyerOptions() {
+  return runAction(() => apiRequest<{ id: string; name: string; email: string }[]>("GET", "/tenant/purchases/options/buyers"));
+}

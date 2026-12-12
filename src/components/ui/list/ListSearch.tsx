@@ -56,15 +56,20 @@ export default function ListSearch({ filterGroups = [], placeholder = "BUSCAR...
     timer.current = setTimeout(() => search(value), DEBOUNCE_MS);
   };
 
+  // Valor vigente del grupo: el de la URL o, sin él, el de por defecto
+  const valueOf = (group: FilterGroup) => searchParams.get(group.key) ?? group.defaultValue ?? null;
   const toggleFilter = (group: FilterGroup, value: string) => {
     const params = new URLSearchParams(searchParams.toString());
-    if (params.get(group.key) === value) params.delete(group.key);
-    else params.set(group.key, value);
+    // Con valor por defecto, quitarlo deja "all" (si no, volvería el de por defecto)
+    if (valueOf(group) === value) {
+      if (group.defaultValue) params.set(group.key, "all");
+      else params.delete(group.key);
+    } else params.set(group.key, value);
     navigate(params);
     (document.activeElement as HTMLElement | null)?.blur();
   };
   const short = text.trim().length > 0 && text.trim().length < MIN_SEARCH;
-  const activeFilters = filterGroups.filter((group) => group.options.some((option) => option.value === searchParams.get(group.key)));
+  const activeFilters = filterGroups.filter((group) => valueOf(group) !== "all" && group.options.some((option) => option.value === valueOf(group)));
 
   return (
     <div className="flex min-w-48 flex-1 items-center gap-2">
@@ -86,7 +91,7 @@ export default function ListSearch({ filterGroups = [], placeholder = "BUSCAR...
                 <p className="text-base-content/60 px-2 py-1 text-xs font-semibold uppercase">{group.label}</p>
                 <ul className="menu menu-sm w-full p-0">
                   {group.options.map((option) => {
-                    const selected = searchParams.get(group.key) === option.value;
+                    const selected = valueOf(group) === option.value;
                     return (
                       <li key={option.value}>
                         <button type="button" onClick={() => toggleFilter(group, option.value)}>
