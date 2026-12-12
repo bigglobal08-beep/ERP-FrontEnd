@@ -17,6 +17,7 @@ export const warehouseSchema = z
     address: optionalAddress,
     responsibleUserId: z.string().nullable(),
     usesLocations: z.boolean(),
+    acceptsFromIds: z.array(z.string()).max(200, "Máximo 200 almacenes"),
     active: z.boolean(),
   })
   .superRefine((value, ctx) => {
@@ -37,6 +38,7 @@ export const toWarehouseValues = (warehouse?: IWarehouse, branch?: { id: string;
   address: toAddressValues(warehouse ? warehouse.address : (branch?.address ?? null)),
   responsibleUserId: warehouse?.responsibleUserId ?? null,
   usesLocations: warehouse?.usesLocations ?? false,
+  acceptsFromIds: warehouse?.acceptsFromIds ?? [],
   active: warehouse?.active ?? true,
 });
 

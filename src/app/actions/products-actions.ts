@@ -33,6 +33,16 @@ export async function findProductById(id: string) {
   return runAction(() => apiRequest<IProduct>("GET", `/tenant/products/${pathId(id)}`));
 }
 
+// Existencia disponible por sucursal y almacén de toda la empresa (pestaña Inventario de la ficha)
+export async function fetchProductStock(id: string) {
+  return runAction(() =>
+    apiRequest<{ branchId: string; branchName: string | null; warehouseId: string; warehouseCode: string; warehouseName: string; quantity: number }[]>(
+      "GET",
+      `/tenant/products/${pathId(id)}/stock`,
+    ),
+  );
+}
+
 export async function createProduct(data: ProductInput) {
   return runAction(() => apiRequest<IProduct>("POST", "/tenant/products", { body: { ...data } }), revalidate);
 }

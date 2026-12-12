@@ -32,11 +32,14 @@ type Values = InventorySettingsSchemaInput;
 export default function InventorySettingsForm({
   settings,
   users,
+  positions,
   canEdit,
   fieldAccess,
 }: {
   settings: IInventorySettings;
   users: ITenantUserOption[];
+  // Puestos para el filtro de almacenistas: del catálogo de empleados (employee) o de los usuarios (user)
+  positions: { source: "employee" | "user"; options: { value: string; label: string }[] } | null;
   canEdit: boolean;
   fieldAccess?: FieldAccess;
 }) {
@@ -101,6 +104,38 @@ export default function InventorySettingsForm({
               hint="Mermas, sobrantes, faltantes y diferencias de conteos"
             />
           </FormGroup>
+
+          {positions && (
+            <FormGroup
+              title="Almacenistas"
+              description={
+                positions.source === "employee"
+                  ? "Quiénes aparecen en Surtió y Recibió de los documentos: empleados activos de estos puestos (Administración de empleados). Vacío = todos."
+                  : "Quiénes aparecen en Surtió y Recibió de los documentos: usuarios activos con estos puestos (campo Puesto del usuario). Vacío = todos."
+              }
+            >
+              {positions.source === "employee" ? (
+                <FieldMany2many<Values>
+                  name="stockKeeperPositionIds"
+                  label="Puestos de almacenistas"
+                  options={positions.options}
+                  max={50}
+                  placeholder="Agregar puesto"
+                  emptyText="Todos los empleados activos"
+                />
+              ) : (
+                <FieldMany2many<Values>
+                  name="stockKeeperUserPositions"
+                  label="Puestos de almacenistas (usuarios)"
+                  options={positions.options}
+                  max={50}
+                  placeholder="Agregar puesto"
+                  emptyText="Todos los usuarios activos"
+                  hint="Los puestos capturados en Usuarios; conviene escribirlos siempre igual (ej. Almacenista)"
+                />
+              )}
+            </FormGroup>
+          )}
 
           <FormGroup title="Lotes" md={2}>
             <FieldNumber<Values>

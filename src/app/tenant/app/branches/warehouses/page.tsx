@@ -47,12 +47,15 @@ async function WarehousesView({ searchParams }: { searchParams: Promise<RawSearc
   const listCrumb = { label: "Almacenes", href: listHref(WAREHOUSES_PATH, params) };
 
   if (id || isNew) {
-    const [branchesRes, users, detail, list] = await Promise.all([
+    const [branchesRes, users, detail, list, allWarehouses] = await Promise.all([
       fetchWarehouseBranches(),
       fetchTenantUserOptions(),
       id ? findWarehouseById(id) : null,
       id ? fetchWarehouses({ search, active }) : null,
+      // Para "Recibe traspasos de"
+      fetchWarehouses({}),
     ]);
+    const warehouseOptions = allWarehouses.success ? (allWarehouses.data ?? []) : [];
     if (!branchesRes.success) return <StateMessage variant="error" message={branchesRes.message} />;
     const branches = branchesRes.data ?? [];
     const userOptions = users.success ? (users.data ?? []) : [];
@@ -86,6 +89,7 @@ async function WarehousesView({ searchParams }: { searchParams: Promise<RawSearc
               warehouse={warehouse}
               branches={branches}
               users={userOptions}
+              warehouses={warehouseOptions}
               canEdit={access.update}
               fieldAccess={access.fields}
               locations={
@@ -124,6 +128,7 @@ async function WarehousesView({ searchParams }: { searchParams: Promise<RawSearc
           branch={branch}
           branches={branches}
           users={userOptions}
+          warehouses={warehouseOptions}
           canEdit
           fieldAccess={access.fields}
           returnHref={branch ? branchHref(branch.id) : undefined}

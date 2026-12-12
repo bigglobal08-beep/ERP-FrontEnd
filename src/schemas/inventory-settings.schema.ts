@@ -8,6 +8,8 @@ export const inventorySettingsSchema = z.object({
   negativeStockApproverIds: z.array(z.string()).max(20, "Máximo 20 usuarios"),
   adjustmentApproverIds: z.array(z.string()).max(20, "Máximo 20 usuarios"),
   expiryAlertDays: z.number("Indica los días").int("Días enteros").min(0, "No puede ser negativo").max(365, "Máximo 365 días"),
+  stockKeeperPositionIds: z.array(z.string()).max(50, "Máximo 50 puestos"),
+  stockKeeperUserPositions: z.array(z.string()).max(50, "Máximo 50 puestos"),
 });
 
 export type InventorySettingsSchemaInput = z.input<typeof inventorySettingsSchema>;
@@ -19,6 +21,8 @@ export const toInventorySettingsValues = (settings: IInventorySettings): Invento
   negativeStockApproverIds: settings.negativeStockApproverIds ?? [],
   adjustmentApproverIds: settings.adjustmentApproverIds ?? [],
   expiryAlertDays: settings.expiryAlertDays,
+  stockKeeperPositionIds: settings.stockKeeperPositionIds ?? [],
+  stockKeeperUserPositions: settings.stockKeeperUserPositions ?? [],
 });
 
 export const toInventorySettingsInput = (values: InventorySettingsSchemaType): InventorySettingsInput => ({ ...values });

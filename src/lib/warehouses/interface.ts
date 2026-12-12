@@ -16,6 +16,8 @@ export interface IWarehouse {
   responsibleUserId: string | null;
   // Con ubicaciones internas (pestaña Ubicaciones); al activarlo el back crea Recepción y Embarque
   usesLocations: boolean;
+  // Recibe traspasos de: almacenes que le pueden mandar; vacío = de cualquiera
+  acceptsFromIds: string[];
   active: boolean;
   createdAt: string;
   updatedAt: string;
@@ -32,6 +34,7 @@ export interface WarehouseInput {
   address: IAddress | null;
   responsibleUserId: string | null;
   usesLocations: boolean;
+  acceptsFromIds: string[];
   active: boolean;
 }
 

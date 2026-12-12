@@ -4,12 +4,22 @@ import { PackageCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { fetchInventoryLocations, receiveTransfer, updateInventoryDocument } from "@/app/actions/inventory-actions";
+import { fetchInventoryLocations, fetchStockLocations, receiveTransfer, updateInventoryDocument } from "@/app/actions/inventory-actions";
+import { destLocationOptions, suggestDestLocation, type IStockLocation } from "@/lib/inventory/suggest";
 import { modalConfirm, modalError, withLoading } from "@/components/ui/modal/modal";
 import { quantityText, type IInventoryDocument, type IInventoryLocation } from "@/lib/inventory/interface";
 
 /** Recepción de un traspaso entre sucursales: ubicación destino por renglón (si el destino las controla) y Recibir. */
-export default function TransferReceipt({ document, destUsesLocations }: { document: IInventoryDocument; destUsesLocations: boolean }) {
+export default function TransferReceipt({
+  document,
+  destUsesLocations,
+  receiverId,
+}: {
+  document: IInventoryDocument;
+  destUsesLocations: boolean;
+  // Recibió (almacenista del destino), elegido en el panel de almacenistas
+  receiverId?: string;
+}) {
   const router = useRouter();
   const [locations, setLocations] = useState<IInventoryLocation[]>([]);
   const [chosen, setChosen] = useState<Record<string, string>>(() =>
@@ -22,18 +32,46 @@ export default function TransferReceipt({ document, destUsesLocations }: { docum
     ),
   );
 
+  const [stock, setStock] = useState<IStockLocation[]>([]);
+
   useEffect(() => {
-    if (!destUsesLocations || !document.destWarehouseId) return;
+    const destId = document.destWarehouseId;
+    if (!destUsesLocations || !destId) return;
     let alive = true;
-    fetchInventoryLocations(document.destWarehouseId).then((res) => alive && setLocations(res.data ?? []));
+    const lines = document.lines ?? [];
+    Promise.all([fetchInventoryLocations(destId), fetchStockLocations(destId, [...new Set(lines.map((line) => line.productId))])]).then(([locationsRes, stockRes]) => {
+      if (!alive) return;
+      const list = locationsRes.data ?? [];
+      const rows = stockRes.data ?? [];
+      setLocations(list);
+      setStock(rows);
+      // Sin ubicación: la sugerida (fija → donde ya hay existencia → Recepción)
+      setChosen((current) =>
+        Object.fromEntries(
+          lines.map((line) => [
+            line.id,
+            current[line.id] ||
+              suggestDestLocation({
+                productId: line.productId,
+                lotName: line.lotName,
+                fixedLocationId: line.product?.fixedLocations?.find((item) => item.warehouseId === destId)?.locationId,
+                stock: rows,
+                locations: list,
+              }) ||
+              "",
+          ]),
+        ),
+      );
+    });
     return () => {
       alive = false;
     };
-  }, [destUsesLocations, document.destWarehouseId]);
+  }, [destUsesLocations, document.destWarehouseId, document.lines]);
 
   const receive = async () => {
     const lines = document.lines ?? [];
     if (destUsesLocations && lines.some((line) => !chosen[line.id])) return modalError("Elige la ubicación destino de cada renglón.");
+    if (!receiverId && !document.receiver) return modalError("Elige quién recibió (Recibió, arriba).");
     const ok = await modalConfirm(`Entran ${lines.length} renglones a ${document.destWarehouseName}.`, { title: "¿Recibir el traspaso completo?", confirmText: "Recibir" });
     if (!ok) return;
     if (destUsesLocations) {
@@ -56,7 +94,7 @@ export default function TransferReceipt({ document, destUsesLocations }: { docum
       );
       if (!saved.success) return modalError(saved.message);
     }
-    const res = await withLoading(receiveTransfer(document.id), "Recibiendo...");
+    const res = await withLoading(receiveTransfer(document.id, { receiverId }), "Recibiendo...");
     if (!res.success) return modalError(res.message);
     toast.success(res.message);
     router.refresh();
@@ -101,9 +139,15 @@ export default function TransferReceipt({ document, destUsesLocations }: { docum
                       aria-label="Ubicación destino"
                     >
                       <option value="">Elige</option>
-                      {locations.map((location) => (
-                        <option key={location.id} value={location.id}>
-                          {location.fullCode} · {location.name}
+                      {/* Sugeridas primero: la fija y donde ya hay existencia */}
+                      {destLocationOptions(
+                        locations,
+                        line.productId,
+                        stock,
+                        line.product?.fixedLocations?.find((item) => item.warehouseId === document.destWarehouseId)?.locationId,
+                      ).map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label} · {option.hint}
                         </option>
                       ))}
                     </select>

@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRightLeft, Ban, CheckCircle2, ClipboardCheck, PackageMinus, PackagePlus, Send, ShieldCheck, Trash2, Undo2 } from "lucide-react";
+import StaffPanel, { type StaffValues } from "./StaffPanel";
 import TransferReceipt from "./TransferReceipt";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -17,6 +18,7 @@ import {
   requestInventoryApproval,
   createInventoryDocument,
   fetchInventoryLocations,
+  fetchStockLocations,
   searchInventoryProducts,
   updateInventoryDocument,
 } from "@/app/actions/inventory-actions";
@@ -32,6 +34,7 @@ import FormFields from "@/components/ui/form/FormFields";
 import FormGroup from "@/components/ui/form/FormGroup";
 import FormLayout from "@/components/ui/form/FormLayout";
 import StatusHistory from "@/components/ui/history/StatusHistory";
+import { destLocationOptions, suggestDestLocation, type IStockLocation } from "@/lib/inventory/suggest";
 import { modalConfirm, modalError, modalPrompt, modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import useActionError from "@/hooks/useActionError";
 import useZodForm from "@/hooks/useZodForm";
@@ -80,7 +83,7 @@ function LineFields({
   // Costos restringidos (Usuarios › Permisos): no se captura el costo (los sobrantes entran al promedio)
   captureCosts: boolean;
 }) {
-  const { control } = useFormContext<Values>();
+  const { control, getValues, setValue } = useFormContext<Values>();
   const p = (key: string) => `${path}.${key}` as "lines.0.productId";
   const [productId, label, tracking, expiryTracking, uom] = useWatch({ control, name: [p("productId"), p("productLabel"), p("tracking"), p("expiryTracking"), p("uom")] }) as unknown as [
     string,
@@ -97,6 +100,38 @@ function LineFields({
   const isTransfer = useWatch({ control, name: "isTransfer" });
   const requiredDest = useWatch({ control, name: "requiredDest" });
   const [warehouseId, destWarehouseId] = useWatch({ control, name: ["warehouseId", "destWarehouseId"] }) as unknown as [string, string | null];
+  const originLocationId = useWatch({ control, name: p("locationId") as "lines.0.locationId" }) as string | null;
+
+  // Traspaso: dónde tiene existencia el producto en el destino, para sugerir la ubicación destino
+  const [destStock, setDestStock] = useState<{ key: string; rows: IStockLocation[] }>({ key: "", rows: [] });
+  const stockKey = `${destWarehouseId}:${productId}`;
+  const stockRows = destStock.key === stockKey ? destStock.rows : [];
+  const fixedDest = productId ? (products.get(productId)?.fixedLocations?.find((item) => item.warehouseId === destWarehouseId)?.locationId ?? null) : null;
+  useEffect(() => {
+    if (!isTransfer || !destWarehouseId || !productId || !destLocations.length) return;
+    let alive = true;
+    fetchStockLocations(destWarehouseId, [productId]).then((res) => {
+      if (!alive) return;
+      const rows = res.data ?? [];
+      setDestStock({ key: `${destWarehouseId}:${productId}`, rows });
+      // Sin ubicación destino: la sugerida (fija → con existencia → Recepción)
+      if (!getValues(p("destLocationId") as "lines.0.destLocationId")) {
+        const suggested = suggestDestLocation({
+          productId,
+          lotName: getValues(p("lotName") as "lines.0.lotName"),
+          fixedLocationId: products.get(productId)?.fixedLocations?.find((item) => item.warehouseId === destWarehouseId)?.locationId,
+          stock: rows,
+          locations: destLocations,
+          except: destWarehouseId === warehouseId ? getValues(p("locationId") as "lines.0.locationId") : null,
+        });
+        if (suggested) setValue(p("destLocationId") as "lines.0.destLocationId", suggested, { shouldDirty: true });
+      }
+    });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isTransfer, destWarehouseId, productId, destLocations.length]);
 
   const loadProducts = async (search: string) => {
     const res = await searchInventoryProducts(search);
@@ -182,7 +217,13 @@ function LineFields({
         <FieldMany2one<Values>
           name={p("destLocationId")}
           label={requiredDest ? "Ubicación destino *" : "Ubicación destino"}
-          options={destLocations.map((location) => ({ value: location.id, label: location.fullCode, hint: location.name }))}
+          // Sugeridas primero: la fija y donde ya hay existencia (con la cantidad)
+          options={destLocationOptions(
+            destLocations.filter((location) => destWarehouseId !== warehouseId || location.id !== originLocationId),
+            productId,
+            stockRows,
+            fixedDest,
+          )}
           placeholder="Elige la ubicación destino"
           allowClear
           hint={requiredDest ? undefined : "Entre sucursales se puede elegir al recibir"}
@@ -221,6 +262,7 @@ export default function InventoryDocumentForm({
   canCancel,
   can,
   captureCosts,
+  myBranchIds,
 }: {
   document?: IInventoryDocument;
   // Alta: carga inicial o consumo interno
@@ -233,6 +275,8 @@ export default function InventoryDocumentForm({
   can: InventoryOperations;
   // Costos restringidos (Usuarios › Permisos): no los captura
   captureCosts: boolean;
+  // Sucursales del usuario (null = todas): entre sucursales, Surtió lo captura el origen y Recibió el destino
+  myBranchIds: string[] | null;
 }) {
   const router = useRouter();
   const isCreate = !document;
@@ -286,9 +330,59 @@ export default function InventoryDocumentForm({
 
   const sameBranchTransfer = type === "transfer" && !!warehouseOf(warehouseId) && warehouseOf(warehouseId)?.branchId === warehouseOf(destWarehouseId)?.branchId;
 
+  // Almacenistas (Surtió / Recibió): qué lleva el documento, de qué sucursal y si se captura ahora
+  const [staff, setStaff] = useState<StaffValues>({ pickerId: "", receiverId: "" });
+  const originBranch = document ? (warehouseOf(document.warehouseId)?.branchId ?? document.branchId) : null;
+  const destBranch = document?.destWarehouseId ? (warehouseOf(document.destWarehouseId)?.branchId ?? null) : null;
+  const interBranch = type === "transfer" && !!destBranch && destBranch !== originBranch;
+  const onSide = (branchId: string | null) => !interBranch || !myBranchIds || (!!branchId && myBranchIds.includes(branchId));
+  const status = document?.status;
+  const pickerRole =
+    document && type !== "initial"
+      ? {
+          branchId: originBranch,
+          savedName: document.picker?.name ?? null,
+          required: true,
+          editable:
+            onSide(originBranch) &&
+            (type === "transfer" ? (status === "draft" || status === "confirmed") && can.apply : status === "pending" && !!document.canApprove),
+        }
+      : null;
+  const receiverRole =
+    document && (type === "initial" || interBranch)
+      ? {
+          branchId: type === "initial" ? originBranch : destBranch,
+          savedName: document.receiver?.name ?? null,
+          required: true,
+          editable: type === "initial" ? (status === "draft" || status === "confirmed") && can.apply : status === "in_transit" && can.receive && onSide(destBranch),
+        }
+      : null;
+  const staffInput = { pickerId: staff.pickerId || undefined, receiverId: staff.receiverId || undefined };
+
   const warehouseOptions = warehouses
     .filter((item) => item.type !== "transit" && (item.active || item.id === document?.warehouseId))
     .map((item) => ({ value: item.id, label: `${item.code} · ${item.name}`, hint: item.branchName ?? undefined }));
+
+  // Ubicación destino sugerida para todos los renglones al elegir el almacén destino
+  const suggestAllDest = async (destId: string, form: typeof methods) => {
+    const lines = form.getValues("lines");
+    const productIds = [...new Set(lines.map((line) => line.productId).filter(Boolean))];
+    if (!productIds.length) return;
+    const [locationsRes, stockRes] = await Promise.all([fetchInventoryLocations(destId), fetchStockLocations(destId, productIds)]);
+    const destList = locationsRes.data ?? [];
+    lines.forEach((line, index) => {
+      if (!line.productId || form.getValues(`lines.${index}.destLocationId`)) return;
+      const suggested = suggestDestLocation({
+        productId: line.productId,
+        lotName: line.lotName,
+        fixedLocationId: line.productId ? products.get(line.productId)?.fixedLocations?.find((item) => item.warehouseId === destId)?.locationId : null,
+        stock: stockRes.data ?? [],
+        locations: destList,
+        except: destId === form.getValues("warehouseId") ? line.locationId : null,
+      });
+      if (suggested) form.setValue(`lines.${index}.destLocationId`, suggested, { shouldDirty: true });
+    });
+  };
 
   const onSubmit = async (values: InventoryDocumentSchemaType) => {
     const input = toInventoryDocumentInput(values);
@@ -305,6 +399,9 @@ export default function InventoryDocumentForm({
   const apply = async () => {
     if (!document) return;
     if (methods.formState.isDirty) return modalError("Guarda los cambios del borrador antes de aplicarlo.");
+    // Almacenista obligatorio: Surtió (traspaso) o Recibió (carga inicial)
+    if (type === "transfer" && !staff.pickerId && !document.picker) return modalError("Elige quién surtió (Surtió, arriba).");
+    if (type === "initial" && !staff.receiverId && !document.receiver) return modalError("Elige quién recibió (Recibió, arriba).");
     const ok =
       type === "transfer"
         ? await modalConfirm(
@@ -318,7 +415,7 @@ export default function InventoryDocumentForm({
             { title: "¿Aplicar la carga inicial?", confirmText: "Aplicar" },
           );
     if (!ok) return;
-    const res = await withLoading(applyInventoryDocument(document.id), "Aplicando...");
+    const res = await withLoading(applyInventoryDocument(document.id, staffInput), "Aplicando...");
     if (!res.success) return modalError(res.message);
     await modalSuccess(res.message);
     router.refresh();
@@ -383,12 +480,13 @@ export default function InventoryDocumentForm({
 
   const approve = async () => {
     if (!document) return;
+    if (!staff.pickerId && !document.picker) return modalError("Elige quién surtió (Surtió, arriba).");
     const ok = await modalConfirm(`${document.lineCount} renglones en ${document.warehouseName}. Motivo: ${document.reason ?? "-"}`, {
       title: `¿Autorizar y aplicar el ${typeLabel}?`,
       confirmText: "Autorizar",
     });
     if (!ok) return;
-    const res = await withLoading(approveInventoryDocument(document.id), "Aplicando...");
+    const res = await withLoading(approveInventoryDocument(document.id, staffInput), "Aplicando...");
     if (!res.success) return modalError(res.message);
     await modalSuccess(res.message);
     router.refresh();
@@ -434,7 +532,21 @@ export default function InventoryDocumentForm({
           </span>
         </div>
       )}
-      {document?.status === "in_transit" && can.receive && <TransferReceipt document={document} destUsesLocations={!!warehouseOf(document.destWarehouseId ?? "")?.usesLocations} />}
+      {document && status !== "cancelled" && (
+        <StaffPanel picker={pickerRole} receiver={receiverRole} values={staff} onChange={setStaff} />
+      )}
+      {document?.status === "in_transit" && !onSide(destBranch) && (
+        <div role="note" className="alert alert-info alert-soft mb-3 text-sm">
+          <span>
+            En tránsito hacia <strong>{document.destWarehouseCode} · {document.destWarehouseName}</strong>
+            {document.destBranchName ? ` (${document.destBranchName})` : ""}. Lo recibe la sucursal destino.
+          </span>
+        </div>
+      )}
+      {/* La recepción la ve la sucursal destino (y quien tenga todas, como el dueño) */}
+      {document?.status === "in_transit" && can.receive && onSide(destBranch) && (
+        <TransferReceipt document={document} destUsesLocations={!!warehouseOf(document.destWarehouseId ?? "")?.usesLocations} receiverId={staff.receiverId || undefined} />
+      )}
       {document && (isDraft || confirmed || pending) && (
         <div className="mb-3 flex flex-wrap justify-end gap-2">
           {isDraft && !document.folio && canCancel && (
@@ -518,6 +630,11 @@ export default function InventoryDocumentForm({
                   // El mismo almacén aparece si controla ubicaciones: reacomodo entre ellas
                   options={warehouseOptions
                     .filter((option) => option.value !== warehouseId || !!warehouseOf(warehouseId)?.usesLocations)
+                    // Recibe traspasos de: el destino debe aceptar al origen (vacío = de cualquiera)
+                    .filter((option) => {
+                      const accepts = warehouseOf(option.value)?.acceptsFromIds ?? [];
+                      return option.value === warehouseId || !warehouseId || !accepts.length || accepts.includes(warehouseId);
+                    })
                     .map((option) => (option.value === warehouseId ? { ...option, hint: "Reacomodo entre ubicaciones" } : option))}
                   placeholder="Elige el destino"
                   hint={
@@ -532,6 +649,8 @@ export default function InventoryDocumentForm({
                   onChange={(value, form) => {
                     form.getValues("lines").forEach((_line, index) => form.setValue(`lines.${index}.destLocationId`, null, { shouldDirty: true }));
                     form.setValue("requiredDest", transferRule(form.getValues("warehouseId"), value ?? ""));
+                    // Nuevo destino: sugiere la ubicación de cada renglón (fija → con existencia → Recepción)
+                    if (value && warehouseOf(value)?.usesLocations) void suggestAllDest(value, form);
                   }}
                 />
               )}
@@ -541,10 +660,17 @@ export default function InventoryDocumentForm({
                 <div className="md:col-span-2 lg:col-span-3">
                   <FieldText<Values>
                     name="reason"
-                    label="Motivo *"
+                    // Traspaso: opcional (no pide autorización); consumo interno y ajuste: obligatorio para pedir la autorización
+                    label={type === "transfer" ? "Motivo" : "Motivo *"}
                     maxLength={300}
-                    placeholder={type === "adjustment" ? "Ej. Diferencias del conteo de diciembre" : "Ej. Material para demostración en planta"}
-                    hint="Lo ve quien autoriza"
+                    placeholder={
+                      type === "adjustment"
+                        ? "Ej. Diferencias del conteo de diciembre"
+                        : type === "transfer"
+                          ? "Ej. Surtir pedido de cliente en Chapala"
+                          : "Ej. Material para demostración en planta"
+                    }
+                    hint={type === "transfer" ? undefined : "Lo ve quien autoriza"}
                   />
                 </div>
               )}

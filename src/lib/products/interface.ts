@@ -92,6 +92,9 @@ export interface IProduct {
   tracking: ProductTracking;
   expiryTracking: boolean;
   shelfLifeDays: number | null;
+  // Existencia disponible: en la sucursal actual (null sin sucursal) y en toda la empresa. null: sin Inventario o
+  // con Existencias ocultas para el usuario. Solo en las respuestas (no se captura)
+  stock?: { branch: number | null; global: number } | null;
   /** Ubicación fija por almacén (una por almacén). */
   fixedLocations: { warehouseId: string; locationId: string }[];
   // Ids de la colección taxes; un producto nuevo lleva IVA 16% en los dos

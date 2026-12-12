@@ -17,12 +17,15 @@ export interface IInventorySettings {
   negativeStockApproverIds: string[];
   adjustmentApproverIds: string[];
   expiryAlertDays: number;
+  // Almacenistas (Surtió / Recibió): puestos de empleados o de usuarios; vacío = todos
+  stockKeeperPositionIds: string[];
+  stockKeeperUserPositions: string[];
   updatedAt: string;
 }
 
 export type InventorySettingsInput = Pick<
   IInventorySettings,
-  "reservationPolicy" | "initialLoadMethods" | "negativeStockApproverIds" | "adjustmentApproverIds" | "expiryAlertDays"
+  "reservationPolicy" | "initialLoadMethods" | "negativeStockApproverIds" | "adjustmentApproverIds" | "expiryAlertDays" | "stockKeeperPositionIds" | "stockKeeperUserPositions"
 >;
 
 export const RESERVATION_POLICIES: { value: ReservationPolicy; label: string; hint: string }[] = [
@@ -62,6 +65,8 @@ export interface IInventoryProduct {
 }
 
 export interface IInventoryWarehouse {
+  // Recibe traspasos de (vacío = de cualquiera)
+  acceptsFromIds?: string[];
   id: string;
   name: string;
   code: string;
@@ -129,6 +134,9 @@ export interface IInventoryDocument {
   rejectionReason: string | null;
   appliedByName: string | null;
   confirmedByName: string | null;
+  // Almacenistas: Surtió y Recibió (nombre en ese momento)
+  picker?: { source: "employee" | "user"; id: string; name: string } | null;
+  receiver?: { source: "employee" | "user"; id: string; name: string } | null;
   confirmedAt: string | null;
   statusHistory: IStatusChange[];
   // Solo en el detalle: el usuario de la sesión puede autorizarlo
@@ -188,6 +196,9 @@ export interface IStockRow {
 
 export interface IKardexRow {
   id: string;
+  // De dónde viene y a dónde va, con ubicación: "MA · A" → "CU · 1"; del otro lado de lo que no es traspaso, el tipo de documento
+  origin: string | null;
+  destination: string | null;
   date: string;
   folio: string;
   documentId: string;

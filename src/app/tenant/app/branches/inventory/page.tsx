@@ -35,7 +35,7 @@ const Breadcrumbs = ({ current, tab = "documents" }: { current: string; tab?: "d
 );
 
 async function InventoryView({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
-  const [params, { user, modules }] = await Promise.all([searchParams, getCurrentTenantUser()]);
+  const [params, { user, modules, branches, currentBranchId }] = await Promise.all([searchParams, getCurrentTenantUser()]);
   if (!modules.some((module) => module.key === INVENTORY_MODULE)) {
     return <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el módulo de sucursales." />;
   }
@@ -81,7 +81,7 @@ async function InventoryView({ searchParams }: { searchParams: Promise<RawSearch
             <DocumentStatusBar steps={documentStatusSteps(doc.type, interBranch)} current={doc.status} offLabel={DOCUMENT_STATUS_LABELS[doc.status]} />
           </PageTitle>
           <PendingSwap skeleton={<FormSkeleton />}>
-            <InventoryDocumentForm key={doc.updatedAt} document={doc} warehouses={warehouses} canCreate={access.create} canUpdate={access.update} canCancel={access.delete} can={can} captureCosts={captureCosts} />
+            <InventoryDocumentForm key={doc.updatedAt} document={doc} warehouses={warehouses} canCreate={access.create} canUpdate={access.update} canCancel={access.delete} can={can} captureCosts={captureCosts} myBranchIds={user.role === "owner" ? null : user.branchIds} />
           </PendingSwap>
         </PendingNavigationRoot>
       );
@@ -95,7 +95,7 @@ async function InventoryView({ searchParams }: { searchParams: Promise<RawSearch
       <>
         <Breadcrumbs current={title} />
         <PageTitle title={title} />
-        <InventoryDocumentForm key={`new-${type}`} type={type} warehouses={warehouses} canCreate canUpdate={access.update} canCancel={access.delete} can={can} captureCosts={captureCosts} />
+        <InventoryDocumentForm key={`new-${type}`} type={type} warehouses={warehouses} canCreate canUpdate={access.update} canCancel={access.delete} can={can} captureCosts={captureCosts} myBranchIds={user.role === "owner" ? null : user.branchIds} />
       </>
     );
   }
@@ -162,9 +162,24 @@ async function InventoryView({ searchParams }: { searchParams: Promise<RawSearch
     );
   }
 
-  const res = await fetchStock({ page, limit, search, warehouseId });
+  // Existencias: por defecto la sucursal actual del selector; "all" = todas las sucursales del usuario
+  const branchParam = first(params.branchId);
+  const branchId = branchParam === "all" ? undefined : branchParam || currentBranchId || undefined;
+  const res = await fetchStock({ page, limit, search, warehouseId, branchId });
   if (!res.success) return <StateMessage variant="error" message={res.message} />;
-  return <StockList rows={res.data ?? []} total={Number(res.dataExtra?.total ?? 0)} page={page} limit={limit} warehouses={warehouses} tabs={tabs} showCosts={showCosts} />;
+  return (
+    <StockList
+      rows={res.data ?? []}
+      total={Number(res.dataExtra?.total ?? 0)}
+      page={page}
+      limit={limit}
+      warehouses={warehouses.filter((item) => (branchId ? item.branchId === branchId : !branches.length || branches.some((branch) => branch.id === item.branchId)))}
+      branches={branches}
+      currentBranchId={currentBranchId}
+      tabs={tabs}
+      showCosts={showCosts}
+    />
+  );
 }
 
 export default function PageInventory({ searchParams }: { searchParams: Promise<RawSearchParams> }) {

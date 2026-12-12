@@ -43,6 +43,7 @@ import { taxOption, type ITax } from "@/lib/taxes/interface";
 import type { IUom } from "@/lib/uoms/interface";
 import { productSchema, toProductInput, toProductValues, type ProductSchemaType } from "@/schemas/product.schema";
 import ProductFixedLocations from "./ProductFixedLocations";
+import ProductStockDetail from "./ProductStockDetail";
 import ProductPricesTab from "./ProductPricesTab";
 import ProductUomsTab from "./ProductUomsTab";
 import { PRODUCTS_PATH, productHref } from "@/lib/products/routes";
@@ -306,6 +307,12 @@ export default function ProductForm({
                   hint="Propone la caducidad al recibir; vacío = se captura a mano"
                 />
               </ConditionalRender>
+            </FormGroup>
+          )}
+          {/* Existencias por sucursal y almacén (solo si el usuario las ve y hay Inventario) */}
+          {product?.stock && productType !== "service" && (
+            <FormGroup title="Existencias" description="Disponible para vender en cada almacén de la empresa (sin merma, cuarentena ni lotes caducados): de dónde pedir el traspaso.">
+              <ProductStockDetail productId={product.id} uom={uoms.find((uom) => uom.id === product.baseUomId)?.abbreviation} />
             </FormGroup>
           )}
           {productType !== "service" && (

@@ -7,6 +7,7 @@ import type { UseFormReturn } from "react-hook-form";
 import { createWarehouse, updateWarehouse } from "@/app/actions/warehouses-actions";
 import ConditionalRender from "@/components/ui/ConditionalRender";
 import FieldBoolean from "@/components/ui/form/FieldBoolean";
+import FieldMany2many from "@/components/ui/form/FieldMany2many";
 import FieldMany2one from "@/components/ui/form/FieldMany2one";
 import FieldSelect from "@/components/ui/form/FieldSelect";
 import FieldsAddress from "@/components/ui/form/FieldsAddress";
@@ -46,6 +47,7 @@ export default function WarehouseForm({
   branch,
   branches,
   users,
+  warehouses,
   canEdit,
   fieldAccess,
   returnHref,
@@ -55,6 +57,8 @@ export default function WarehouseForm({
   branch?: IWarehouseBranch | null;
   branches: IWarehouseBranch[];
   users: ITenantUserOption[];
+  // Para "Recibe traspasos de" (todos los almacenes de la empresa)
+  warehouses: IWarehouse[];
   canEdit: boolean;
   fieldAccess?: FieldAccess;
   // A dónde ir después del alta (la ficha de la sucursal si se creó desde ahí)
@@ -149,6 +153,18 @@ export default function WarehouseForm({
             <ConditionalRender cond={!isCreate}>
               <FieldBoolean<Values> name="active" label="Almacén activo" variant="toggle" hint="Archivado: deja de recibir movimientos" />
             </ConditionalRender>
+          </FormGroup>
+
+          <FormGroup title="Traspasos">
+            <FieldMany2many<Values>
+              name="acceptsFromIds"
+              label="Recibe traspasos de"
+              options={warehouses
+                .filter((item) => item.id !== warehouse?.id && item.type !== "transit")
+                .map((item) => ({ value: item.id, label: `${item.code} · ${item.name}`, hint: item.branchName ?? undefined }))}
+              emptyText="De cualquier almacén"
+              hint="Solo estos almacenes le pueden mandar traspasos. Vacío = de cualquiera. El reacomodo entre sus ubicaciones siempre se permite."
+            />
           </FormGroup>
         </div>
       </FormFields>

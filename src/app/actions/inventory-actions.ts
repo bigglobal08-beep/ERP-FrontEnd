@@ -3,6 +3,7 @@
 import { apiRequest, pathId, runAction } from "@/lib/api";
 import type { ActionResponse } from "@/lib/definitions";
 import { MAX_IMPORT_FILE_BYTES, XLSX_TYPE, type IImportSummary } from "@/lib/import/interface";
+import type { IStockLocation } from "@/lib/inventory/suggest";
 import type {
   IInventoryCount,
   IInventoryDocument,
@@ -40,11 +41,18 @@ export async function fetchInventoryLocations(warehouseId: string) {
   return runAction(() => apiRequest<IInventoryLocation[]>("GET", `/tenant/inventory/options/warehouses/${pathId(warehouseId)}/locations`));
 }
 
+// Ubicaciones con existencia de esos productos en un almacén (para sugerir la ubicación destino)
+export async function fetchStockLocations(warehouseId: string, productIds: string[]) {
+  return runAction(() =>
+    apiRequest<IStockLocation[]>("GET", `/tenant/inventory/options/warehouses/${pathId(warehouseId)}/stock-locations`, { query: { productIds: productIds.join(",") } }),
+  );
+}
+
 export async function searchInventoryProducts(search: string) {
   return runAction(() => apiRequest<IInventoryProduct[]>("GET", "/tenant/inventory/options/products", { query: { search } }));
 }
 
-export async function fetchStock(args: { page?: number; limit?: number; search?: string; warehouseId?: string; productId?: string }) {
+export async function fetchStock(args: { page?: number; limit?: number; search?: string; warehouseId?: string; productId?: string; branchId?: string }) {
   return runAction(() => apiRequest<IStockRow[]>("GET", "/tenant/inventory/stock", { query: args }));
 }
 
@@ -69,8 +77,25 @@ export async function updateInventoryDocument(id: string, data: Partial<Inventor
 }
 
 // Aplica el borrador: folio y movimientos en el kardex (todo o nada)
-export async function applyInventoryDocument(id: string) {
-  return runAction(() => apiRequest<IInventoryDocument>("POST", `/tenant/inventory/documents/${pathId(id)}/apply`), revalidateInventory);
+// Almacenistas (Surtió / Recibió) que se capturan con la acción
+export type StaffInput = { pickerId?: string | null; receiverId?: string | null };
+
+export async function applyInventoryDocument(id: string, staff: StaffInput = {}) {
+  return runAction(() => apiRequest<IInventoryDocument>("POST", `/tenant/inventory/documents/${pathId(id)}/apply`, { body: { ...staff } }), revalidateInventory);
+}
+
+// Almacenistas para Surtió / Recibió de la sucursal del lado que toca (dataExtra.source: employee o user)
+export async function fetchStockKeepers(branchId?: string | null) {
+  return runAction(() =>
+    apiRequest<{ source: "employee" | "user"; id: string; name: string; position: string | null }[]>("GET", "/tenant/inventory/options/stock-keepers", {
+      query: { branchId: branchId ?? "" },
+    }),
+  );
+}
+
+// Puestos para el filtro de almacenistas (del catálogo de empleados o los capturados en usuarios)
+export async function fetchStockKeeperPositions() {
+  return runAction(() => apiRequest<{ value: string; label: string }[]>("GET", "/tenant/inventory/options/stock-keeper-positions"));
 }
 
 // Con folio y sin aplicar: queda cancelado y conserva su folio
@@ -99,8 +124,8 @@ export async function requestInventoryApproval(id: string) {
   return runAction(() => apiRequest<IInventoryDocument>("POST", `/tenant/inventory/documents/${pathId(id)}/request-approval`), revalidateInventory);
 }
 
-export async function approveInventoryDocument(id: string) {
-  return runAction(() => apiRequest<IInventoryDocument>("POST", `/tenant/inventory/documents/${pathId(id)}/approve`), revalidateInventory);
+export async function approveInventoryDocument(id: string, staff: StaffInput = {}) {
+  return runAction(() => apiRequest<IInventoryDocument>("POST", `/tenant/inventory/documents/${pathId(id)}/approve`, { body: { ...staff } }), revalidateInventory);
 }
 
 export async function rejectInventoryDocument(id: string, reason: string) {
@@ -156,6 +181,6 @@ export async function cancelCount(id: string) {
 }
 
 // Traspaso entre sucursales: se recibe completo en el destino
-export async function receiveTransfer(id: string) {
-  return runAction(() => apiRequest<IInventoryDocument>("POST", `/tenant/inventory/documents/${pathId(id)}/receive`), revalidateInventory);
+export async function receiveTransfer(id: string, staff: StaffInput = {}) {
+  return runAction(() => apiRequest<IInventoryDocument>("POST", `/tenant/inventory/documents/${pathId(id)}/receive`, { body: { ...staff } }), revalidateInventory);
 }

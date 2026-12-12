@@ -74,8 +74,9 @@ export default function KardexDialog({
               <tr>
                 <th>Fecha</th>
                 <th>Folio</th>
-                <th>Almacén</th>
-                <th>Ubicación / lote</th>
+                <th>Origen</th>
+                <th>Destino</th>
+                <th>Lote / serie</th>
                 <th className="text-right">Entrada</th>
                 <th className="text-right">Salida</th>
                 <th className="text-right">Existencia</th>
@@ -92,8 +93,9 @@ export default function KardexDialog({
                       {row.folio}
                     </a>
                   </td>
-                  <td>{row.warehouseCode}</td>
-                  <td className="text-xs">{[row.locationCode, row.lotName ? `${row.lotKind === "serial" ? "Serie" : "Lote"} ${row.lotName}` : ""].filter(Boolean).join(" · ") || "-"}</td>
+                  <td className="text-xs whitespace-nowrap">{row.origin ?? row.warehouseCode}</td>
+                  <td className="text-xs whitespace-nowrap">{row.destination ?? "-"}</td>
+                  <td className="text-xs">{row.lotName ? `${row.lotKind === "serial" ? "Serie" : "Lote"} ${row.lotName}` : "-"}</td>
                   <td className="text-success text-right tabular-nums">{row.quantity > 0 ? quantityText(row.quantity, decimals) : ""}</td>
                   <td className="text-error text-right tabular-nums">{row.quantity < 0 ? quantityText(-row.quantity, decimals) : ""}</td>
                   <td className="text-right tabular-nums">{quantityText(row.warehouseQuantityAfter, decimals)}</td>

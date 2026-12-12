@@ -21,6 +21,8 @@ export default function StockList({
   warehouses,
   tabs,
   showCosts,
+  branches,
+  currentBranchId,
 }: {
   rows: IStockRow[];
   total: number;
@@ -30,9 +32,23 @@ export default function StockList({
   tabs: React.ReactNode;
   // Costos ocultos (Usuarios › Permisos): sin columnas de costo ni valor
   showCosts: boolean;
+  // Sucursales del usuario y la actual del selector (filtro por defecto)
+  branches: { id: string; name: string }[];
+  currentBranchId: string | null;
 }) {
   const [kardex, setKardex] = useState<IStockRow | null>(null);
   const filterGroups: FilterGroup[] = [
+    // Por defecto la sucursal actual; quitarlo = todas las del usuario
+    ...(branches.length
+      ? [
+          {
+            key: "branchId",
+            label: "Sucursal",
+            defaultValue: currentBranchId ?? undefined,
+            options: [...branches.map((branch) => ({ value: branch.id, label: branch.name })), { value: "all", label: "Todas mis sucursales" }],
+          },
+        ]
+      : []),
     { key: "warehouseId", label: "Almacén", options: warehouses.filter((item) => item.type !== "transit").map((item) => ({ value: item.id, label: `${item.code} · ${item.name}` })) },
   ];
 
