@@ -30,12 +30,17 @@ export function dropOpenParam() {
   window.history.replaceState(null, "", url);
 }
 
-/** Rango de fechas (permisos que tocan el rango), tipo, modo y estado. children: filtros extra (empleado, departamento). */
+/**
+ * Rango de fechas (permisos que tocan el rango), tipo, modo y estado. leading: filtros que van primero (el buscador
+ * de empleado); children: filtros extra después de las fechas (departamento).
+ */
 export default function PermitFilters({
   types,
+  leading,
   children,
 }: {
   types: { id: string; name: string }[];
+  leading?: ReactNode;
   children?: ReactNode;
 }) {
   const searchParams = useSearchParams();
@@ -45,6 +50,7 @@ export default function PermitFilters({
 
   return (
     <div className="mb-3 flex flex-wrap items-end gap-2">
+      {leading}
       <label className="flex flex-col gap-1 text-xs">
         Desde
         <input

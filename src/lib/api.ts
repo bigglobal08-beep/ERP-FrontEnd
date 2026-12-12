@@ -15,6 +15,8 @@ export class ApiError extends Error {
     public status: number,
     message: string,
     public fieldErrors?: ApiFieldError[],
+    // Datos extra del error (ej. a cuántas empresas afecta un 409)
+    public dataExtra?: Record<string, unknown>,
   ) {
     super(message);
   }
@@ -94,6 +96,7 @@ export async function apiRequest<T>(
       response.status,
       payload?.message ?? "Ocurrió un error inesperado.",
       payload?.error,
+      payload?.dataExtra,
     );
   }
   return payload;
@@ -143,6 +146,7 @@ export async function runAction<T>(
         status: error.status,
         message: error.message,
         fieldErrors: error.fieldErrors,
+        dataExtra: error.dataExtra,
       };
     }
     return { success: false, status: 500, message: "Ocurrió un error inesperado." };

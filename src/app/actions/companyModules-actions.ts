@@ -82,3 +82,19 @@ export async function updateCompanyModuleChild(
     revalidate,
   );
 }
+
+/** 409 si alguna empresa tiene el submenú (dataExtra.companies): no se elimina, igual que un módulo. */
+export async function deleteCompanyModuleChild(id: string, childId: string) {
+  return runAction(
+    () => apiRequest<ICompanyModule>("DELETE", `/admin/company-modules/${pathId(id)}/children/${pathId(childId)}`),
+    revalidate,
+  );
+}
+
+/** ids: todos los submenús del módulo, una vez cada uno, en el orden nuevo. 400 si ya no coinciden. */
+export async function reorderCompanyModuleChildren(id: string, ids: string[]) {
+  return runAction(
+    () => apiRequest<ICompanyModule>("PUT", `/admin/company-modules/${pathId(id)}/children/order`, { body: { ids } }),
+    revalidate,
+  );
+}

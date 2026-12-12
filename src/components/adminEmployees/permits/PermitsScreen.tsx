@@ -26,42 +26,50 @@ import {
 } from "@/lib/adminEmployees/permits";
 import { searchEmployeeOptions, toEmployeeOption } from "../employeeOptions";
 
-/** Empleado y departamento (además de los filtros comunes de PermitFilters). */
-function ExtraFilters({ departments, knownEmployees }: { departments: { id: string; name: string }[]; knownEmployees: Many2oneOption[] }) {
+/**
+ * Buscador de empleado: va primero. Sin el espacio del fieldset y con el alto de los demás filtros (input-sm), para
+ * que quede alineado con ellos.
+ */
+function EmployeeFilter({ knownEmployees }: { knownEmployees: Many2oneOption[] }) {
   const searchParams = useSearchParams();
   const update = usePermitFilterUpdate();
   const employeeForm = useForm<{ employeeId: string | null }>({ defaultValues: { employeeId: searchParams.get("employeeId") } });
 
   return (
-    <>
-      <div className="w-60">
-        <FormProvider {...employeeForm}>
-          <FieldMany2one<{ employeeId: string | null }>
-            name="employeeId"
-            options={knownEmployees}
-            loadOptions={searchEmployeeOptions}
-            allowClear
-            placeholder="Empleado: todos"
-            onChange={(value) => update({ employeeId: value ?? "" })}
-          />
-        </FormProvider>
-      </div>
-      {departments.length > 0 && (
-        <select
-          aria-label="Filtrar por departamento"
-          className="select select-sm w-44"
-          value={searchParams.get("departmentId") ?? ""}
-          onChange={(event) => update({ departmentId: event.target.value })}
-        >
-          <option value="">Departamento: todos</option>
-          {departments.map((department) => (
-            <option key={department.id} value={department.id}>
-              {department.name}
-            </option>
-          ))}
-        </select>
-      )}
-    </>
+    <div className="w-60 [&_.fieldset]:py-0 [&_.input]:h-8 [&_.input]:text-xs">
+      <FormProvider {...employeeForm}>
+        <FieldMany2one<{ employeeId: string | null }>
+          name="employeeId"
+          options={knownEmployees}
+          loadOptions={searchEmployeeOptions}
+          allowClear
+          placeholder="Empleado: todos"
+          onChange={(value) => update({ employeeId: value ?? "" })}
+        />
+      </FormProvider>
+    </div>
+  );
+}
+
+/** Departamento (después de las fechas). */
+function DepartmentFilter({ departments }: { departments: { id: string; name: string }[] }) {
+  const searchParams = useSearchParams();
+  const update = usePermitFilterUpdate();
+  if (!departments.length) return null;
+  return (
+    <select
+      aria-label="Filtrar por departamento"
+      className="select select-sm w-44"
+      value={searchParams.get("departmentId") ?? ""}
+      onChange={(event) => update({ departmentId: event.target.value })}
+    >
+      <option value="">Departamento: todos</option>
+      {departments.map((department) => (
+        <option key={department.id} value={department.id}>
+          {department.name}
+        </option>
+      ))}
+    </select>
   );
 }
 
@@ -110,8 +118,8 @@ export default function PermitsScreen({
   return (
     <PendingNavigationRoot>
       <PageTitle title="Permisos" />
-      <PermitFilters types={types}>
-        <ExtraFilters departments={departments} knownEmployees={knownEmployees} />
+      <PermitFilters types={types} leading={<EmployeeFilter knownEmployees={knownEmployees} />}>
+        <DepartmentFilter departments={departments} />
       </PermitFilters>
 
       <PendingSwap skeleton={<TableSkeleton columns={7} rows={8} />}>

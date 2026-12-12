@@ -1,12 +1,15 @@
 "use client";
 
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import toast from "react-hot-toast";
 import {
   addCompanyModuleChild,
   createCompanyModule,
   deleteCompanyModule,
+  deleteCompanyModuleChild,
+  reorderCompanyModuleChildren,
   updateCompanyModule,
   updateCompanyModuleChild,
 } from "@/app/actions/companyModules-actions";
@@ -16,7 +19,7 @@ import FieldNumber from "@/components/ui/form/FieldNumber";
 import FieldText from "@/components/ui/form/FieldText";
 import FormLayout from "@/components/ui/form/FormLayout";
 import FormDialog from "@/components/ui/modal/FormDialog";
-import { modalConfirm, modalSuccess, withLoading } from "@/components/ui/modal/modal";
+import { modalConfirm, modalError, modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import PageTitle from "@/components/ui/PageTitle";
 import StateMessage from "@/components/ui/StateMessage";
 import StatusBadge from "@/components/ui/StatusBadge";
@@ -171,10 +174,64 @@ function ChildDialog({
   );
 }
 
+/** Eliminar un submenú. Si alguna empresa lo tiene asignado (409) no se elimina: se cierra y se avisa con el mensaje del back. */
+function ChildDeleteDialog({
+  module,
+  child,
+  onDeleted,
+  onClose,
+}: {
+  module: ICompanyModule;
+  child: ICompanyModuleChild;
+  onDeleted: (module: ICompanyModule) => void;
+  onClose: () => void;
+}) {
+  const router = useRouter();
+
+  const confirm = async () => {
+    const res = await withLoading(deleteCompanyModuleChild(module.id, child.id), "Eliminando submenú...");
+    onClose();
+    if (res.success && res.data) {
+      toast.success(res.message);
+      onDeleted(res.data);
+      return;
+    }
+    if (res.status === 409) {
+      toast.error(res.message);
+      return;
+    }
+    if (res.status === 404) {
+      toast.error(res.message);
+      router.refresh();
+      return;
+    }
+    await modalError(res.message);
+  };
+
+  return (
+    <FormDialog title="Eliminar submenú" onClose={onClose}>
+      <p className="text-sm">¿Eliminar el submenú &quot;{child.span}&quot;?</p>
+      <p className="text-base-content/60 mt-2 text-xs">Si solo quieres ocultarlo, edítalo y desactívalo.</p>
+      <div className="mt-4 flex flex-wrap justify-end gap-2">
+        <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>
+          Cancelar
+        </button>
+        <button type="button" className="btn btn-error btn-sm" onClick={() => void confirm()}>
+          Eliminar
+        </button>
+      </div>
+    </FormDialog>
+  );
+}
+
 type DialogState =
   | { type: "module"; module: ICompanyModule | null }
   | { type: "child"; moduleId: string; child: ICompanyModuleChild | null }
+  | { type: "deleteChild"; module: ICompanyModule; child: ICompanyModuleChild }
   | null;
+
+// Cuánto se ve el aviso "Orden aplicado a N empresa(s)"
+const NOTICE_MS = 4000;
 
 export default function CompanyModulesManager({
   modules,
@@ -190,6 +247,57 @@ export default function CompanyModulesManager({
   const router = useRouter();
   const showError = useActionError();
   const [dialog, setDialog] = useState<DialogState>(null);
+  // Módulo que respondió el back (o el orden que se acaba de mover): gana sobre la lista si es igual o más reciente
+  const [local, setLocal] = useState<Record<string, ICompanyModule>>({});
+  // Módulos guardando su orden: sus flechas se deshabilitan para no encimar dos peticiones
+  const [saving, setSaving] = useState<string[]>([]);
+  const [notices, setNotices] = useState<Record<string, string>>({});
+  const shown = modules.map((module) => {
+    const override = local[module.id];
+    return override && override.updatedAt >= module.updatedAt ? override : module;
+  });
+
+  const replace = (module: ICompanyModule) => setLocal((current) => ({ ...current, [module.id]: module }));
+
+  const notice = (moduleId: string, text: string) => {
+    setNotices((current) => ({ ...current, [moduleId]: text }));
+    window.setTimeout(() => {
+      setNotices((current) => {
+        const next = { ...current };
+        if (next[moduleId] === text) delete next[moduleId];
+        return next;
+      });
+    }, NOTICE_MS);
+  };
+
+  // Mueve el submenú de inmediato y manda la lista completa de ids; si falla, regresa al orden anterior
+  const move = async (module: ICompanyModule, index: number, delta: -1 | 1) => {
+    const target = index + delta;
+    if (target < 0 || target >= module.children.length) return;
+    const children = [...module.children];
+    [children[index], children[target]] = [children[target], children[index]];
+    const previous = local[module.id];
+    replace({ ...module, children });
+    setSaving((current) => [...current, module.id]);
+    const res = await reorderCompanyModuleChildren(module.id, children.map((child) => child.id));
+    setSaving((current) => current.filter((id) => id !== module.id));
+
+    if (res.success && res.data) {
+      replace(res.data);
+      const updated = res.dataExtra?.companiesUpdated;
+      if (typeof updated === "number" && updated > 0) notice(module.id, `Orden aplicado a ${updated} empresa(s)`);
+      return;
+    }
+    setLocal((current) => {
+      const next = { ...current };
+      if (previous) next[module.id] = previous;
+      else delete next[module.id];
+      return next;
+    });
+    toast.error(res.message);
+    // 400: alguien agregó o quitó un submenú; 404: el módulo ya no existe
+    if (res.status === 400 || res.status === 404) router.refresh();
+  };
 
   const remove = async (module: ICompanyModule) => {
     const confirmed = await modalConfirm(`¿Seguro que quieres eliminar el módulo "${module.span}"?`, {
@@ -217,10 +325,10 @@ export default function CompanyModulesManager({
         </ConditionalRender>
       </PageTitle>
 
-      {!modules.length && <StateMessage message="Todavía no hay módulos en el catálogo." />}
+      {!shown.length && <StateMessage message="Todavía no hay módulos en el catálogo." />}
 
       <div className="grid gap-4 lg:grid-cols-2">
-        {modules.map((module) => (
+        {shown.map((module) => (
           <section key={module.id} className="card card-border bg-base-100">
             <div className="card-body min-w-0 gap-2 p-4">
               <div className="flex items-start justify-between gap-2">
@@ -252,23 +360,52 @@ export default function CompanyModulesManager({
               <ConditionalRender cond={module.children.length > 0}>
                 {/* Alto de unos 10 submenús (~49px cada uno); los demás se ven con scroll dentro de la tarjeta */}
                 <ul className="divide-base-200 max-h-[30.5rem] divide-y overflow-y-auto overscroll-contain pr-1">
-                  {module.children.map((child) => (
+                  {module.children.map((child, index) => (
                     <li key={child.id} className="flex items-center justify-between gap-2 py-1.5">
                       <div className="min-w-0 text-sm">
                         <p className="break-words">{child.span}</p>
                         <p className="text-base-content/60 text-xs break-all">{child.href || "Sin ruta"}</p>
                       </div>
                       <div className="flex shrink-0 items-center gap-1">
+                        <ConditionalRender cond={canUpdate}>
+                          <button
+                            type="button"
+                            aria-label={`Subir ${child.span}`}
+                            className="btn btn-ghost btn-xs btn-square"
+                            disabled={index === 0 || saving.includes(module.id)}
+                            onClick={() => void move(module, index, -1)}
+                          >
+                            <ArrowUp className="size-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Bajar ${child.span}`}
+                            className="btn btn-ghost btn-xs btn-square"
+                            disabled={index === module.children.length - 1 || saving.includes(module.id)}
+                            onClick={() => void move(module, index, 1)}
+                          >
+                            <ArrowDown className="size-3.5" />
+                          </button>
+                        </ConditionalRender>
                         <StatusBadge active={child.active} />
                         <ConditionalRender cond={canUpdate}>
                           <button type="button" aria-label={`Editar ${child.span}`} className="btn btn-ghost btn-xs btn-square" onClick={() => setDialog({ type: "child", moduleId: module.id, child })}>
                             <Pencil className="size-3.5" />
+                          </button>
+                          {/* El back pide company-modules.update para eliminar un submenú (es un cambio al módulo) */}
+                          <button type="button" aria-label={`Eliminar ${child.span}`} className="btn btn-ghost btn-xs btn-square text-error" onClick={() => setDialog({ type: "deleteChild", module, child })}>
+                            <Trash2 className="size-3.5" />
                           </button>
                         </ConditionalRender>
                       </div>
                     </li>
                   ))}
                 </ul>
+              </ConditionalRender>
+              <ConditionalRender cond={!!notices[module.id]}>
+                <p role="status" className="text-success text-xs">
+                  {notices[module.id]}
+                </p>
               </ConditionalRender>
             </div>
           </section>
@@ -280,6 +417,9 @@ export default function CompanyModulesManager({
       )}
       {dialog?.type === "child" && (
         <ChildDialog moduleId={dialog.moduleId} child={dialog.child} onClose={() => setDialog(null)} />
+      )}
+      {dialog?.type === "deleteChild" && (
+        <ChildDeleteDialog module={dialog.module} child={dialog.child} onDeleted={replace} onClose={() => setDialog(null)} />
       )}
     </>
   );
