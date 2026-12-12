@@ -3,7 +3,6 @@
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import toast from "react-hot-toast";
 import {
   addCompanyModuleChild,
   createCompanyModule,
@@ -192,20 +191,13 @@ function ChildDeleteDialog({
     const res = await withLoading(deleteCompanyModuleChild(module.id, child.id), "Eliminando submenú...");
     onClose();
     if (res.success && res.data) {
-      toast.success(res.message);
       onDeleted(res.data);
+      await modalSuccess(res.message);
       return;
     }
-    if (res.status === 409) {
-      toast.error(res.message);
-      return;
-    }
-    if (res.status === 404) {
-      toast.error(res.message);
-      router.refresh();
-      return;
-    }
+    // 409 (alguna empresa lo tiene) y 404 se avisan con el mensaje del back; el 404 además recarga la lista
     await modalError(res.message);
+    if (res.status === 404) router.refresh();
   };
 
   return (
@@ -294,7 +286,7 @@ export default function CompanyModulesManager({
       else delete next[module.id];
       return next;
     });
-    toast.error(res.message);
+    await modalError(res.message);
     // 400: alguien agregó o quitó un submenú; 404: el módulo ya no existe
     if (res.status === 400 || res.status === 404) router.refresh();
   };
