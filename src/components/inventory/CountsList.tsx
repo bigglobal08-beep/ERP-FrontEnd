@@ -18,6 +18,7 @@ export default function CountsList({
   page,
   limit,
   warehouses,
+  branchFilter,
   canCreate,
   tabs,
 }: {
@@ -26,10 +27,13 @@ export default function CountsList({
   page: number;
   limit: number;
   warehouses: IInventoryWarehouse[];
+  // Filtro Sucursal (por defecto la actual del selector); null sin Sucursales
+  branchFilter: FilterGroup | null;
   canCreate: boolean;
   tabs: React.ReactNode;
 }) {
   const filterGroups: FilterGroup[] = [
+    ...(branchFilter ? [branchFilter] : []),
     {
       key: "status",
       label: "Estatus",

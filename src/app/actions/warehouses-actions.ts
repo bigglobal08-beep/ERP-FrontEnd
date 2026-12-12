@@ -7,7 +7,8 @@ import type { ILocation, IWarehouse, IWarehouseBranch, LocationInput, WarehouseI
 
 // Almacenes de la empresa de la sesión (módulo branches-tenants, sección branches-warehouses); el back valida los
 // permisos. Se revalida todo /branches: la ficha de la sucursal también lista sus almacenes
-const revalidate = { path: "/tenant/app/branches", type: "layout" } as const;
+// Almacenes vive en Inventario; la ficha de la sucursal también los muestra
+const revalidate = { path: "/tenant/app", type: "layout" } as const;
 
 export async function fetchWarehouses(args: { search?: string; branchId?: string; active?: boolean } = {}) {
   return runAction(() => apiRequest<IWarehouse[]>("GET", "/tenant/warehouses", { query: args }));

@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { ArrowRightLeft, Ban, CheckCircle2, ClipboardCheck, PackageMinus, PackagePlus, Send, ShieldCheck, Trash2, Undo2 } from "lucide-react";
+import ShortageDialog, { type ShortageChoice, type ShortageLine } from "./ShortageDialog";
 import StaffPanel, { type StaffValues } from "./StaffPanel";
 import TransferReceipt from "./TransferReceipt";
 import { useRouter } from "next/navigation";
@@ -19,6 +21,7 @@ import {
   createInventoryDocument,
   fetchInventoryLocations,
   fetchStockLocations,
+  fetchTransferAvailability,
   searchInventoryProducts,
   updateInventoryDocument,
 } from "@/app/actions/inventory-actions";
@@ -263,6 +266,7 @@ export default function InventoryDocumentForm({
   can,
   captureCosts,
   myBranchIds,
+  canCloseReceiptShortage = false,
 }: {
   document?: IInventoryDocument;
   // Alta: carga inicial o consumo interno
@@ -277,6 +281,8 @@ export default function InventoryDocumentForm({
   captureCosts: boolean;
   // Sucursales del usuario (null = todas): entre sucursales, Surtió lo captura el origen y Recibió el destino
   myBranchIds: string[] | null;
+  // En tránsito: la configuración permite cerrar lo que no llegó (el permiso se revisa con can.closeReceiptShortage)
+  canCloseReceiptShortage?: boolean;
 }) {
   const router = useRouter();
   const isCreate = !document;
@@ -358,6 +364,8 @@ export default function InventoryDocumentForm({
         }
       : null;
   const staffInput = { pickerId: staff.pickerId || undefined, receiverId: staff.receiverId || undefined };
+  // Diálogo de faltantes (traspaso sin existencia suficiente)
+  const [shortage, setShortage] = useState<{ lines: ShortageLine[]; defaultChoice: "backorder" | "close"; canClose: boolean } | null>(null);
 
   const warehouseOptions = warehouses
     .filter((item) => item.type !== "transit" && (item.active || item.id === document?.warehouseId))
@@ -402,6 +410,19 @@ export default function InventoryDocumentForm({
     // Almacenista obligatorio: Surtió (traspaso) o Recibió (carga inicial)
     if (type === "transfer" && !staff.pickerId && !document.picker) return modalError("Elige quién surtió (Surtió, arriba).");
     if (type === "initial" && !staff.receiverId && !document.receiver) return modalError("Elige quién recibió (Recibió, arriba).");
+    // Traspaso: si no alcanza la existencia, el diálogo de faltantes decide (backorder, cerrar o no enviar)
+    if (type === "transfer") {
+      const availability = await withLoading(fetchTransferAvailability(document.id), "Revisando existencia...");
+      if (!availability.success) return modalError(availability.message);
+      if (availability.dataExtra?.shortage) {
+        setShortage({
+          lines: availability.data ?? [],
+          defaultChoice: availability.dataExtra.shortageDefault === "close" ? "close" : "backorder",
+          canClose: !!availability.dataExtra.canCloseShortage && can.closeShortage,
+        });
+        return;
+      }
+    }
     const ok =
       type === "transfer"
         ? await modalConfirm(
@@ -416,6 +437,16 @@ export default function InventoryDocumentForm({
           );
     if (!ok) return;
     const res = await withLoading(applyInventoryDocument(document.id, staffInput), "Aplicando...");
+    if (!res.success) return modalError(res.message);
+    await modalSuccess(res.message);
+    router.refresh();
+  };
+
+  // Envío parcial: con la opción elegida en el diálogo de faltantes
+  const applyWithShortage = async (choice: ShortageChoice) => {
+    if (!document) return;
+    setShortage(null);
+    const res = await withLoading(applyInventoryDocument(document.id, { ...staffInput, ...choice }), "Enviando lo disponible...");
     if (!res.success) return modalError(res.message);
     await modalSuccess(res.message);
     router.refresh();
@@ -532,6 +563,46 @@ export default function InventoryDocumentForm({
           </span>
         </div>
       )}
+      {shortage && (
+        <ShortageDialog
+          lines={shortage.lines}
+          defaultChoice={shortage.defaultChoice}
+          canClose={shortage.canClose}
+          sending={sameBranchTransfer ? "Aplicar traspaso" : "Enviar"}
+          onSubmit={applyWithShortage}
+          onClose={() => setShortage(null)}
+        />
+      )}
+      {/* Backorder: liga al traspaso original o a los pendientes que dejó */}
+      {document && (document.backorderOf || !!document.backorders?.length) && (
+        <div role="note" className="alert alert-warning alert-soft mb-3 text-sm">
+          <span>
+            {document.backorderOf && (
+              <>
+                {document.backorderStage === "receive" ? "No llegó al recibir" : "Pendiente de"}{" "}
+                <Link href={inventoryDocumentHref(document.backorderOf.id)} className="link font-mono">
+                  {document.backorderOf.folio}
+                </Link>
+                .{" "}
+              </>
+            )}
+            {!!document.backorders?.length && (
+              <>
+                {document.backorders.map((item, index) => (
+                  <span key={item.id}>
+                    {index > 0 && " "}
+                    {item.stage === "receive" ? "Lo que no llegó sigue en tránsito en " : "Lo que faltó quedó pendiente en "}
+                    <Link href={inventoryDocumentHref(item.id)} className="link font-mono">
+                      {item.folio}
+                    </Link>
+                    .
+                  </span>
+                ))}
+              </>
+            )}
+          </span>
+        </div>
+      )}
       {document && status !== "cancelled" && (
         <StaffPanel picker={pickerRole} receiver={receiverRole} values={staff} onChange={setStaff} />
       )}
@@ -545,7 +616,12 @@ export default function InventoryDocumentForm({
       )}
       {/* La recepción la ve la sucursal destino (y quien tenga todas, como el dueño) */}
       {document?.status === "in_transit" && can.receive && onSide(destBranch) && (
-        <TransferReceipt document={document} destUsesLocations={!!warehouseOf(document.destWarehouseId ?? "")?.usesLocations} receiverId={staff.receiverId || undefined} />
+        <TransferReceipt
+          document={document}
+          destUsesLocations={!!warehouseOf(document.destWarehouseId ?? "")?.usesLocations}
+          receiverId={staff.receiverId || undefined}
+          canCloseDifference={canCloseReceiptShortage && can.closeReceiptShortage}
+        />
       )}
       {document && (isDraft || confirmed || pending) && (
         <div className="mb-3 flex flex-wrap justify-end gap-2">
@@ -612,7 +688,8 @@ export default function InventoryDocumentForm({
               <FieldMany2one<Values>
                 name="warehouseId"
                 label="Almacén *"
-                options={warehouseOptions}
+                // Origen: solo almacenes de sus sucursales (el destino de un traspaso puede ser de cualquiera)
+                options={warehouseOptions.filter((option) => !myBranchIds || option.value === document?.warehouseId || myBranchIds.includes(warehouseOf(option.value)?.branchId ?? ""))}
                 placeholder="Elige el almacén"
                 onChange={(value, form) => {
                   const warehouse = value ? warehouseOf(value) : undefined;
@@ -700,6 +777,17 @@ export default function InventoryDocumentForm({
                   row.tracking === "lot" && row.lotName ? `Lote ${String(row.lotName)}${row.expiryDate ? ` · caduca ${String(row.expiryDate)}` : ""}` : "",
                   row.tracking === "serial" ? `${serials} series` : "",
                   row.destLocationId ? `Destino ${destLocations.find((item) => item.id === row.destLocationId)?.fullCode ?? ""}` : "",
+                  // Envío y recepción parciales: lo pedido, lo enviado y lo recibido
+                  (() => {
+                    const line = document?.lines?.find((item) => item.id === row.id);
+                    const shipped = line?.shippedQuantity ?? null;
+                    const parts = [
+                      line?.requestedQuantity != null ? `Pedido ${line.requestedQuantity}` : "",
+                      line?.requestedQuantity != null || shipped != null ? `enviado ${shipped ?? quantity}` : "",
+                      shipped != null ? `recibido ${quantity}` : "",
+                    ].filter(Boolean);
+                    return parts.length ? parts.join(" · ").replace(/^e/, "E") : "";
+                  })(),
                 ].filter(Boolean);
                 return (
                   <>

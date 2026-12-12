@@ -7,6 +7,7 @@ import BranchForm from "@/components/branches/BranchForm";
 import BranchWarehouses from "@/components/warehouses/BranchWarehouses";
 import { fetchWarehouses } from "@/app/actions/warehouses-actions";
 import { WAREHOUSES_PERMISSION } from "@/lib/warehouses/routes";
+import { INVENTORY_MODULE } from "@/lib/inventory/routes";
 import LoadingPage from "@/components/ui/LoadingPage";
 import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/PendingNavigation";
 import RecordPager from "@/components/ui/navigation/RecordPager";
@@ -48,8 +49,8 @@ async function BranchesView({ searchParams }: { searchParams: Promise<RawSearchP
     fetchTenantUserOptions(),
     id ? findBranchById(id) : null,
     filters ? fetchBranches({ search, active }) : null,
-    // Almacenes de la sucursal abierta (quien ve Sucursales también los ve)
-    id ? fetchWarehouses({ branchId: id }) : null,
+    // Almacenes de la sucursal abierta (quien ve Sucursales también los ve), solo con el módulo Inventario
+    id && modules.some((module) => module.key === INVENTORY_MODULE) ? fetchWarehouses({ branchId: id }) : null,
   ]);
   if (!all.success) return <StateMessage variant="error" message={all.message} />;
   const branches = all.data ?? [];

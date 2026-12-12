@@ -20,12 +20,17 @@ export interface IInventorySettings {
   // Almacenistas (Surtió / Recibió): puestos de empleados o de usuarios; vacío = todos
   stockKeeperPositionIds: string[];
   stockKeeperUserPositions: string[];
+  // Traspasos sin existencia suficiente: opción propuesta y si se permite cerrar el faltante
+  shortageDefault: "backorder" | "close";
+  allowCloseShortage: boolean;
+  // Recepción de traspasos: si se permite cerrar lo que no llegó como faltante (si no, sigue en tránsito)
+  allowCloseReceiptShortage: boolean;
   updatedAt: string;
 }
 
 export type InventorySettingsInput = Pick<
   IInventorySettings,
-  "reservationPolicy" | "initialLoadMethods" | "negativeStockApproverIds" | "adjustmentApproverIds" | "expiryAlertDays" | "stockKeeperPositionIds" | "stockKeeperUserPositions"
+  "reservationPolicy" | "initialLoadMethods" | "negativeStockApproverIds" | "adjustmentApproverIds" | "expiryAlertDays" | "stockKeeperPositionIds" | "stockKeeperUserPositions" | "shortageDefault" | "allowCloseShortage" | "allowCloseReceiptShortage"
 >;
 
 export const RESERVATION_POLICIES: { value: ReservationPolicy; label: string; hint: string }[] = [
@@ -99,6 +104,12 @@ export interface IInventoryLine {
   unitCost: number | null;
   // Costo unitario con el que se aplicó (las salidas, al promedio vigente)
   postedUnitCost: number | null;
+  // Envío parcial (backorder): lo pedido; quantity / serials es lo enviado
+  requestedQuantity?: number | null;
+  requestedSerials?: string[] | null;
+  // Recibido parcialmente: lo enviado (quantity / serials es lo recibido)
+  shippedQuantity?: number | null;
+  shippedSerials?: string[] | null;
   // Traspaso: ubicación en el almacén destino
   destLocationId: string | null;
   destLocationCode: string | null;
@@ -134,6 +145,11 @@ export interface IInventoryDocument {
   rejectionReason: string | null;
   appliedByName: string | null;
   confirmedByName: string | null;
+  // Backorder: el traspaso original de este pendiente y los pendientes que dejó este
+  backorderOf?: { id: string; folio: string | null; status: InventoryDocumentStatus } | null;
+  backorders?: { id: string; folio: string | null; status: InventoryDocumentStatus; stage?: "send" | "receive" | null }[];
+  // send = faltó existencia al enviar (Backorder); receive = no llegó al recibir (Por recibir)
+  backorderStage?: "send" | "receive" | null;
   // Almacenistas: Surtió y Recibió (nombre en ese momento)
   picker?: { source: "employee" | "user"; id: string; name: string } | null;
   receiver?: { source: "employee" | "user"; id: string; name: string } | null;
@@ -252,6 +268,10 @@ export interface InventoryOperations {
   receive: boolean;
   revert: boolean;
   cancel: boolean;
+  // Enviar lo disponible y cerrar el faltante sin pendiente
+  closeShortage: boolean;
+  // Al recibir: cerrar lo que no llegó como faltante (merma)
+  closeReceiptShortage: boolean;
   finishCount: boolean;
 }
 

@@ -13,6 +13,7 @@ import StateMessage from "@/components/ui/StateMessage";
 import { DOCUMENT_STATUS_BADGE, DOCUMENT_STATUS_LABELS, moneyText, type IInventoryDocument, type IInventoryWarehouse, type InventoryOperations } from "@/lib/inventory/interface";
 import { inventoryDocumentHref, newInventoryDocumentHref } from "@/lib/inventory/routes";
 import type { FilterGroup } from "@/lib/listSearch";
+import BackorderBadge from "./BackorderBadge";
 import InitialLoadImport from "./InitialLoadImport";
 
 /** Documentos de inventario, los más recientes primero. */
@@ -22,6 +23,7 @@ export default function DocumentsList({
   page,
   limit,
   warehouses,
+  branchFilter,
   can,
   canImport,
   showCosts,
@@ -32,6 +34,8 @@ export default function DocumentsList({
   page: number;
   limit: number;
   warehouses: IInventoryWarehouse[];
+  // Filtro Sucursal (por defecto la actual del selector); null sin Sucursales
+  branchFilter: FilterGroup | null;
   // Qué documentos puede crear (acciones de la vista en Usuarios › Permisos)
   can: Pick<InventoryOperations, "createInitial" | "createTransfer" | "createAdjustment" | "createConsumption">;
   // Carga inicial por Excel: crear y aplicar, y que la configuración lo permita
@@ -42,10 +46,12 @@ export default function DocumentsList({
 }) {
   const [importing, setImporting] = useState(false);
   const filterGroups: FilterGroup[] = [
+    ...(branchFilter ? [branchFilter] : []),
     {
       key: "status",
       label: "Estatus",
       options: [
+        { value: "open", label: "Pendientes (sin aplicar)" },
         { value: "draft", label: "Borradores" },
         { value: "confirmed", label: "Confirmados" },
         { value: "pending", label: "Por autorizar" },
@@ -54,6 +60,7 @@ export default function DocumentsList({
         { value: "cancelled", label: "Cancelados" },
       ],
     },
+    { key: "backorder", label: "Backorder", options: [{ value: "yes", label: "Solo backorders y por recibir" }] },
     { key: "warehouseId", label: "Almacén", options: warehouses.filter((item) => item.type !== "transit").map((item) => ({ value: item.id, label: `${item.code} · ${item.name}` })) },
   ];
 
@@ -116,7 +123,10 @@ export default function DocumentsList({
                             {doc.folio ?? "Borrador"}
                           </Link>
                         </td>
-                        <td>{doc.typeLabel}</td>
+                        <td>
+                          {doc.typeLabel}
+                          {doc.backorderOf && <BackorderBadge stage={doc.backorderStage} folio={doc.backorderOf.folio} size="xs" className="ml-2" />}
+                        </td>
                         <td className="whitespace-nowrap">{doc.date}</td>
                         <td>
                           {doc.warehouseCode}

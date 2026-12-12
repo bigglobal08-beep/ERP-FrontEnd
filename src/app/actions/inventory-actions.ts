@@ -19,7 +19,7 @@ import type {
 
 // Inventario de la empresa de la sesión (pestaña Inventario de la Configuración de Sucursales); el back valida los permisos.
 // Ruta real en disco: el proxy reescribe /app hacia /tenant/app
-const revalidate = { path: "/tenant/app/branches/settings", type: "layout" } as const;
+const revalidate = { path: "/tenant/app/inventory/settings", type: "layout" } as const;
 
 export async function fetchInventorySettings() {
   return runAction(() => apiRequest<IInventorySettings>("GET", "/tenant/inventory/settings"));
@@ -31,7 +31,7 @@ export async function updateInventorySettings(data: Partial<InventorySettingsInp
 
 // ---- Existencias, documentos y kardex ----
 
-const revalidateInventory = { path: "/tenant/app/branches/inventory", type: "layout" } as const;
+const revalidateInventory = { path: "/tenant/app/inventory", type: "layout" } as const;
 
 export async function fetchInventoryWarehouses() {
   return runAction(() => apiRequest<IInventoryWarehouse[]>("GET", "/tenant/inventory/options/warehouses"));
@@ -60,7 +60,7 @@ export async function fetchKardex(args: { productId: string; warehouseId?: strin
   return runAction(() => apiRequest<IKardexRow[]>("GET", "/tenant/inventory/kardex", { query: args }));
 }
 
-export async function fetchInventoryDocuments(args: { page?: number; limit?: number; search?: string; type?: string; status?: string; warehouseId?: string }) {
+export async function fetchInventoryDocuments(args: { page?: number; limit?: number; search?: string; type?: string; status?: string; backorder?: boolean; warehouseId?: string; branchId?: string }) {
   return runAction(() => apiRequest<IInventoryDocument[]>("GET", "/tenant/inventory/documents", { query: args }));
 }
 
@@ -78,7 +78,23 @@ export async function updateInventoryDocument(id: string, data: Partial<Inventor
 
 // Aplica el borrador: folio y movimientos en el kardex (todo o nada)
 // Almacenistas (Surtió / Recibió) que se capturan con la acción
-export type StaffInput = { pickerId?: string | null; receiverId?: string | null };
+export type StaffInput = {
+  pickerId?: string | null;
+  receiverId?: string | null;
+  // Traspaso sin existencia suficiente: dejar pendiente lo que falta o cerrarlo (con motivo)
+  shortage?: "backorder" | "close";
+  shortageReason?: string | null;
+};
+
+// Traspaso: pedido contra disponible por renglón en el origen, y la política de faltantes (dataExtra)
+export async function fetchTransferAvailability(id: string) {
+  return runAction(() =>
+    apiRequest<{ lineId: string; productId: string; productName: string; requested: number; available: number; availableSerials?: string[] }[]>(
+      "GET",
+      `/tenant/inventory/documents/${pathId(id)}/availability`,
+    ),
+  );
+}
 
 export async function applyInventoryDocument(id: string, staff: StaffInput = {}) {
   return runAction(() => apiRequest<IInventoryDocument>("POST", `/tenant/inventory/documents/${pathId(id)}/apply`, { body: { ...staff } }), revalidateInventory);
@@ -156,7 +172,7 @@ export async function applyInitialLoad(warehouseId: string, date: string, formDa
 
 // ---- Conteos ----
 
-export async function fetchCounts(args: { page?: number; limit?: number; search?: string; status?: string; warehouseId?: string }) {
+export async function fetchCounts(args: { page?: number; limit?: number; search?: string; status?: string; warehouseId?: string; branchId?: string }) {
   return runAction(() => apiRequest<IInventoryCount[]>("GET", "/tenant/inventory/counts", { query: args }));
 }
 
@@ -181,6 +197,13 @@ export async function cancelCount(id: string) {
 }
 
 // Traspaso entre sucursales: se recibe completo en el destino
-export async function receiveTransfer(id: string, staff: StaffInput = {}) {
-  return runAction(() => apiRequest<IInventoryDocument>("POST", `/tenant/inventory/documents/${pathId(id)}/receive`, { body: { ...staff } }), revalidateInventory);
+/** Recepción: sin received, llegó completo; si no llegó todo, difference dice qué pasa con lo que falta. */
+export type ReceiveInput = StaffInput & {
+  received?: { lineId: string; quantity: number; serials?: string[] }[];
+  difference?: "transit" | "close";
+  differenceReason?: string | null;
+};
+
+export async function receiveTransfer(id: string, input: ReceiveInput = {}) {
+  return runAction(() => apiRequest<IInventoryDocument>("POST", `/tenant/inventory/documents/${pathId(id)}/receive`, { body: { ...input } }), revalidateInventory);
 }

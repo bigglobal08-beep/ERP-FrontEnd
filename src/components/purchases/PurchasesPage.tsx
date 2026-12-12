@@ -1,0 +1,105 @@
+import Link from "next/link";
+import {
+  fetchPurchaseBuyerOptions,
+  fetchPurchaseNeighbors,
+  fetchPurchaseOrders,
+  fetchPurchaseTaxOptions,
+  fetchPurchaseWarehouseOptions,
+  findPurchaseOrder,
+} from "@/app/actions/purchases-actions";
+import DocumentStatusBar from "@/components/ui/DocumentStatusBar";
+import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/PendingNavigation";
+import RecordPager from "@/components/ui/navigation/RecordPager";
+import PageTitle from "@/components/ui/PageTitle";
+import { FormSkeleton } from "@/components/ui/skeleton/ListSkeletons";
+import StateMessage from "@/components/ui/StateMessage";
+import { branchFilterGroup } from "@/lib/inventory/routes";
+import { listHref, parseListOrder, parseListParams, type RawSearchParams } from "@/lib/listParams";
+import { PURCHASE_STATUS_LABELS, PURCHASE_STEPS, type PurchaseOperations } from "@/lib/purchases/interface";
+import { parsePurchaseFilters, purchasePath, PURCHASES_PERMISSION, PURCHASES_REQUIRED_MODULES, type PurchaseView } from "@/lib/purchases/routes";
+import { canOperate, moduleAccess } from "@/lib/tenantAuth/access";
+import { getCurrentTenantUser } from "@/lib/tenantSession";
+import PurchaseOrderForm from "./PurchaseOrderForm";
+import PurchasesList from "./PurchasesList";
+
+const Breadcrumbs = ({ view, current, params = {} }: { view: PurchaseView; current: string; params?: RawSearchParams }) => (
+  <div className="breadcrumbs mb-2 text-sm">
+    <ul>
+      <li>
+        <Link href={listHref(purchasePath(view), params)}>{view === "orders" ? "Órdenes de compra" : "Cotizaciones"}</Link>
+      </li>
+      <li>{current}</li>
+    </ul>
+  </div>
+);
+
+/** Página de Cotizaciones u Órdenes de compra: ?id= ficha, ?view_type=form alta, sin nada la lista. */
+export default async function PurchasesPage({ view, searchParams }: { view: PurchaseView; searchParams: Promise<RawSearchParams> }) {
+  const [params, { user, modules, branches, currentBranchId }] = await Promise.all([searchParams, getCurrentTenantUser()]);
+  if (!PURCHASES_REQUIRED_MODULES.every((key) => modules.some((module) => module.key === key))) {
+    return <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el módulo de Compras (requiere también Inventario, Sucursales y Proveedores)." />;
+  }
+  const access = moduleAccess(user, PURCHASES_PERMISSION);
+  if (!access.read) return <StateMessage variant="forbidden" message="No tienes permiso para ver las compras." />;
+  // Acciones de Usuarios › Permisos: sin ellas no se ven sus botones
+  const can: PurchaseOperations = {
+    createQuotation: canOperate(access, "createQuotation", "create"),
+    send: canOperate(access, "send", "update"),
+    confirm: canOperate(access, "confirm", "update"),
+    revert: canOperate(access, "revert", "update"),
+    cancel: canOperate(access, "cancel", "delete"),
+  };
+  const { id, page, limit } = parseListParams(params);
+  const filters = parsePurchaseFilters(params, view, currentBranchId);
+
+  if (id || params.view_type === "form") {
+    const [warehouses, taxes, buyers] = await Promise.all([fetchPurchaseWarehouseOptions(), fetchPurchaseTaxOptions(), fetchPurchaseBuyerOptions()]);
+    const options = { warehouses: warehouses.data ?? [], taxes: taxes.data ?? [], buyers: buyers.data ?? [] };
+
+    if (id) {
+      const [res, neighbors] = await Promise.all([findPurchaseOrder(id), fetchPurchaseNeighbors(id, filters, parseListOrder(params))]);
+      if (!res.success || !res.data) return <StateMessage variant="error" message={res.message} />;
+      const order = res.data;
+      const pager = neighbors.success ? neighbors.data : null;
+      const recordHref = (otherId: string | null) => (otherId ? listHref(purchasePath(view), params, { id: otherId }) : null);
+      return (
+        <PendingNavigationRoot>
+          <Breadcrumbs view={view} current={order.folio} params={params} />
+          <PageTitle title={`${order.status === "draft" || order.status === "sent" ? "Cotización" : "Orden de compra"} ${order.folio}`}>
+            <DocumentStatusBar steps={PURCHASE_STEPS} current={order.status} offLabel={PURCHASE_STATUS_LABELS[order.status]} />
+            {pager && <RecordPager position={pager.position} total={pager.total} previousHref={recordHref(pager.previousId)} nextHref={recordHref(pager.nextId)} />}
+          </PageTitle>
+          <PendingSwap skeleton={<FormSkeleton />}>
+            <PurchaseOrderForm key={`${order.id}-${order.updatedAt}`} order={order} {...options} canEdit={access.update} can={can} />
+          </PendingSwap>
+        </PendingNavigationRoot>
+      );
+    }
+
+    if (!can.createQuotation) return <StateMessage variant="forbidden" message="No tienes permiso para crear cotizaciones." />;
+    const defaultWarehouseId = options.warehouses.find((item) => item.branchId === currentBranchId)?.id;
+    return (
+      <>
+        <Breadcrumbs view="quotations" current="Nueva" />
+        <PageTitle title="Nueva cotización" />
+        <PurchaseOrderForm key="new" {...options} canEdit can={can} defaultWarehouseId={defaultWarehouseId} />
+      </>
+    );
+  }
+
+  const res = await fetchPurchaseOrders({ page, limit }, filters, parseListOrder(params));
+  if (!res.success) return <StateMessage variant="error" message={res.message} />;
+  return (
+    <PendingNavigationRoot>
+      <PurchasesList
+        view={view}
+        orders={res.data ?? []}
+        total={res.total ?? 0}
+        page={res.page ?? page}
+        limit={res.limit ?? limit}
+        branchFilter={branchFilterGroup(branches, currentBranchId)}
+        canCreate={can.createQuotation}
+      />
+    </PendingNavigationRoot>
+  );
+}
