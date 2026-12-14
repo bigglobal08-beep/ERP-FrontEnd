@@ -76,7 +76,11 @@ export default function StockList({
                           </td>
                           <td className="whitespace-nowrap">
                             {row.warehouseCode}
-                            {!row.available && <span className="badge badge-ghost badge-xs ml-1">No disponible</span>}
+                            {!row.available && (
+                              <span className="badge badge-ghost badge-xs ml-1">
+                                {row.locationFunction === "receiving" ? "Por acomodar" : row.locationFunction === "quarantine" ? "En cuarentena" : "No disponible"}
+                              </span>
+                            )}
                           </td>
                           <td className="font-mono text-xs">{row.locationCode ?? "-"}</td>
                           <td className="text-xs">

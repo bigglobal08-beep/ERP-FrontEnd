@@ -37,7 +37,7 @@ export const isQuotation = (status: PurchaseStatus) => status === "draft" || sta
 export interface IPurchaseLine {
   id: string;
   productId: string;
-  product: { id: string; sku: string | null; name: string; tracking: "none" | "lot" | "serial" } | null;
+  product: { id: string; sku: string | null; name: string; tracking: "none" | "lot" | "serial"; expiryTracking: boolean; requiresInspection: boolean } | null;
   description: string;
   quantity: number;
   unitPrice: number;
@@ -162,6 +162,42 @@ export interface PurchaseOperations {
   confirm: boolean;
   revert: boolean;
   cancel: boolean;
+  // Recibir, devolver, cerrar lo que no entregó el proveedor y liberar o rechazar de Cuarentena
+  receive: boolean;
+  createReturn: boolean;
+  closeShortage: boolean;
+  inspect: boolean;
+}
+
+/** Recepción o devolución de una orden (GET /orders/:id/documents). */
+export interface IPurchaseDocumentRef {
+  id: string;
+  type: "purchase_receipt" | "purchase_return";
+  typeLabel: string;
+  folio: string | null;
+  date: string;
+  status: string;
+  lineCount: number;
+  total: number | null;
+  reason: string | null;
+  fromInspection: boolean;
+}
+
+export interface IStockKeeperOption {
+  id: string;
+  name: string;
+  source: "employee" | "user";
+  position: string | null;
+}
+
+export interface ReceiveInput {
+  date?: string;
+  exchangeRate?: number | null;
+  receiverId: string;
+  notes?: string | null;
+  lines: { purchaseLineId: string; quantity: number; lotName?: string | null; expiryDate?: string | null; serials?: string[] }[];
+  shortage?: "backorder" | "close";
+  shortageReason?: string | null;
 }
 
 const moneyFormats = new Map<string, Intl.NumberFormat>();

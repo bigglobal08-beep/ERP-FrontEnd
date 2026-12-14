@@ -10,7 +10,7 @@ export const INVENTORY_SETTINGS_PERMISSION = "inventory-settings";
 /** Pantalla de Inventario: pestañas Existencias y Documentos; la ficha de un documento con ?id=. */
 export const INVENTORY_PATH = "/app/inventory/stock";
 export const INVENTORY_PERMISSION = "inventory-operations";
-export type InventoryTab = "stock" | "documents" | "counts";
+export type InventoryTab = "stock" | "documents" | "counts" | "putaway";
 export const inventoryTabHref = (tab: InventoryTab) => `${INVENTORY_PATH}?tab=${tab}`;
 export const inventoryCountHref = (id: string) => `${INVENTORY_PATH}?tab=counts&id=${encodeURIComponent(id)}`;
 export const newInventoryCountHref = `${INVENTORY_PATH}?tab=counts&view_type=form`;

@@ -90,7 +90,7 @@ export const inventoryDocumentSchema = z
 /** ¿El renglón entra? (carga inicial siempre; ajuste si es sobrante) */
 export const lineEntry = (mode: "entry" | "exit" | "byDirection", direction: "in" | "out" | null | undefined) =>
   mode === "entry" || (mode === "byDirection" && direction === "in");
-export const documentMode = (type: InventoryDocumentType) => (type === "initial" ? "entry" : type === "adjustment" ? "byDirection" : "exit");
+export const documentMode = (type: InventoryDocumentType) => (type === "initial" || type === "purchase_receipt" ? "entry" : type === "adjustment" ? "byDirection" : "exit");
 
 export type InventoryDocumentSchemaInput = z.input<typeof inventoryDocumentSchema>;
 export type InventoryDocumentSchemaType = z.output<typeof inventoryDocumentSchema>;

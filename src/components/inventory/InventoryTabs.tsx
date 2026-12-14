@@ -4,6 +4,7 @@ import { inventoryTabHref, type InventoryTab } from "@/lib/inventory/routes";
 const TABS = [
   { id: "stock", label: "Existencias" },
   { id: "documents", label: "Documentos" },
+  { id: "putaway", label: "Por acomodar" },
   { id: "counts", label: "Conteos" },
 ] as const;
 

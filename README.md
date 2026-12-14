@@ -353,17 +353,67 @@ Antes de programar compras, ventas, inventario, productos y facturación hay que
   - `components/inventory/BackorderBadge.tsx`: **Backorder** (amarillo, faltó al enviar) o **Por recibir** (azul, no llegó al recibir), en el título del documento y en la lista. Las notas de liga dicen "Lo que no llegó sigue en tránsito en…" / "No llegó al recibir…". El renglón muestra "Pedido X · enviado Y · recibido Z".
   - Configuración › Inventario › **Recepción de traspasos incompleta**; el filtro de Documentos se llama "Solo backorders y por recibir".
 - **Configuración de faltantes en traspasos:** con el interruptor apagado, la opción propuesta queda fija en dejar pendiente; texto de ayuda corregido.
-- **Compras (módulo `purchase-purchase`)**: páginas `app/tenant/app/purchases/{quotations,orders,settings}`; `receipts` y `returns` con aviso de "próximamente".
+- **Compras (módulo `purchase-purchase`, la llave creada en el admin; `PURCHASES_MODULE` en `lib/purchases/routes.ts`)**: páginas `app/tenant/app/purchases/{quotations,orders,settings}`; `receipts` y `returns` con aviso de "próximamente".
   - `components/purchases/PurchasesPage.tsx` (lista, ficha y alta de las dos vistas), `PurchasesList.tsx`, `PurchaseOrderForm.tsx` y `PurchaseSettingsForm.tsx`; `lib/purchases/{interface,routes}.ts`, `app/actions/purchases-actions.ts`, `schemas/purchase-order.schema.ts`.
   - Cotización: proveedor y producto con búsqueda en el back (proponen moneda, comprador, nombre e impuestos de compra), renglones con `FieldOne2many` (cantidad, precio, descuento, impuestos e importe), totales en vivo y total en pesos si es USD. Botones de flujo según estado y permisos (Marcar como enviada, Regresar a borrador, Confirmar orden, Cancelar con motivo); al confirmar pasa a Órdenes de compra. La orden muestra la tabla de recepción (pedido, recibido, pendiente) y la bitácora de estados.
   - Listas con buscador, filtros (Sucursal con la actual por defecto, Estatus con "Pendientes de recibir", Moneda), columnas ordenables, avance de recepción y paginador en la ficha.
 
 **Pendientes**
 
-- [ ] Compras fase 2: Recepciones (con cuarentena) y Devoluciones; marca "Requiere inspección" en el producto.
+- [x] Compras fase 2: Recepciones (con cuarentena) y Devoluciones; marca "Requiere inspección" en el producto. Hecho, ver abajo.
 - [ ] Compras: importación y exportación por plantilla; compra por empaque o unidad de compra.
 - [ ] Revisar si el folio en el Kardex también debe navegar con `Link` (hoy recarga la página).
 - [ ] Ejercicio de flujo de punta a punta; kardex avanzado por almacén (al final); "Olvidé mi contraseña".
+
+### 14/12/2026: Compras fase 2 (recepción, cuarentena y devolución) y recepción con acomodo
+
+**Cambios** (probado en el navegador; ver el README del back para el flujo)
+
+- **Orden de compra:** botón **Recibir** (confirmada o recibida parcial) con `components/purchases/ReceiveDialog.tsx`: lo que llegó por renglón (por defecto lo pendiente), lote y caducidad o series según el producto (etiqueta "Inspección"), Recibió, tipo de cambio del día en USD y, si queda pendiente, dejarlo abierto con el proveedor o cerrarlo con motivo. Botón **Cerrar lo que falta** (recibida parcial). Nota con las ligas a sus recepciones y devoluciones; la tabla de recepción muestra pedido, recibido, devuelto y pendiente.
+- **Recepciones y Devoluciones:** `components/purchases/PurchaseDocsPage.tsx` (lista y detalle), `PurchaseDocsList.tsx` (filtro "Con algo en Cuarentena" en recepciones) y `PurchaseReceiptView.tsx` (renglones con lote o serie, ubicación, costo, devuelto e inspección; **Liberar** —pasa a Recepción—, **Rechazar** y **Devolver** por renglón, con motivo y quién lo hizo).
+- **Inventario › Por acomodar** (`components/inventory/PutawayList.tsx`, pestaña `?tab=putaway`): lo que está en Recepción con los documentos y las OC de origen (si un renglón junta varias, todas con su cantidad; el buscador las encuentra todas), cuánto lleva ahí y la ubicación sugerida ("(fija)" o "(con existencia)"); se marca, se ajusta cantidad y ubicación, se elige Acomodó y se aplica el acomodo (uno por almacén). Buscador por producto, SKU, lote o folio y filtro de sucursal.
+- **Existencias:** lo que está en Recepción dice "Por acomodar" y lo de Cuarentena "En cuarentena" (no disponible).
+- **Producto:** interruptor "Requiere inspección de calidad" en la pestaña Inventario.
+- Tipos nuevos en `lib/inventory/interface.ts`: Recepción de compra, Devolución a proveedor y Acomodo (se ven en Documentos y el kardex; solo lectura).
+
+**Pendientes**
+
+- [x] Aviso de lote caducado o por caducar al recibir; "En Recepción" en minutos. Hecho, ver abajo.
+- [ ] Compras: importación y exportación por plantilla; compra por empaque o unidad de compra.
+- [x] Revisar si el folio en el Kardex también debe navegar con `Link` (hoy recarga la página). Hecho, ver abajo.
+- [x] Ejercicio de flujo de punta a punta. Hecho con el comité; kardex avanzado por almacén (al final); "Olvidé mi contraseña".
+
+### 14/12/2026 (tarde): ubicación fija al acomodar, avisos de caducidad y ejercicio con el comité
+
+**Cambios** (probado en el navegador con el comité)
+
+- **Por acomodar:** casilla "Guardar como ubicación fija" (marcada por defecto) en los renglones cuyo producto no tiene ubicación fija en ese almacén, solo para quien puede editar ese campo de Productos; el mensaje final dice cuántas se guardaron. "En Recepción" muestra minutos cuando lleva menos de una hora.
+- **Recibir (Compras):** la caducidad ya pasada se marca en rojo ("Ya caducó: no contará como disponible") y, al aplicar, los lotes caducados o por caducar salen en un aviso ("Recepción aplicada con avisos").
+- **Devolver (Compras):** campo "Sale de" para elegir la ubicación donde está la mercancía (por defecto donde se recibió; si ya se acomodó, su rack). Antes solo salía de Recepción.
+- **Kardex:** el folio navega con `Link` (ya no recarga la página).
+- **Nuevo conteo:** `CountStartForm` pasa `readMode={false}`; sin eso `FormLayout` no pintaba el botón **Iniciar conteo**. Los demás formularios sin `readMode` traen sus propios botones.
+- **Guion de demostración** (documento compartido): siete ejercicios de Compras e Inventario con lo que hay que revisar y preguntas para el comité; al comité le agradó el flujo.
+
+**Pendientes**
+
+- [ ] Observaciones del comité sobre el ejercicio: recibidas, ver "Pendiente para el 15/12/2026" abajo.
+- [ ] Conteo en estado "Contando": abrir listo para capturar, sin "Editar" (por confirmar).
+- [ ] Compras: importación y exportación por plantilla; compra por empaque o unidad de compra.
+- [ ] Kardex avanzado por almacén (al final); "Olvidé mi contraseña".
+### Pendiente para el 15/12/2026: observaciones del comité (Compras y renglones de documentos)
+
+Recibidas el 14/12 después del ejercicio. Se inician mañana; lo marcado "por confirmar" se decide antes de programar.
+
+1. **Columnas visibles en los renglones de los documentos** (empezando por la OC): en el componente genérico de renglones (`FieldOne2many`), cada documento marca qué columnas son opcionales (en la OC: descripción, descuento, impuestos, importe; producto, cantidad y precio siempre visibles) y un botón "Columnas" con casillas. Propuesta: la elección se guarda en el usuario (le sigue a cualquier equipo). *Por confirmar:* si aplica también a las columnas de las listas.
+2. **Contador de días contra la fecha programada en la lista de OC:** columna "Entrega": confirmada o recibida parcial → "Faltan N días" / "Hoy" (amarillo) / "Atrasada N días" (rojo); recibida → días antes o después contra la fecha de recepción (KPI de cumplimiento del proveedor); sin fecha → "-". Filtro "Atrasadas". *Por confirmar:* si también va en Cotizaciones.
+3. **Comprador en la lista de OC:** columna Comprador y filtro Comprador con "Mis compras" (el back ya filtra por `buyerId`).
+4. **Usuario de la sesión como comprador automático en la OC.** Propuesta: siempre el de la sesión (hoy propone el comprador del proveedor), editable. *Por confirmar.*
+5. **Marcar las OC con devoluciones:** etiqueta "Con devolución" en la lista y en el título de la ficha, y filtro "Con devoluciones" (renglones con `returnedQuantity > 0`).
+6. **Carpintería de los renglones de captura** (componente genérico, todos los documentos):
+   - Estilo tipo hoja de cálculo: campos al ras de la celda, sin margen ni borde propio; la celda activa con borde de color por dentro; error en rojo; renglones más bajos.
+   - Navegación con teclado (propuesta): Tab o Enter a la siguiente celda; Enter en el último campo crea un renglón.
+   - Productos: primera columna **SKU** (busca por SKU o nombre y al elegir muestra solo el SKU); segunda **Descripción** con el nombre del producto, **no editable**. *Por confirmar:* si en compras la descripción debe seguir editable (nombre como lo maneja el proveedor).
+
 
 
 ---

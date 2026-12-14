@@ -92,6 +92,8 @@ export interface IProduct {
   tracking: ProductTracking;
   expiryTracking: boolean;
   shelfLifeDays: number | null;
+  // Compras: lo recibido entra a Cuarentena hasta liberarlo o rechazarlo
+  requiresInspection: boolean;
   // Existencia disponible: en la sucursal actual (null sin sucursal) y en toda la empresa. null: sin Inventario o
   // con Existencias ocultas para el usuario. Solo en las respuestas (no se captura)
   stock?: { branch: number | null; global: number } | null;

@@ -1,11 +1,14 @@
 "use client";
 
-import { Ban, CheckCircle2, Send, Undo2 } from "lucide-react";
+import { Ban, CheckCircle2, PackageCheck, PackageX, Send, Undo2 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import {
+  closePurchaseShortage,
   createPurchaseOrder,
+  receivePurchase,
   fetchPurchaseProductOptions,
   fetchPurchaseSupplierOptions,
   purchaseFlow,
@@ -23,7 +26,7 @@ import FormFields from "@/components/ui/form/FormFields";
 import FormGroup from "@/components/ui/form/FormGroup";
 import FormLayout from "@/components/ui/form/FormLayout";
 import StatusHistory from "@/components/ui/history/StatusHistory";
-import { modalConfirm, modalError, modalPrompt, modalSuccess, withLoading } from "@/components/ui/modal/modal";
+import { modalConfirm, modalError, modalPrompt, modalSuccess, modalWarning, withLoading } from "@/components/ui/modal/modal";
 import useActionError from "@/hooks/useActionError";
 import useZodForm from "@/hooks/useZodForm";
 import {
@@ -31,6 +34,7 @@ import {
   lineAmounts,
   PURCHASE_STATUS_LABELS,
   purchaseMoney,
+  type IPurchaseDocumentRef,
   type IPurchaseOrder,
   type IPurchaseProductOption,
   type IPurchaseSupplierOption,
@@ -38,8 +42,10 @@ import {
   type IPurchaseWarehouseOption,
   type PurchaseCurrency,
   type PurchaseOperations,
+  type ReceiveInput,
 } from "@/lib/purchases/interface";
-import { purchaseHref } from "@/lib/purchases/routes";
+import { purchaseHref, RECEIPTS_PATH, RETURNS_PATH } from "@/lib/purchases/routes";
+import ReceiveDialog from "./ReceiveDialog";
 import {
   newPurchaseLine,
   purchaseOrderSchema,
@@ -126,6 +132,8 @@ export default function PurchaseOrderForm({
   canEdit,
   can,
   defaultWarehouseId,
+  documents = [],
+  allowCloseShortage = false,
 }: {
   order?: IPurchaseOrder;
   warehouses: IPurchaseWarehouseOption[];
@@ -136,6 +144,10 @@ export default function PurchaseOrderForm({
   can: PurchaseOperations;
   // Alta: almacén propuesto (el primero de la sucursal actual)
   defaultWarehouseId?: string;
+  // Recepciones y devoluciones de la orden
+  documents?: IPurchaseDocumentRef[];
+  // La configuración permite cerrar lo que el proveedor no entregó
+  allowCloseShortage?: boolean;
 }) {
   const isCreate = !order;
   const router = useRouter();
@@ -199,6 +211,37 @@ export default function PurchaseOrderForm({
     else router.refresh();
   };
 
+  const [receiving, setReceiving] = useState(false);
+  const canClose = allowCloseShortage && can.closeShortage;
+
+  const receive = async (input: ReceiveInput) => {
+    if (!order) return;
+    setReceiving(false);
+    const res = await withLoading(receivePurchase(order.id, input), "Recibiendo...");
+    if (!res.success) return modalError(res.message);
+    // Lotes caducados o por caducar: se avisa, no detiene la recepción
+    const warnings = (res.dataExtra?.warnings as string[] | undefined) ?? [];
+    if (warnings.length) await modalWarning(`${res.message}\n\n${warnings.join("\n")}`, { title: "Recepción aplicada con avisos" });
+    else await modalSuccess(res.message);
+    router.refresh();
+  };
+
+  const closeShortage = async () => {
+    if (!order) return;
+    const text = await modalPrompt(`Lo que falta de ${order.folio} ya no se espera y la orden queda recibida. ¿Por qué se cierra?`, {
+      title: "Cerrar lo que falta",
+      label: "Motivo",
+      minLength: 3,
+      maxLength: 300,
+      confirmText: "Cerrar",
+    });
+    if (text === null) return;
+    const res = await withLoading(closePurchaseShortage(order.id, text.trim()), "Guardando...");
+    if (!res.success) return modalError(res.message);
+    await modalSuccess(res.message);
+    router.refresh();
+  };
+
   const status = order?.status;
   const received = !!order?.lines?.some((line) => line.receivedQuantity > 0);
 
@@ -224,12 +267,35 @@ export default function PurchaseOrderForm({
               Confirmar orden
             </button>
           )}
+          {(status === "confirmed" || status === "partial") && can.receive && (
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => setReceiving(true)}>
+              <PackageCheck className="size-4" />
+              Recibir
+            </button>
+          )}
+          {status === "partial" && canClose && (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={closeShortage}>
+              <PackageX className="size-4" />
+              Cerrar lo que falta
+            </button>
+          )}
           {(status === "draft" || status === "sent" || status === "confirmed") && !received && can.cancel && (
             <button type="button" className="btn btn-ghost btn-sm text-error" onClick={() => flow("cancel")}>
               <Ban className="size-4" />
               Cancelar
             </button>
           )}
+        </div>
+      )}
+      {order && receiving && <ReceiveDialog order={order} canClose={canClose} onSubmit={receive} onClose={() => setReceiving(false)} />}
+      {!!documents.length && (
+        <div role="note" className="alert alert-soft mb-3 flex-wrap text-sm">
+          <span className="font-medium">Recepciones y devoluciones:</span>
+          {documents.map((doc) => (
+            <Link key={doc.id} href={`${doc.type === "purchase_receipt" ? RECEIPTS_PATH : RETURNS_PATH}?id=${encodeURIComponent(doc.id)}`} className="link font-mono">
+              {doc.folio}
+            </Link>
+          ))}
         </div>
       )}
       {order?.closeReason && (
@@ -314,6 +380,7 @@ export default function PurchaseOrderForm({
                       <th>Producto</th>
                       <th className="text-right">Pedido</th>
                       <th className="text-right">Recibido</th>
+                      <th className="text-right">Devuelto</th>
                       <th className="text-right">Pendiente</th>
                     </tr>
                   </thead>
@@ -325,6 +392,7 @@ export default function PurchaseOrderForm({
                           <td>{line.description}</td>
                           <td className="text-right tabular-nums">{line.quantity}</td>
                           <td className="text-right tabular-nums">{line.receivedQuantity}</td>
+                          <td className="text-right tabular-nums">{line.returnedQuantity || "-"}</td>
                           <td className={`text-right tabular-nums ${pending > 0 ? "text-warning font-semibold" : ""}`}>{pending || "-"}</td>
                         </tr>
                       );

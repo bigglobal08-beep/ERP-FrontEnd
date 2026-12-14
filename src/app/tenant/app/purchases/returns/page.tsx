@@ -1,12 +1,13 @@
-import PageTitle from "@/components/ui/PageTitle";
-import StateMessage from "@/components/ui/StateMessage";
+import { Suspense } from "react";
+import PurchaseDocsPage from "@/components/purchases/PurchaseDocsPage";
+import LoadingPage from "@/components/ui/LoadingPage";
+import type { RawSearchParams } from "@/lib/listParams";
 
-// Pendiente: Las devoluciones a proveedor llegan en la siguiente entrega de la fase 2.
-export default function Page() {
+// Documentos de inventario de Compras ligados a la orden: lista y detalle en la misma página
+export default function PageReturns({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
   return (
-    <>
-      <PageTitle title="Devoluciones" />
-      <StateMessage message="Las devoluciones a proveedor llegan en la siguiente entrega de la fase 2." />
-    </>
+    <Suspense fallback={<LoadingPage message="Cargando devoluciones..." />}>
+      <PurchaseDocsPage kind="returns" searchParams={searchParams} />
+    </Suspense>
   );
 }

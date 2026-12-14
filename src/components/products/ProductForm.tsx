@@ -307,6 +307,12 @@ export default function ProductForm({
                   hint="Propone la caducidad al recibir; vacío = se captura a mano"
                 />
               </ConditionalRender>
+              <FieldBoolean<Values>
+                name="requiresInspection"
+                label="Requiere inspección de calidad"
+                variant="toggle"
+                hint="Lo que se compra entra a Cuarentena hasta liberarlo o rechazarlo"
+              />
             </FormGroup>
           )}
           {/* Existencias por sucursal y almacén (solo si el usuario las ve y hay Inventario) */}

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { fetchCounts, fetchInventoryDocuments, fetchInventoryWarehouses, fetchStock, findCount, findInventoryDocument } from "@/app/actions/inventory-actions";
+import { fetchCounts, fetchInventoryDocuments, fetchInventoryWarehouses, fetchPendingPutaway, fetchStock, findCount, findInventoryDocument } from "@/app/actions/inventory-actions";
+import PutawayList from "@/components/inventory/PutawayList";
 import BackorderBadge from "@/components/inventory/BackorderBadge";
 import CountForm from "@/components/inventory/CountForm";
 import CountsList from "@/components/inventory/CountsList";
@@ -59,11 +60,12 @@ async function InventoryView({ searchParams }: { searchParams: Promise<RawSearch
     cancel: canOperate(access, "cancel", "delete"),
     closeShortage: canOperate(access, "closeShortage", "update"),
     closeReceiptShortage: canOperate(access, "closeReceiptShortage", "update"),
+    putaway: canOperate(access, "putaway", "update"),
     finishCount: canOperate(access, "finishCount", "update"),
   };
 
   const rawTab = first(params.tab);
-  const tab = rawTab === "documents" || rawTab === "counts" ? rawTab : "stock";
+  const tab = rawTab === "documents" || rawTab === "counts" || rawTab === "putaway" ? rawTab : "stock";
   const { id, page, limit, search } = parseListParams(params);
   const warehouseId = objectId(first(params.warehouseId));
   const warehousesRes = await fetchInventoryWarehouses();
@@ -149,6 +151,30 @@ async function InventoryView({ searchParams }: { searchParams: Promise<RawSearch
       <InventoryTabs current={tab} />
     </>
   );
+
+  // Pendientes de acomodar: lo que está en Recepción (ya es existencia, todavía no disponible)
+  if (tab === "putaway") {
+    const res = await fetchPendingPutaway({ branchId, warehouseId });
+    if (!res.success) return <StateMessage variant="error" message={res.message} />;
+    const text = search.toLowerCase();
+    const rows = (res.data ?? []).filter(
+      (row) =>
+        !text ||
+        [row.product?.name, row.product?.sku, row.lotName, ...row.sources.flatMap((source) => [source.folio, source.purchaseFolio])].some((value) =>
+          value?.toLowerCase().includes(text),
+        ),
+    );
+    return (
+      <PutawayList
+        key={rows.map((row) => `${row.quantId}:${row.quantity}`).join("|")}
+        rows={rows}
+        branchFilter={branchFilter}
+        canPutaway={can.putaway}
+        canSetFixed={!!res.dataExtra?.canSetFixed}
+        tabs={tabs}
+      />
+    );
+  }
 
   if (tab === "counts") {
     const status = first(params.status);

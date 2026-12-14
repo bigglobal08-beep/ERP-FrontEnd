@@ -1,7 +1,9 @@
 import Link from "next/link";
 import {
   fetchPurchaseBuyerOptions,
+  fetchPurchaseDocuments,
   fetchPurchaseNeighbors,
+  fetchPurchaseSettings,
   fetchPurchaseOrders,
   fetchPurchaseTaxOptions,
   fetchPurchaseWarehouseOptions,
@@ -48,6 +50,10 @@ export default async function PurchasesPage({ view, searchParams }: { view: Purc
     confirm: canOperate(access, "confirm", "update"),
     revert: canOperate(access, "revert", "update"),
     cancel: canOperate(access, "cancel", "delete"),
+    receive: canOperate(access, "receive", "update"),
+    createReturn: canOperate(access, "createReturn", "update"),
+    closeShortage: canOperate(access, "closeShortage", "update"),
+    inspect: canOperate(access, "inspect", "update"),
   };
   const { id, page, limit } = parseListParams(params);
   const filters = parsePurchaseFilters(params, view, currentBranchId);
@@ -57,7 +63,12 @@ export default async function PurchasesPage({ view, searchParams }: { view: Purc
     const options = { warehouses: warehouses.data ?? [], taxes: taxes.data ?? [], buyers: buyers.data ?? [] };
 
     if (id) {
-      const [res, neighbors] = await Promise.all([findPurchaseOrder(id), fetchPurchaseNeighbors(id, filters, parseListOrder(params))]);
+      const [res, neighbors, documents, settings] = await Promise.all([
+        findPurchaseOrder(id),
+        fetchPurchaseNeighbors(id, filters, parseListOrder(params)),
+        fetchPurchaseDocuments(id),
+        fetchPurchaseSettings(),
+      ]);
       if (!res.success || !res.data) return <StateMessage variant="error" message={res.message} />;
       const order = res.data;
       const pager = neighbors.success ? neighbors.data : null;
@@ -70,7 +81,15 @@ export default async function PurchasesPage({ view, searchParams }: { view: Purc
             {pager && <RecordPager position={pager.position} total={pager.total} previousHref={recordHref(pager.previousId)} nextHref={recordHref(pager.nextId)} />}
           </PageTitle>
           <PendingSwap skeleton={<FormSkeleton />}>
-            <PurchaseOrderForm key={`${order.id}-${order.updatedAt}`} order={order} {...options} canEdit={access.update} can={can} />
+            <PurchaseOrderForm
+              key={`${order.id}-${order.updatedAt}`}
+              order={order}
+              {...options}
+              canEdit={access.update}
+              can={can}
+              documents={documents.data ?? []}
+              allowCloseShortage={!!settings.data?.allowCloseShortage}
+            />
           </PendingSwap>
         </PendingNavigationRoot>
       );

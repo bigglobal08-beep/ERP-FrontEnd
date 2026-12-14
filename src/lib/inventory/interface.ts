@@ -41,7 +41,9 @@ export const RESERVATION_POLICIES: { value: ReservationPolicy; label: string; hi
 // ---- Existencias, documentos y kardex ----
 
 export type ProductTracking = "none" | "lot" | "serial";
-export type InventoryDocumentType = "initial" | "consumption" | "adjustment" | "transfer";
+// Recepción de compra y devolución a proveedor las crea Compras (se aplican en un paso)
+export type InventoryDocumentType = "initial" | "consumption" | "adjustment" | "transfer" | "purchase_receipt" | "purchase_return" | "putaway";
+export const PURCHASE_DOCUMENT_TYPES: InventoryDocumentType[] = ["purchase_receipt", "purchase_return"];
 /** Ajuste: in = sobrante (entra), out = faltante (sale). */
 export type LineDirection = "in" | "out";
 // Ciclo base: borrador (sin folio) → confirmado (folio) → aplicado; cancelado conserva el folio
@@ -88,6 +90,8 @@ export interface IInventoryLocation {
   name: string;
   /** Recepción / Embarque (de paso): no sirven como ubicación fija. */
   system: boolean;
+  // storage, picking, receiving, shipping, quarantine (se acomoda solo en almacenaje y surtido)
+  function?: string;
 }
 
 export interface IInventoryLine {
@@ -110,6 +114,10 @@ export interface IInventoryLine {
   // Recibido parcialmente: lo enviado (quantity / serials es lo recibido)
   shippedQuantity?: number | null;
   shippedSerials?: string[] | null;
+  // Compras: renglón de la orden, lo devuelto y la inspección en Cuarentena
+  purchaseLineId?: string | null;
+  returnedQuantity?: number;
+  inspection?: { pending: number; pendingSerials: string[]; released: number; rejected: number } | null;
   // Traspaso: ubicación en el almacén destino
   destLocationId: string | null;
   destLocationCode: string | null;
@@ -150,6 +158,14 @@ export interface IInventoryDocument {
   backorders?: { id: string; folio: string | null; status: InventoryDocumentStatus; stage?: "send" | "receive" | null }[];
   // send = faltó existencia al enviar (Backorder); receive = no llegó al recibir (Por recibir)
   backorderStage?: "send" | "receive" | null;
+  // Compras: orden, proveedor, tipo de cambio y (devolución) la recepción de la que sale
+  purchaseOrderId?: string | null;
+  purchaseFolio?: string | null;
+  supplierName?: string | null;
+  currency?: "MXN" | "USD" | null;
+  exchangeRate?: number | null;
+  receiptId?: string | null;
+  fromInspection?: boolean;
   // Almacenistas: Surtió y Recibió (nombre en ese momento)
   picker?: { source: "employee" | "user"; id: string; name: string } | null;
   receiver?: { source: "employee" | "user"; id: string; name: string } | null;
@@ -197,6 +213,8 @@ export interface IStockRow {
   warehouseName: string | null;
   warehouseCode: string | null;
   available: boolean;
+  // Función de la ubicación (receiving = por acomodar, quarantine = en Cuarentena)
+  locationFunction?: string | null;
   // Mercancía nuestra: cuenta en el valor aunque no esté disponible (merma, consignación en cliente)
   valued: boolean;
   locationId: string | null;
@@ -272,6 +290,8 @@ export interface InventoryOperations {
   closeShortage: boolean;
   // Al recibir: cerrar lo que no llegó como faltante (merma)
   closeReceiptShortage: boolean;
+  // Acomodar lo que está en Recepción (Pendientes de acomodar)
+  putaway: boolean;
   finishCount: boolean;
 }
 
@@ -281,7 +301,9 @@ export function documentStatusSteps(type: InventoryDocumentType, interBranch = f
       ? ["draft", "pending", "done"]
       : type === "transfer" && interBranch
         ? ["draft", "confirmed", "in_transit", "done"]
-        : ["draft", "confirmed", "done"];
+        : type === "purchase_receipt" || type === "purchase_return" || type === "putaway"
+          ? ["done"]
+          : ["draft", "confirmed", "done"];
   return keys.map((value) => ({ value, label: DOCUMENT_STATUS_LABELS[value] }));
 }
 
@@ -290,6 +312,9 @@ export const DOCUMENT_TYPE_LABELS: Record<InventoryDocumentType, string> = {
   consumption: "Consumo interno",
   adjustment: "Ajuste",
   transfer: "Traspaso",
+  purchase_receipt: "Recepción de compra",
+  purchase_return: "Devolución a proveedor",
+  putaway: "Acomodo",
 };
 /** Tipos que se aplican con la autorización de un autorizador de ajustes. */
 export const APPROVAL_DOCUMENT_TYPES: InventoryDocumentType[] = ["consumption", "adjustment"];
@@ -354,3 +379,36 @@ export const COUNT_SCOPES: { value: CountScope; label: string; hint: string }[] 
 ];
 export const COUNT_STATUS_LABELS: Record<CountStatus, string> = { counting: "Contando", done: "Terminado", cancelled: "Cancelado" };
 export const COUNT_STATUS_BADGE: Record<CountStatus, string> = { counting: "badge-info", done: "badge-success", cancelled: "badge-neutral" };
+
+/** Renglón de Pendientes de acomodar: lo que está en la ubicación de Recepción de un almacén. */
+export interface IPendingPutaway {
+  quantId: string;
+  warehouseId: string;
+  warehouseCode: string;
+  warehouseName: string;
+  branchId: string;
+  locationId: string;
+  locationCode: string;
+  productId: string;
+  product: { sku: string | null; name: string; tracking: string } | null;
+  lotKind: "lot" | "serial" | null;
+  lotName: string | null;
+  expiryDate: string | null;
+  quantity: number;
+  // Documentos con los que llegó lo que hay en Recepción (y su orden de compra), el más antiguo primero; since = desde
+  // cuándo espera lo más antiguo
+  sources: { documentId: string; folio: string; type: InventoryDocumentType; purchaseFolio: string | null; quantity: number }[];
+  since: string | null;
+  // Sugerida: la ubicación fija del producto o donde ya hay existencia
+  suggestedLocationId: string | null;
+  suggestedReason: "fixed" | "stock" | null;
+  // Ya tiene ubicación fija en ese almacén: al acomodar no se ofrece guardarla
+  hasFixed: boolean;
+}
+
+export interface PutawayInput {
+  warehouseId: string;
+  pickerId: string;
+  notes?: string | null;
+  lines: { productId: string; lotName?: string | null; serials?: string[]; quantity: number; fromLocationId: string; toLocationId: string; setFixed?: boolean }[];
+}

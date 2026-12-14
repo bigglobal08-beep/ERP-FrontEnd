@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { fetchKardex } from "@/app/actions/inventory-actions";
 import FormDialog from "@/components/ui/modal/FormDialog";
@@ -89,9 +90,9 @@ export default function KardexDialog({
                 <tr key={row.id} className="hover:bg-base-200">
                   <td className="whitespace-nowrap">{row.date}</td>
                   <td className="whitespace-nowrap">
-                    <a href={inventoryDocumentHref(row.documentId)} className="link link-hover font-mono text-xs" title={DOCUMENT_TYPE_LABELS[row.documentType]}>
+                    <Link href={inventoryDocumentHref(row.documentId)} className="link link-hover font-mono text-xs" title={DOCUMENT_TYPE_LABELS[row.documentType]}>
                       {row.folio}
-                    </a>
+                    </Link>
                   </td>
                   <td className="text-xs whitespace-nowrap">{row.origin ?? row.warehouseCode}</td>
                   <td className="text-xs whitespace-nowrap">{row.destination ?? "-"}</td>

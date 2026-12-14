@@ -12,9 +12,11 @@ import type {
   IInventorySettings,
   IInventoryWarehouse,
   IKardexRow,
+  IPendingPutaway,
   IStockRow,
   InventoryDocumentInput,
   InventorySettingsInput,
+  PutawayInput,
 } from "@/lib/inventory/interface";
 
 // Inventario de la empresa de la sesión (pestaña Inventario de la Configuración de Sucursales); el back valida los permisos.
@@ -206,4 +208,14 @@ export type ReceiveInput = StaffInput & {
 
 export async function receiveTransfer(id: string, input: ReceiveInput = {}) {
   return runAction(() => apiRequest<IInventoryDocument>("POST", `/tenant/inventory/documents/${pathId(id)}/receive`, { body: { ...input } }), revalidateInventory);
+}
+
+// ---- Pendientes de acomodar y acomodo (de Recepción a su ubicación) ----
+
+export async function fetchPendingPutaway(args: { branchId?: string; warehouseId?: string } = {}) {
+  return runAction(() => apiRequest<IPendingPutaway[]>("GET", "/tenant/inventory/putaway", { query: args }));
+}
+
+export async function putawayStock(input: PutawayInput) {
+  return runAction(() => apiRequest<IInventoryDocument>("POST", "/tenant/inventory/putaway", { body: { ...input } }), revalidateInventory);
 }
