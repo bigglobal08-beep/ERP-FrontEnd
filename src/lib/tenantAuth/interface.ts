@@ -1,7 +1,4 @@
-import type {
-  ICompanyModuleAssigned,
-  ICompanyModuleChild,
-} from "@/lib/companyModules/interface";
+import type { ICompanyModuleAssigned, ICompanyModuleChild } from "@/lib/companyModules/interface";
 import type { IMenuItem } from "@/lib/menu/interface";
 import type { ThemePreference } from "@/lib/theme";
 

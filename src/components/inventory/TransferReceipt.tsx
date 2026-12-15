@@ -167,9 +167,10 @@ export default function TransferReceipt({
       </div>
       {difference && <ReceiptDifferenceDialog lines={difference} canClose={canCloseDifference} onSubmit={submit} onClose={() => setDifference(null)} />}
       <div className="overflow-x-auto">
-        <table className="table table-sm">
+        <table className="one2many-grid table table-sm">
           <thead>
             <tr>
+              <th className="w-10 text-right">#</th>
               <th>Producto</th>
               <th>Lote / series</th>
               <th className="text-right">Enviado</th>
@@ -178,8 +179,9 @@ export default function TransferReceipt({
             </tr>
           </thead>
           <tbody>
-            {(document.lines ?? []).map((line) => (
+            {(document.lines ?? []).map((line, index) => (
               <tr key={line.id}>
+                <td className="text-base-content/60 text-right tabular-nums">{index + 1}</td>
                 <td>{line.product ? `${line.product.sku ? `${line.product.sku} · ` : ""}${line.product.name}` : line.productId}</td>
                 <td className="text-xs">{line.lotName ?? (line.serials.length ? `${line.serials.length} series` : "-")}</td>
                 <td className="text-right tabular-nums">

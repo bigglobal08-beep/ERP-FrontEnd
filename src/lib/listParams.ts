@@ -1,7 +1,6 @@
 export type RawSearchParams = Record<string, string | string[] | undefined>;
 
-const first = (value: string | string[] | undefined) =>
-  Array.isArray(value) ? value[0] : value;
+const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
 // Normaliza los searchParams de las listas (el backend acepta limit hasta 100)
 export function parseListParams(params: RawSearchParams) {

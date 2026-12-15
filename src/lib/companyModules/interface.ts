@@ -23,10 +23,7 @@ export interface ICompanyModule {
   updatedAt: string;
 }
 
-export type ICompanyModuleAssigned = Omit<
-  ICompanyModule,
-  "id" | "createdAt" | "updatedAt"
->;
+export type ICompanyModuleAssigned = Omit<ICompanyModule, "id" | "createdAt" | "updatedAt">;
 
 export interface ICompanyModuleDirectory {
   companyClientId: string;

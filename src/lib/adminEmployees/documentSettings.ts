@@ -3,15 +3,7 @@
 export const LOGO_SLOTS = ["primary", "secondary"] as const;
 export type LogoSlot = (typeof LOGO_SLOTS)[number];
 
-export const DOCUMENT_FORMATS = [
-  "permissions",
-  "vacations",
-  "vacationReceipt",
-  "overtime",
-  "penalties",
-  "certificates",
-  "absenceActs",
-] as const;
+export const DOCUMENT_FORMATS = ["permissions", "vacations", "vacationReceipt", "overtime", "penalties", "certificates", "absenceActs"] as const;
 export type DocumentFormat = (typeof DOCUMENT_FORMATS)[number];
 
 export const DOCUMENT_TEXT_FIELDS = ["title", "intro", "closing", "footer"] as const;
@@ -65,5 +57,4 @@ export const DOCUMENTS_FIELD = "documents";
 export const DOCUMENT_PREVIEW_PATH = "/app/admin-employees/configSystem/preview";
 
 export const isLogoSlot = (value: string): value is LogoSlot => (LOGO_SLOTS as readonly string[]).includes(value);
-export const isDocumentFormat = (value: string): value is DocumentFormat =>
-  (DOCUMENT_FORMATS as readonly string[]).includes(value);
+export const isDocumentFormat = (value: string): value is DocumentFormat => (DOCUMENT_FORMATS as readonly string[]).includes(value);

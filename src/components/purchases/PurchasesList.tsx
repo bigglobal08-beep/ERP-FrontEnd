@@ -12,7 +12,8 @@ import { TableSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StateMessage from "@/components/ui/StateMessage";
 import { listHref } from "@/lib/listParams";
 import type { FilterGroup } from "@/lib/listSearch";
-import { PURCHASE_STATUS_BADGE, PURCHASE_STATUS_LABELS, purchaseMoney, type IPurchaseOrder } from "@/lib/purchases/interface";
+import { deliveryCounter, PURCHASE_STATUS_BADGE, PURCHASE_STATUS_LABELS, purchaseMoney, type IPurchaseOrder } from "@/lib/purchases/interface";
+import PurchasesActions from "./PurchasesActions";
 import { newQuotationHref, purchaseFilterGroups, purchasePath, type PurchaseView } from "@/lib/purchases/routes";
 
 const shortDate = (value: string | null) =>
@@ -26,6 +27,7 @@ export default function PurchasesList({
   page,
   limit,
   branchFilter,
+  buyers,
   canCreate,
 }: {
   view: PurchaseView;
@@ -35,6 +37,8 @@ export default function PurchasesList({
   limit: number;
   // Filtro Sucursal (por defecto la actual del selector)
   branchFilter: FilterGroup | null;
+  // Usuarios para el filtro Comprador
+  buyers: { id: string; name: string }[];
   // Crear cotizaciones (permiso y acción de la vista)
   canCreate: boolean;
 }) {
@@ -49,11 +53,12 @@ export default function PurchasesList({
       <ListToolbar
         createLabel="Nueva cotización"
         createHref={canCreate ? newQuotationHref : undefined}
-        filterGroups={purchaseFilterGroups(view, branchFilter)}
+        filterGroups={purchaseFilterGroups(view, branchFilter, buyers)}
         searchPlaceholder="Buscar por folio, proveedor, referencia o producto..."
+        actions={<PurchasesActions view={view} canImport={canCreate} />}
       />
       <ListBody>
-        <PendingSwap skeleton={<TableSkeleton rows={10} columns={isOrders ? 9 : 8} />}>
+        <PendingSwap skeleton={<TableSkeleton rows={10} columns={isOrders ? 11 : 9} />}>
           {!orders.length ? (
             <StateMessage message={isOrders ? "Sin órdenes de compra." : "Sin cotizaciones."} />
           ) : (
@@ -66,6 +71,8 @@ export default function PurchasesList({
                     <th>Referencia</th>
                     <SortableHeader field="date" label="Fecha" />
                     <SortableHeader field="expectedDate" label="Entrega" />
+                    {isOrders && <th>Días</th>}
+                    <th>Comprador</th>
                     <th>Almacén</th>
                     <SortableHeader field="total" label="Total" className="text-right" align="right" />
                     {isOrders && <th className="text-right">Recibido</th>}
@@ -84,6 +91,17 @@ export default function PurchasesList({
                       <td className="text-sm">{order.supplierReference ?? "-"}</td>
                       <td className="whitespace-nowrap">{shortDate(order.date)}</td>
                       <td className="whitespace-nowrap">{shortDate(order.expectedDate)}</td>
+                      {isOrders && (
+                        <td className="whitespace-nowrap">
+                          {(() => {
+                            const counter = deliveryCounter(order);
+                            if (!counter) return "-";
+                            const tone = { normal: "", warning: "badge-warning", error: "badge-error", success: "badge-success" }[counter.tone];
+                            return <span className={`badge badge-soft badge-sm ${tone}`}>{counter.text}</span>;
+                          })()}
+                        </td>
+                      )}
+                      <td className="text-sm">{order.buyerName ?? "-"}</td>
                       <td>
                         {order.warehouseCode} <span className="text-base-content/60 text-xs">{order.branchName}</span>
                       </td>
@@ -91,6 +109,7 @@ export default function PurchasesList({
                       {isOrders && <td className="text-right tabular-nums">{Math.round(order.receivedRatio * 100)}%</td>}
                       <td>
                         <span className={`badge badge-soft badge-sm ${PURCHASE_STATUS_BADGE[order.status]}`}>{PURCHASE_STATUS_LABELS[order.status]}</span>
+                        {order.hasReturns && <span className="badge badge-error badge-soft badge-sm ml-1">Con devolución</span>}
                       </td>
                     </tr>
                   ))}

@@ -30,7 +30,16 @@ export interface IInventorySettings {
 
 export type InventorySettingsInput = Pick<
   IInventorySettings,
-  "reservationPolicy" | "initialLoadMethods" | "negativeStockApproverIds" | "adjustmentApproverIds" | "expiryAlertDays" | "stockKeeperPositionIds" | "stockKeeperUserPositions" | "shortageDefault" | "allowCloseShortage" | "allowCloseReceiptShortage"
+  | "reservationPolicy"
+  | "initialLoadMethods"
+  | "negativeStockApproverIds"
+  | "adjustmentApproverIds"
+  | "expiryAlertDays"
+  | "stockKeeperPositionIds"
+  | "stockKeeperUserPositions"
+  | "shortageDefault"
+  | "allowCloseShortage"
+  | "allowCloseReceiptShortage"
 >;
 
 export const RESERVATION_POLICIES: { value: ReservationPolicy; label: string; hint: string }[] = [
@@ -42,7 +51,17 @@ export const RESERVATION_POLICIES: { value: ReservationPolicy; label: string; hi
 
 export type ProductTracking = "none" | "lot" | "serial";
 // Recepción de compra y devolución a proveedor las crea Compras (se aplican en un paso)
-export type InventoryDocumentType = "initial" | "consumption" | "adjustment" | "transfer" | "purchase_receipt" | "purchase_return" | "putaway";
+export type InventoryDocumentType =
+  | "initial"
+  | "consumption"
+  | "adjustment"
+  | "transfer"
+  | "purchase_receipt"
+  | "purchase_return"
+  | "putaway"
+  // Ventas: surtido (a Embarque, o de regreso si se rechaza) y salida por venta
+  | "sale_pick"
+  | "sale_exit";
 export const PURCHASE_DOCUMENT_TYPES: InventoryDocumentType[] = ["purchase_receipt", "purchase_return"];
 /** Ajuste: in = sobrante (entra), out = faltante (sale). */
 export type LineDirection = "in" | "out";
@@ -116,6 +135,8 @@ export interface IInventoryLine {
   shippedSerials?: string[] | null;
   // Compras: renglón de la orden, lo devuelto y la inspección en Cuarentena
   purchaseLineId?: string | null;
+  // Partida del documento de origen (orden de compra o pedido): el # que hereda
+  orderLineNumber?: number | null;
   returnedQuantity?: number;
   inspection?: { pending: number; pendingSerials: string[]; released: number; rejected: number } | null;
   // Traspaso: ubicación en el almacén destino
@@ -228,6 +249,37 @@ export interface IStockRow {
   averageCost: number | null; // null: costos ocultos (Usuarios › Permisos)
 }
 
+/** Existencias por producto y almacén: a la mano, no disponible, apartado por pedidos y disponible para vender. */
+export interface IStockProductRow {
+  id: string;
+  productId: string;
+  product: IInventoryProduct | null;
+  warehouseId: string;
+  warehouseName: string | null;
+  warehouseCode: string | null;
+  // Almacén de uso General (vende); en los demás el disponible es 0
+  sellable: boolean;
+  onHand: number;
+  // Recepción (por acomodar), Cuarentena o lote caducado
+  notAvailable: number;
+  reserved: number;
+  available: number;
+  averageCost: number | null;
+  valued: boolean;
+}
+
+/** Pedido de venta que tiene apartado un producto en un almacén. */
+export interface IStockReservation {
+  orderId: string;
+  folio: string;
+  client: string;
+  expectedDate: string | null;
+  confirmedAt: string | null;
+  reserved: number;
+  // Surtido y en Embarque (aún no sale)
+  inShipping: number;
+}
+
 export interface IKardexRow {
   id: string;
   // De dónde viene y a dónde va, con ubicación: "MA · A" → "CU · 1"; del otro lado de lo que no es traspaso, el tipo de documento
@@ -301,7 +353,7 @@ export function documentStatusSteps(type: InventoryDocumentType, interBranch = f
       ? ["draft", "pending", "done"]
       : type === "transfer" && interBranch
         ? ["draft", "confirmed", "in_transit", "done"]
-        : type === "purchase_receipt" || type === "purchase_return" || type === "putaway"
+        : type === "purchase_receipt" || type === "purchase_return" || type === "putaway" || type === "sale_pick" || type === "sale_exit"
           ? ["done"]
           : ["draft", "confirmed", "done"];
   return keys.map((value) => ({ value, label: DOCUMENT_STATUS_LABELS[value] }));
@@ -315,6 +367,8 @@ export const DOCUMENT_TYPE_LABELS: Record<InventoryDocumentType, string> = {
   purchase_receipt: "Recepción de compra",
   purchase_return: "Devolución a proveedor",
   putaway: "Acomodo",
+  sale_pick: "Surtido de venta",
+  sale_exit: "Salida por venta",
 };
 /** Tipos que se aplican con la autorización de un autorizador de ajustes. */
 export const APPROVAL_DOCUMENT_TYPES: InventoryDocumentType[] = ["consumption", "adjustment"];
@@ -410,5 +464,13 @@ export interface PutawayInput {
   warehouseId: string;
   pickerId: string;
   notes?: string | null;
-  lines: { productId: string; lotName?: string | null; serials?: string[]; quantity: number; fromLocationId: string; toLocationId: string; setFixed?: boolean }[];
+  lines: {
+    productId: string;
+    lotName?: string | null;
+    serials?: string[];
+    quantity: number;
+    fromLocationId: string;
+    toLocationId: string;
+    setFixed?: boolean;
+  }[];
 }

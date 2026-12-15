@@ -1,7 +1,8 @@
 "use server";
 
 import { apiRequest, listQuery, pathId, runAction } from "@/lib/api";
-import type { ListArgs } from "@/lib/definitions";
+import { MAX_IMPORT_FILE_BYTES, XLSX_TYPE, type IImportSummary } from "@/lib/import/interface";
+import type { ActionResponse, ListArgs } from "@/lib/definitions";
 import type { IInventoryDocument } from "@/lib/inventory/interface";
 import type {
   IPurchaseDocumentRef,
@@ -137,4 +138,25 @@ export async function fetchPurchaseLocations(warehouseId: string) {
       `/tenant/purchases/options/warehouses/${pathId(warehouseId)}/locations`,
     ),
   );
+}
+
+// Importación de cotizaciones por plantilla: review solo revisa; apply crea todas o ninguna (cada una con su folio)
+async function importPurchases(formData: FormData, mode: "review" | "apply"): Promise<ActionResponse<IImportSummary>> {
+  const file = formData.get("file");
+  if (!(file instanceof File) || !file.size) return { success: false, status: 400, message: "Elige el archivo de Excel" };
+  if (!file.name.toLowerCase().endsWith(".xlsx")) return { success: false, status: 415, message: "El archivo debe ser de Excel (.xlsx)" };
+  if (file.size > MAX_IMPORT_FILE_BYTES) return { success: false, status: 413, message: "El archivo pesa más de 5 MB" };
+  const data = await file.arrayBuffer();
+  return runAction(
+    () => apiRequest<IImportSummary>("POST", "/tenant/purchases/import", { query: { mode }, file: { data, contentType: XLSX_TYPE, name: file.name } }),
+    mode === "apply" ? revalidate : undefined,
+  );
+}
+
+export async function reviewPurchasesImport(formData: FormData) {
+  return importPurchases(formData, "review");
+}
+
+export async function applyPurchasesImport(formData: FormData) {
+  return importPurchases(formData, "apply");
 }

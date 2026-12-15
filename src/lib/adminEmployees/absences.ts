@@ -110,12 +110,10 @@ export const RUN_STATUS: Record<IAbsenceRun["status"], { label: string; badge: s
 export const ABSENCES_INFO =
   "Se generan solas cada día con el día anterior, a la hora de Configuración > Faltas, para quien tenía turno y no checó. Sin turno asignado no hay faltas.";
 export const PERIOD_CLOSED_TEXT = "La prenómina de ese periodo ya se cerró";
-export const CHECK_CANCEL_TEXT =
-  "Se canceló porque hay una checada de ese día. Si la checada no corresponde, anúlala en Checadas y procesa el día.";
+export const CHECK_CANCEL_TEXT = "Se canceló porque hay una checada de ese día. Si la checada no corresponde, anúlala en Checadas y procesa el día.";
 export const RUN_DAY_TEXT =
   "Revisa ese día otra vez: crea las faltas que falten y reactiva las que se cancelaron por una checada que después se anuló. No duplica ni toca las faltas que RH ya justificó o canceló.";
-export const PERMIT_CANCEL_TEXT =
-  "Se canceló porque un permiso autorizado cubre ese día. Si el permiso no corresponde, elimínalo en Permisos.";
+export const PERMIT_CANCEL_TEXT = "Se canceló porque un permiso autorizado cubre ese día. Si el permiso no corresponde, elimínalo en Permisos.";
 // Rango máximo del filtro y del botón "Procesar un día" (igual que el back)
 export const ABSENCE_MAX_DAYS = 62;
 
@@ -129,19 +127,14 @@ export function absenceKind(absence: Pick<IAbsence, "status" | "justified" | "ca
 }
 
 /** "09:00–18:00" o "—" sin turno ese día. */
-export const shiftText = (shiftDay: IAbsenceShiftDay | null) =>
-  shiftDay?.start && shiftDay.end ? `${shiftDay.start}–${shiftDay.end}` : "—";
+export const shiftText = (shiftDay: IAbsenceShiftDay | null) => (shiftDay?.start && shiftDay.end ? `${shiftDay.start}–${shiftDay.end}` : "—");
 
 /** Resultado de un día procesado, como lo pide la bitácora. */
 export function runResultText(run: IAbsenceRun): string {
   const summary = run.summary;
   if (!summary) return "—";
   if (summary.daySkip) return DAY_SKIP_LABELS[summary.daySkip];
-  const parts = [
-    `${summary.created} nuevas`,
-    `${summary.skipped.checked} checaron`,
-    `${summary.skipped.restDay} descanso`,
-  ];
+  const parts = [`${summary.created} nuevas`, `${summary.skipped.checked} checaron`, `${summary.skipped.restDay} descanso`];
   if (summary.reactivated > 0) parts.push(`${summary.reactivated} reactivadas`);
   if (summary.cancelled > 0) parts.push(`${summary.cancelled} canceladas`);
   if ((summary.skipped.permit ?? 0) > 0) parts.push(`${summary.skipped.permit} con permiso`);

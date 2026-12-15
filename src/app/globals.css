@@ -172,3 +172,56 @@ form[data-readonly="true"] :is(input, textarea)::placeholder {
   color: transparent;
 }
 
+
+/*
+ * Renglones de captura tipo hoja de cálculo (FieldOne2many variant="grid"): los campos ocupan la celda completa,
+ * sin margen ni borde propio; solo quedan las líneas de la tabla. La celda activa se marca por dentro con el color
+ * primario y la que tiene error, en rojo.
+ */
+.one2many-grid :is(th, td) {
+  border: 1px solid var(--color-base-300);
+}
+.one2many-grid td {
+  height: 2.25rem;
+  vertical-align: middle;
+}
+/* Solo las celdas con un campo van al ras; las de texto conservan su margen */
+.one2many-grid td:has(:is(.input, .select, .textarea, .cell-text):not(.modal *)) {
+  padding: 0;
+}
+.one2many-grid td .fieldset:not(.modal *),
+.one2many-grid td .fieldset .grid:not(.modal *) {
+  padding: 0;
+  gap: 0;
+}
+.one2many-grid td :is(.input, .select, .textarea):not(.modal *) {
+  width: 100%;
+  min-height: 2.25rem;
+  height: 2.25rem;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background-color: transparent;
+  outline: none;
+}
+.one2many-grid td :is(.input, .select, .textarea):not(.modal *):focus-within {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+.one2many-grid td :is(.input, .select, .textarea):not(.modal *):is(.input-error, .select-error, .textarea-error) {
+  outline: 2px solid var(--color-error);
+  outline-offset: -2px;
+}
+/* El mensaje de error se ve en el contorno rojo y al guardar; en la celda no cabe sin moverla */
+.one2many-grid td .fieldset .label:not(.modal *) {
+  display: none;
+}
+/* Texto de solo lectura dentro de la celda (ej. descripción del producto, importe) */
+.one2many-grid td .cell-text {
+  display: block;
+  padding: 0 0.75rem;
+  line-height: 2.25rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

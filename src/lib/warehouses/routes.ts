@@ -3,8 +3,7 @@
 export const WAREHOUSES_PATH = "/app/inventory/warehouses";
 export const warehouseHref = (id: string) => `${WAREHOUSES_PATH}?id=${encodeURIComponent(id)}`;
 /** Alta; con branchId el almacén nace ligado a esa sucursal (desde la ficha de la sucursal). */
-export const newWarehouseHref = (branchId?: string) =>
-  `${WAREHOUSES_PATH}?view_type=form${branchId ? `&branch_id=${encodeURIComponent(branchId)}` : ""}`;
+export const newWarehouseHref = (branchId?: string) => `${WAREHOUSES_PATH}?view_type=form${branchId ? `&branch_id=${encodeURIComponent(branchId)}` : ""}`;
 /** Sección de permisos de Almacenes. */
 export const WAREHOUSES_PERMISSION = "branches-warehouses";
 

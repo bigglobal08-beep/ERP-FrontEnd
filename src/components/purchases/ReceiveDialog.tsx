@@ -34,7 +34,9 @@ export default function ReceiveDialog({
 }) {
   const lines = (order.lines ?? []).filter((line) => line.quantity - line.receivedQuantity > 0);
   const [rows, setRows] = useState<Record<string, Row>>(() =>
-    Object.fromEntries(lines.map((line) => [line.id, { quantity: String(Math.max(line.quantity - line.receivedQuantity, 0)), lotName: "", expiryDate: "", serials: "" }])),
+    Object.fromEntries(
+      lines.map((line) => [line.id, { quantity: String(Math.max(line.quantity - line.receivedQuantity, 0)), lotName: "", expiryDate: "", serials: "" }]),
+    ),
   );
   const [keepers, setKeepers] = useState<IStockKeeperOption[]>([]);
   const [receiverId, setReceiverId] = useState("");
@@ -63,7 +65,8 @@ export default function ReceiveDialog({
     for (const line of picked) {
       const row = rows[line.id];
       if (line.product?.tracking === "lot" && !row.lotName.trim()) return setError(`${line.description}: captura el lote.`);
-      if (line.product?.tracking === "lot" && line.product.expiryTracking && !row.expiryDate) return setError(`${line.description}: captura la caducidad del lote.`);
+      if (line.product?.tracking === "lot" && line.product.expiryTracking && !row.expiryDate)
+        return setError(`${line.description}: captura la caducidad del lote.`);
     }
     if (leavesPending && shortage === "close" && reason.trim().length < 3) return setError("Escribe el motivo para cerrar lo que falta.");
     onSubmit({
@@ -83,12 +86,14 @@ export default function ReceiveDialog({
   return (
     <FormDialog title={`Recibir ${order.folio}`} onClose={onClose} wide="xl">
       <p className="text-base-content/70 mb-3 text-sm">
-        Entra a la ubicación de Recepción de {order.warehouseCode}; lo que requiere inspección, a Cuarentena. Captura lo que llegó de cada renglón (0 = no llegó).
+        Entra a la ubicación de Recepción de {order.warehouseCode}; lo que requiere inspección, a Cuarentena. Captura lo que llegó de cada renglón (0 = no
+        llegó).
       </p>
       <div className="border-base-300 rounded-box mb-4 overflow-x-auto border">
         <table className="table table-sm">
           <thead>
             <tr>
+              <th className="w-10 text-right">#</th>
               <th>Producto</th>
               <th className="text-right">Pendiente</th>
               <th>Llegó</th>
@@ -101,6 +106,7 @@ export default function ReceiveDialog({
               const tracking = line.product?.tracking ?? "none";
               return (
                 <tr key={line.id}>
+                  <td className="text-base-content/60 text-right tabular-nums">{line.number}</td>
                   <td>
                     {line.description}
                     {line.product?.requiresInspection && <span className="badge badge-warning badge-soft badge-xs ml-2">Inspección</span>}
@@ -124,7 +130,13 @@ export default function ReceiveDialog({
                   <td>
                     {tracking === "lot" && (
                       <div className="flex gap-2">
-                        <input className="input input-sm w-36" placeholder="Lote" maxLength={60} value={row.lotName} onChange={(event) => set(line.id, { lotName: event.target.value })} />
+                        <input
+                          className="input input-sm w-36"
+                          placeholder="Lote"
+                          maxLength={60}
+                          value={row.lotName}
+                          onChange={(event) => set(line.id, { lotName: event.target.value })}
+                        />
                         {line.product?.expiryTracking && (
                           <span className="flex flex-col">
                             <input
@@ -173,7 +185,14 @@ export default function ReceiveDialog({
         {order.currency === "USD" && (
           <label className="flex flex-col gap-1 text-sm">
             <span className="font-medium">Tipo de cambio del día *</span>
-            <input type="number" className="input input-sm w-full" min={0} step="0.0001" value={exchangeRate} onChange={(event) => setExchangeRate(event.target.value)} />
+            <input
+              type="number"
+              className="input input-sm w-full"
+              min={0}
+              step="0.0001"
+              value={exchangeRate}
+              onChange={(event) => setExchangeRate(event.target.value)}
+            />
           </label>
         )}
       </div>
@@ -198,7 +217,14 @@ export default function ReceiveDialog({
             </label>
           )}
           {shortage === "close" && (
-            <textarea className="textarea textarea-sm w-full" rows={2} maxLength={300} placeholder="Motivo (obligatorio)" value={reason} onChange={(event) => setReason(event.target.value)} />
+            <textarea
+              className="textarea textarea-sm w-full"
+              rows={2}
+              maxLength={300}
+              placeholder="Motivo (obligatorio)"
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+            />
           )}
         </div>
       )}

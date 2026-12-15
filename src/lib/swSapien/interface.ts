@@ -8,17 +8,14 @@ export type SwEnvironment = "test" | "production";
 // Proveedor de timbrado (PAC). Primera versión: solo SW sapien; los demás se agregan aquí y en el back
 export type BillingProvider = "sw-sapien";
 
-export const BILLING_PROVIDERS: { value: BillingProvider; label: string }[] = [
-  { value: "sw-sapien", label: "SW sapien" },
-];
+export const BILLING_PROVIDERS: { value: BillingProvider; label: string }[] = [{ value: "sw-sapien", label: "SW sapien" }];
 
 export const SW_ENVIRONMENTS: { value: SwEnvironment; label: string; url: string }[] = [
   { value: "test", label: "Pruebas", url: "https://services.test.sw.com.mx" },
   { value: "production", label: "Producción", url: "https://services.sw.com.mx" },
 ];
 
-export const swEnvironmentUrl = (environment: SwEnvironment) =>
-  SW_ENVIRONMENTS.find((env) => env.value === environment)?.url ?? "";
+export const swEnvironmentUrl = (environment: SwEnvironment) => SW_ENVIRONMENTS.find((env) => env.value === environment)?.url ?? "";
 
 export interface IBillingIssuer {
   rfc: string;

@@ -40,6 +40,8 @@ export interface IClient {
   priceList: string | null;
   salespersonId: string | null;
   salespersonName: string | null;
+  // Forma de envío preferida (Configuración de Ventas)
+  shippingMethodId?: string | null;
   creditDays: number;
   creditLimit: number | null;
   // Lo pone el back al pasar los días de crédito de 0 a más; cambiar los días no lo mueve
@@ -70,6 +72,7 @@ export interface ClientInput {
   billingEmails: string[];
   priceList: string | null;
   salespersonId: string | null;
+  shippingMethodId: string | null;
   creditDays: number;
   creditLimit: number | null;
   promissoryNote: number | null;

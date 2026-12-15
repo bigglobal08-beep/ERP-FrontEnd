@@ -1,0 +1,162 @@
+import Link from "next/link";
+import {
+  fetchSaleNeighbors,
+  fetchSaleOrders,
+  fetchSalespeopleOptions,
+  fetchSaleSettings,
+  fetchSaleTaxOptions,
+  fetchSaleWarehouseOptions,
+  fetchOrderShipments,
+  findSaleOrder,
+} from "@/app/actions/sales-actions";
+import DocumentStatusBar from "@/components/ui/DocumentStatusBar";
+import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/PendingNavigation";
+import RecordPager from "@/components/ui/navigation/RecordPager";
+import PageTitle from "@/components/ui/PageTitle";
+import { FormSkeleton } from "@/components/ui/skeleton/ListSkeletons";
+import StateMessage from "@/components/ui/StateMessage";
+import { branchFilterGroup } from "@/lib/inventory/routes";
+import { listHref, parseListOrder, parseListParams, type RawSearchParams } from "@/lib/listParams";
+import { SALE_STAGE_BADGE, SALE_STAGE_LABELS, SALE_STATUS_LABELS, SALE_STEPS, type SaleOperations } from "@/lib/sales/interface";
+import { parseSaleFilters, salePath, SALES_PERMISSION, SALES_REQUIRED_MODULES, type SaleView } from "@/lib/sales/routes";
+import { canOperate, moduleAccess } from "@/lib/tenantAuth/access";
+import { getCurrentTenantUser } from "@/lib/tenantSession";
+import SaleOrderForm from "./SaleOrderForm";
+import SalesList from "./SalesList";
+
+const Breadcrumbs = ({ view, current, params = {} }: { view: SaleView; current: string; params?: RawSearchParams }) => (
+  <div className="breadcrumbs mb-2 text-sm">
+    <ul>
+      <li>
+        <Link href={listHref(salePath(view), params)}>{view === "orders" ? "Pedidos" : "Cotizaciones"}</Link>
+      </li>
+      <li>{current}</li>
+    </ul>
+  </div>
+);
+
+/** Página de Cotizaciones o Pedidos de venta: ?id= ficha, ?view_type=form alta, sin nada la lista. */
+export default async function SalesPage({ view, searchParams }: { view: SaleView; searchParams: Promise<RawSearchParams> }) {
+  const [params, { user, modules, branches, currentBranchId }] = await Promise.all([searchParams, getCurrentTenantUser()]);
+  if (!SALES_REQUIRED_MODULES.every((key) => modules.some((module) => module.key === key))) {
+    return (
+      <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el módulo de Ventas (requiere también Inventario, Sucursales y Clientes)." />
+    );
+  }
+  const access = moduleAccess(user, SALES_PERMISSION);
+  if (!access.read) return <StateMessage variant="forbidden" message="No tienes permiso para ver las ventas." />;
+  // Acciones de Usuarios › Permisos: sin ellas no se ven sus botones
+  const can: SaleOperations = {
+    createQuotation: canOperate(access, "createQuotation", "create"),
+    send: canOperate(access, "send", "update"),
+    confirm: canOperate(access, "confirm", "update"),
+    revert: canOperate(access, "revert", "update"),
+    cancel: canOperate(access, "cancel", "delete"),
+    authorizePrice: canOperate(access, "authorizePrice", "update"),
+    authorizeDiscount: canOperate(access, "authorizeDiscount", "update"),
+    releaseCredit: canOperate(access, "releaseCredit", "update"),
+  };
+  const { id, page, limit } = parseListParams(params);
+  const filters = parseSaleFilters(params, view, currentBranchId, user.id);
+  const settingsRes = await fetchSaleSettings();
+  const settings = settingsRes.data;
+
+  if (id || params.view_type === "form") {
+    const [warehouses, taxes, salespeople] = await Promise.all([fetchSaleWarehouseOptions(), fetchSaleTaxOptions(), fetchSalespeopleOptions()]);
+    const options = {
+      warehouses: warehouses.data ?? [],
+      taxes: taxes.data ?? [],
+      salespeople: salespeople.data ?? [],
+      defaultPriceList: settings?.defaultPriceList ?? null,
+      shippingMethods: settings?.shippingMethods ?? [],
+      maxDiscount: settings?.maxDiscount ?? 0,
+    };
+
+    if (id) {
+      const [res, neighbors, shipments] = await Promise.all([
+        findSaleOrder(id),
+        fetchSaleNeighbors(id, filters, parseListOrder(params)),
+        fetchOrderShipments(id),
+      ]);
+      if (!res.success || !res.data) return <StateMessage variant="error" message={res.message} />;
+      const order = res.data;
+      const pager = neighbors.success ? neighbors.data : null;
+      const recordHref = (otherId: string | null) => (otherId ? listHref(salePath(view), params, { id: otherId }) : null);
+      return (
+        <PendingNavigationRoot>
+          <Breadcrumbs view={view} current={order.folio} params={params} />
+          <PageTitle title={`${order.status === "draft" || order.status === "sent" ? "Cotización" : "Pedido"} ${order.folio}`}>
+            {order.expired && <span className="badge badge-warning badge-soft badge-sm">Vencida</span>}
+            {order.warehouseStage && (
+              <span className={`badge badge-soft badge-sm ${SALE_STAGE_BADGE[order.warehouseStage]}`}>{SALE_STAGE_LABELS[order.warehouseStage]}</span>
+            )}
+            {order.backorder && <span className="badge badge-warning badge-soft badge-sm">Backorder</span>}
+            {order.hasReturns && <span className="badge badge-error badge-soft badge-sm">Con devolución</span>}
+            <DocumentStatusBar steps={SALE_STEPS} current={order.status} offLabel={SALE_STATUS_LABELS[order.status]} />
+            {pager && (
+              <RecordPager position={pager.position} total={pager.total} previousHref={recordHref(pager.previousId)} nextHref={recordHref(pager.nextId)} />
+            )}
+          </PageTitle>
+          <PendingSwap skeleton={<FormSkeleton />}>
+            <SaleOrderForm
+              key={`${order.id}-${order.updatedAt}`}
+              order={order}
+              {...options}
+              canEdit={access.update}
+              can={can}
+              fieldAccess={access.fields}
+              shipments={shipments.data ?? []}
+            />
+          </PendingSwap>
+        </PendingNavigationRoot>
+      );
+    }
+
+    if (!can.createQuotation) return <StateMessage variant="forbidden" message="No tienes permiso para crear cotizaciones." />;
+    // Almacén de ventas de la sucursal actual (si no hay, el primero de la sucursal)
+    const branchWarehouses = options.warehouses.filter((item) => item.branchId === currentBranchId);
+    const defaultWarehouseId = (branchWarehouses.find((item) => item.salesDefault) ?? branchWarehouses[0])?.id;
+    return (
+      <>
+        <Breadcrumbs view="quotations" current="Nueva" />
+        <PageTitle title="Nueva cotización" />
+        {!branchWarehouses.some((item) => item.salesDefault) && (
+          <div role="note" className="alert alert-soft mb-3 text-sm">
+            Tu sucursal no tiene almacén de ventas: márcalo en Inventario › Almacenes para que se proponga solo.
+          </div>
+        )}
+        <SaleOrderForm
+          key="new"
+          {...options}
+          canEdit
+          can={can}
+          fieldAccess={access.fields}
+          defaults={{
+            warehouseId: defaultWarehouseId,
+            attendedById: user.id,
+            validityDays: settings?.quotationValidityDays,
+            shippingMethodId: settings?.shippingMethods.find((item) => item.isDefault && item.active)?.id ?? null,
+          }}
+        />
+      </>
+    );
+  }
+
+  const [res, salespeople] = await Promise.all([fetchSaleOrders({ page, limit }, filters, parseListOrder(params)), fetchSalespeopleOptions()]);
+  if (!res.success) return <StateMessage variant="error" message={res.message} />;
+  return (
+    <PendingNavigationRoot>
+      <SalesList
+        view={view}
+        orders={res.data ?? []}
+        total={res.total ?? 0}
+        page={res.page ?? page}
+        limit={res.limit ?? limit}
+        branchFilter={branchFilterGroup(branches, currentBranchId)}
+        salespeople={salespeople.data ?? []}
+        shippingMethods={settings?.shippingMethods ?? []}
+        canCreate={can.createQuotation}
+      />
+    </PendingNavigationRoot>
+  );
+}

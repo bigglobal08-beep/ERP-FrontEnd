@@ -396,13 +396,13 @@ Antes de programar compras, ventas, inventario, productos y facturación hay que
 
 **Pendientes**
 
-- [ ] Observaciones del comité sobre el ejercicio: recibidas, ver "Pendiente para el 15/12/2026" abajo.
+- [x] Observaciones del comité sobre el ejercicio: hechas el 15/12, ver abajo.
 - [ ] Conteo en estado "Contando": abrir listo para capturar, sin "Editar" (por confirmar).
 - [ ] Compras: importación y exportación por plantilla; compra por empaque o unidad de compra.
 - [ ] Kardex avanzado por almacén (al final); "Olvidé mi contraseña".
-### Pendiente para el 15/12/2026: observaciones del comité (Compras y renglones de documentos)
+### 15/12/2026: observaciones del comité (Compras y renglones de documentos) — hecho
 
-Recibidas el 14/12 después del ejercicio. Se inician mañana; lo marcado "por confirmar" se decide antes de programar.
+Recibidas el 14/12 después del ejercicio; implementadas el 15/12 (decisiones: columnas solo en renglones, contador solo en Órdenes, descripción no editable, comprador = usuario de la sesión). Detalle abajo.
 
 1. **Columnas visibles en los renglones de los documentos** (empezando por la OC): en el componente genérico de renglones (`FieldOne2many`), cada documento marca qué columnas son opcionales (en la OC: descripción, descuento, impuestos, importe; producto, cantidad y precio siempre visibles) y un botón "Columnas" con casillas. Propuesta: la elección se guarda en el usuario (le sigue a cualquier equipo). *Por confirmar:* si aplica también a las columnas de las listas.
 2. **Contador de días contra la fecha programada en la lista de OC:** columna "Entrega": confirmada o recibida parcial → "Faltan N días" / "Hoy" (amarillo) / "Atrasada N días" (rojo); recibida → días antes o después contra la fecha de recepción (KPI de cumplimiento del proveedor); sin fecha → "-". Filtro "Atrasadas". *Por confirmar:* si también va en Cotizaciones.
@@ -414,6 +414,59 @@ Recibidas el 14/12 después del ejercicio. Se inician mañana; lo marcado "por c
    - Navegación con teclado (propuesta): Tab o Enter a la siguiente celda; Enter en el último campo crea un renglón.
    - Productos: primera columna **SKU** (busca por SKU o nombre y al elegir muestra solo el SKU); segunda **Descripción** con el nombre del producto, **no editable**. *Por confirmar:* si en compras la descripción debe seguir editable (nombre como lo maneja el proveedor).
 
+
+**Cambios del 15/12** (probado en el navegador con el comité)
+
+- **Renglones tipo hoja de cálculo (genérico):** `FieldOne2many` con `variant="grid"` (campos al ras de la celda, celda activa con borde primario y error en rojo; Enter avanza a la siguiente celda y en la última crea un renglón) y `columnsKey` (botón **Columnas**; columnas con `optional` / `defaultHidden`; la elección se guarda por usuario con `app/actions/preferences-actions.ts`). Estilos `.one2many-grid` y `.cell-text` en `globals.css` (solo las celdas con un campo van al ras; no aplica dentro de diálogos), reutilizables en tablas que no usan el componente.
+- **OC:** primera columna **SKU** (busca por SKU o nombre; al elegir muestra solo el SKU), **Descripción** con el nombre del producto sin editar; opcionales Descripción, Desc. %, Impuestos e Importe (`purchase-lines`). El comprador de una cotización nueva es el usuario de la sesión y ya no se toma del proveedor.
+- **Documentos de inventario:** los renglones pasan de tarjetas con diálogo a la tabla tipo hoja de cálculo (`components/inventory/InventoryLineCells.tsx`), con columnas según el tipo: Tipo (ajuste), SKU, Descripción, Ubicación, Lote, Caducidad, Cantidad (en productos por serie, "N series" abre el diálogo de series), Unidad, Destino con la ubicación sugerida (traspaso), Costo unit. e Importe, y Pedido / enviado / recibido. Columnas por tipo de documento (`inventory-<tipo>-lines`). El conteo y la recepción de traspasos usan el mismo estilo.
+- **Lista de OC:** columnas **Días** (contra la fecha programada: "Faltan N días", "Hoy", "Atrasada N días"; recibidas: "N días antes / tarde"; `deliveryCounter` en `lib/purchases/interface.ts`) y **Comprador**; filtros Estatus › **Atrasadas**, **Comprador** (con "Mis compras") y **Devoluciones** › "Con devoluciones"; etiqueta **Con devolución** en la lista y en el título de la ficha.
+- **Selector de opciones (genérico):** la lista de `FieldMany2one` y `FieldMany2many` puede ser más ancha que el campo (hasta 28rem) y la pista ocupa como máximo el 60 %, para que en columnas angostas no se parta la etiqueta.
+
+
+### 15/12/2026 (tarde): importación y exportación de órdenes de compra, y conteo listo para capturar
+
+- **Compras › Exportar a Excel** (Cotizaciones y Órdenes): menú de acciones de la lista (`components/purchases/PurchasesActions.tsx`). Descarga por el route handler `app/tenant/app/purchases/download/route.ts` (`kind=template|export`, `view`), que interpreta los filtros de la URL igual que la lista (sucursal actual y "Mis compras" incluidos). Una fila por renglón.
+- **Compras › Importar cotizaciones** (solo en Cotizaciones, con permiso de crearlas): reutiliza `ImportDialog` (revisar sin guardar, luego confirmar; todo o nada). Acciones `reviewPurchasesImport` / `applyPurchasesImport` en `purchases-actions.ts`; `PURCHASES_DOWNLOAD_PATH` y `purchasesTemplateHref` en `lib/purchases/routes.ts`; `lineRows` opcional en `IImportSummary`. El comité aprobó la idea.
+- **Inventario › Conteos:** un conteo en "Contando" abre listo para capturar, sin el botón Editar (`CountForm`: `readMode={!editable}`); terminado, cancelado o sin permiso queda solo de lectura.
+
+**Pendientes**
+
+- [ ] Ventas: definir con el comité políticas y propiedades antes de programar.
+- [ ] El resumen de `ImportDialog` muestra "Cambios: 0" en la importación de cotizaciones (siempre son altas); ocultarlo si estorba.
+- [ ] Compras por empaque / unidad de compra; fase 3 con Facturación.
+
+### 15/12/2026 (tarde): Ventas — cotización, pedido, surtido y envíos
+
+Módulo `sale-sale`. En el admin, hijos `/app/sales/quotations`, `/app/sales/orders`, `/app/sales/shipments`, `/app/sales/returns` y `/app/sales/settings`.
+
+- **Cotizaciones y Pedidos** (`components/sales/SalesPage.tsx`, `SalesList.tsx`, `SaleOrderForm.tsx`, `lib/sales/{interface,routes}.ts`, `app/actions/sales-actions.ts`, `schemas/sale-order.schema.ts`):
+  - Cabecera: cliente, referencia, lista de precios (solo lectura, la del cliente), sale de (almacén de ventas de la sucursal), vendedor (solo lectura, el del cliente), Atendió (sesión), fecha, vigencia, entrega, condición de pago, forma de envío y dirección (solo entrega propia/paquetería). Grupo **Datos fiscales**: forma de pago, método de pago y uso de CFDI (G03 por defecto).
+  - Renglones (grid): SKU, descripción, disponible, cantidad, **Lista** (precios del producto; los que no alcanzan la cantidad mínima la suben al elegirlos), **Precio** (editable; otro valor = "Libre"; solo lectura por permiso), Desc. % (oculta por defecto), impuestos (oculta), **Subtotal** y **Total + IVA**.
+  - Botones: marcar enviada, regresar a borrador, confirmar (con liberar crédito si rebasa el límite), actualizar precios y vigencia, apartar lo que falta, cancelar. Tabla de apartado, surtido, salió, entregado y backorder, y envíos del pedido.
+  - Lista con columnas Días, Vendedor, Atendió, Envío, Entrega y etiquetas; filtros (vencidas, por surtir, atrasados, backorder, Mis clientes, Mis ventas, forma de envío); exportar/importar por plantilla (`SalesActions.tsx`, `app/tenant/app/sales/download/route.ts`).
+- **Configuración de Ventas** (`SaleSettingsForm.tsx`): vigencia, tope de descuento, lista por defecto, "Puede revisar quien surtió" y formas de envío (grid).
+- **Surtido y envíos** (`ShipmentsPage.tsx`, `ToPickList.tsx`, `PickDialog.tsx`, `ShipmentsList.tsx`, `ShipmentView.tsx`): pestañas Por surtir / En proceso / Todos; diálogo de surtir (de dónde, cuánto, series, Surtió); ficha del envío con barra de etapas según la forma de envío, línea de tiempo con almacenista y fecha, y diálogo por etapa (Revisó, rechazo con motivo, Preparó, Embarcó con chofer/paquetería, Entregó con quién recibió).
+- Almacenes: casilla "Almacén de ventas". Clientes: "Forma de envío preferida" (solo con Ventas). Inventario: tipos `sale_pick` (Surtido de venta) y `sale_exit` (Salida por venta).
+- Corrección: el diálogo de surtir guardaba existencias y renglones en estados separados y tronaba al cargar (`reading 'lines'`); ahora van en uno.
+
+**Pendientes**
+- [ ] Devoluciones de clientes (pantalla Devoluciones es un aviso).
+- [ ] Entrega fallida, evidencia de entrega y vista de seguimiento con filtros.
+- [ ] Permisos por campo de Ventas con el comité al pulir el módulo.
+- [ ] Revisar en el admin que no haya dos módulos "Ventas" en el menú.
+
+### 15/12/2026 (noche): surtido asignado, etapa de almacén, número de partida, filtros de envíos y existencias por producto
+
+- **Por surtir** (`ToPickList.tsx`, `PickDialog.tsx`): encabezado con folio, cliente, forma de envío, Atendió, entrega, "Surtiendo: almacenista · hora" y barra de avance; botones Tomar pedido / Tomar o asignar, Surtir, Reasignar (acción "Asignar surtidor") y soltar. El diálogo palomea cada partida (check, de dónde, cuánto con tope = pendiente o lo que hay en la ubicación, lo que queda), guarda cada check al momento y "Terminar surtido" crea el envío.
+- **Etapa de almacén** en la lista de pedidos (columna Almacén) y en el título del pedido: Por surtir, Surtiendo, Surtido · por revisar, Revisado, Listo para recoger, En ruta, Entregado parcial, Entregado, más "Falta surtir". `SALE_DELIVERY_LABELS` ahora habla de entrega (Por entregar, Entregado parcial, Entregado).
+- **Número de partida (#)**: `FieldOne2many` en grid muestra la columna # (prop `numbered`, por defecto en grid; `lineNumber` para mostrar la partida del origen). Documentos de inventario muestran `orderLineNumber`. Columna # también en apartado y surtido del pedido, Por surtir, palomeo, envío, recepción de compra (avance, diálogo de recibir y documento), conteo y recepción de traspaso.
+- **Surtido y envíos** (`ShipmentsPage.tsx`, `ShipmentsList.tsx`): buscador y filtros con `ListToolbar` — Por surtir: Sin tomar/Surtiendo, forma de envío, atrasados; En proceso y Todos: etapa, forma de envío, almacenista, "Surtido el" (hoy, 7 días, este mes); columnas ordenables.
+- **Existencias** (`StockByProductList.tsx`, `app/tenant/app/inventory/stock/page.tsx`): selector **Por producto** (por defecto: A la mano, No disponible, Apartado con clic a los pedidos que lo apartan, Disponible, Valor; "No vende" en almacenes que no son de uso General) / **Por ubicación** (la vista anterior; "Existencia" ahora es "A la mano").
+
+**Pendientes**
+- [ ] Filtros guardados por usuario (favoritos) en `ListToolbar`.
+- [ ] Devoluciones de clientes, entrega fallida, evidencia de entrega y KPI.
 
 
 ---

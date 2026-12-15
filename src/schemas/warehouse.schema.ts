@@ -18,9 +18,11 @@ export const warehouseSchema = z
     responsibleUserId: z.string().nullable(),
     usesLocations: z.boolean(),
     acceptsFromIds: z.array(z.string()).max(200, "Máximo 200 almacenes"),
+    salesDefault: z.boolean(),
     active: z.boolean(),
   })
   .superRefine((value, ctx) => {
+    if (value.salesDefault && value.type !== "general") ctx.addIssue({ code: "custom", path: ["salesDefault"], message: "Solo un almacén de uso General" });
     if (!hasAddress(value.address)) return;
     const result = addressSchema.safeParse(value.address);
     if (!result.success) result.error.issues.forEach((issue) => ctx.addIssue({ ...issue, path: ["address", ...issue.path] }));
@@ -39,6 +41,7 @@ export const toWarehouseValues = (warehouse?: IWarehouse, branch?: { id: string;
   responsibleUserId: warehouse?.responsibleUserId ?? null,
   usesLocations: warehouse?.usesLocations ?? false,
   acceptsFromIds: warehouse?.acceptsFromIds ?? [],
+  salesDefault: warehouse?.salesDefault ?? false,
   active: warehouse?.active ?? true,
 });
 

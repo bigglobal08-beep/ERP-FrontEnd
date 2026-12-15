@@ -39,7 +39,12 @@ const Breadcrumbs = ({ view, current, params = {} }: { view: PurchaseView; curre
 export default async function PurchasesPage({ view, searchParams }: { view: PurchaseView; searchParams: Promise<RawSearchParams> }) {
   const [params, { user, modules, branches, currentBranchId }] = await Promise.all([searchParams, getCurrentTenantUser()]);
   if (!PURCHASES_REQUIRED_MODULES.every((key) => modules.some((module) => module.key === key))) {
-    return <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el módulo de Compras (requiere también Inventario, Sucursales y Proveedores)." />;
+    return (
+      <StateMessage
+        variant="forbidden"
+        message="Tu empresa no tiene contratado el módulo de Compras (requiere también Inventario, Sucursales y Proveedores)."
+      />
+    );
   }
   const access = moduleAccess(user, PURCHASES_PERMISSION);
   if (!access.read) return <StateMessage variant="forbidden" message="No tienes permiso para ver las compras." />;
@@ -56,7 +61,7 @@ export default async function PurchasesPage({ view, searchParams }: { view: Purc
     inspect: canOperate(access, "inspect", "update"),
   };
   const { id, page, limit } = parseListParams(params);
-  const filters = parsePurchaseFilters(params, view, currentBranchId);
+  const filters = parsePurchaseFilters(params, view, currentBranchId, user.id);
 
   if (id || params.view_type === "form") {
     const [warehouses, taxes, buyers] = await Promise.all([fetchPurchaseWarehouseOptions(), fetchPurchaseTaxOptions(), fetchPurchaseBuyerOptions()]);
@@ -77,8 +82,11 @@ export default async function PurchasesPage({ view, searchParams }: { view: Purc
         <PendingNavigationRoot>
           <Breadcrumbs view={view} current={order.folio} params={params} />
           <PageTitle title={`${order.status === "draft" || order.status === "sent" ? "Cotización" : "Orden de compra"} ${order.folio}`}>
+            {order.hasReturns && <span className="badge badge-error badge-soft badge-sm">Con devolución</span>}
             <DocumentStatusBar steps={PURCHASE_STEPS} current={order.status} offLabel={PURCHASE_STATUS_LABELS[order.status]} />
-            {pager && <RecordPager position={pager.position} total={pager.total} previousHref={recordHref(pager.previousId)} nextHref={recordHref(pager.nextId)} />}
+            {pager && (
+              <RecordPager position={pager.position} total={pager.total} previousHref={recordHref(pager.previousId)} nextHref={recordHref(pager.nextId)} />
+            )}
           </PageTitle>
           <PendingSwap skeleton={<FormSkeleton />}>
             <PurchaseOrderForm
@@ -101,12 +109,12 @@ export default async function PurchasesPage({ view, searchParams }: { view: Purc
       <>
         <Breadcrumbs view="quotations" current="Nueva" />
         <PageTitle title="Nueva cotización" />
-        <PurchaseOrderForm key="new" {...options} canEdit can={can} defaultWarehouseId={defaultWarehouseId} />
+        <PurchaseOrderForm key="new" {...options} canEdit can={can} defaultWarehouseId={defaultWarehouseId} currentUserId={user.id} />
       </>
     );
   }
 
-  const res = await fetchPurchaseOrders({ page, limit }, filters, parseListOrder(params));
+  const [res, buyers] = await Promise.all([fetchPurchaseOrders({ page, limit }, filters, parseListOrder(params)), fetchPurchaseBuyerOptions()]);
   if (!res.success) return <StateMessage variant="error" message={res.message} />;
   return (
     <PendingNavigationRoot>
@@ -117,6 +125,7 @@ export default async function PurchasesPage({ view, searchParams }: { view: Purc
         page={res.page ?? page}
         limit={res.limit ?? limit}
         branchFilter={branchFilterGroup(branches, currentBranchId)}
+        buyers={buyers.data ?? []}
         canCreate={can.createQuotation}
       />
     </PendingNavigationRoot>

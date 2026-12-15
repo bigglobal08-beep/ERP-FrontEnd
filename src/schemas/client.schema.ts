@@ -58,11 +58,10 @@ export const clientSchema = z
     address: optionalAddress,
     fiscal: fiscalSchema,
     // Renglones { email } para editarlos con FieldOne2many; al back va la lista de textos
-    billingEmails: z
-      .array(z.object({ email: z.email("Ingresa un correo válido").trim().toLowerCase() }))
-      .max(10, "Máximo 10 correos"),
+    billingEmails: z.array(z.object({ email: z.email("Ingresa un correo válido").trim().toLowerCase() })).max(10, "Máximo 10 correos"),
     priceList: z.string().nullable(),
     salespersonId: z.string().nullable(),
+    shippingMethodId: z.string().nullable(),
     creditDays: z.number("Indica los días de crédito").int("Días enteros").min(0, "No puede ser negativo").max(365, "Máximo 365 días"),
     creditLimit: z.number("Debe ser un número").min(0, "No puede ser negativo").nullable(),
     promissoryNote: z.number("Debe ser un número").min(0, "No puede ser negativo").nullable(),
@@ -106,12 +105,18 @@ export const toClientValues = (client?: IClient): ClientSchemaInput => ({
   billingEmails: (client?.billingEmails ?? []).map((email) => ({ email })),
   priceList: client?.priceList ?? null,
   salespersonId: client?.salespersonId ?? null,
+  shippingMethodId: client?.shippingMethodId ?? null,
   creditDays: client?.creditDays ?? 0,
   creditLimit: client?.creditLimit ?? null,
   promissoryNote: client?.promissoryNote ?? null,
   paymentForm: client?.paymentForm ?? null,
   paymentMethod: client?.paymentMethod ?? null,
-  contacts: (client?.contacts ?? []).map((contact) => ({ ...contact, position: contact.position ?? "", phone: contact.phone ?? "", email: contact.email ?? "" })),
+  contacts: (client?.contacts ?? []).map((contact) => ({
+    ...contact,
+    position: contact.position ?? "",
+    phone: contact.phone ?? "",
+    email: contact.email ?? "",
+  })),
   deliveryAddresses: (client?.deliveryAddresses ?? []).map((row) => ({
     ...row,
     address: toAddressValues(row.address),
@@ -137,6 +142,7 @@ export const toClientInput = (values: ClientSchemaType): ClientInput => ({
   billingEmails: [...new Set(values.billingEmails.map((row) => row.email))],
   priceList: values.priceList || null,
   salespersonId: values.salespersonId || null,
+  shippingMethodId: values.shippingMethodId || null,
   creditDays: values.creditDays,
   creditLimit: values.creditDays > 0 ? values.creditLimit : null,
   promissoryNote: values.promissoryNote,

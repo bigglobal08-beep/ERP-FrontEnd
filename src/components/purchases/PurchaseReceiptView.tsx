@@ -221,6 +221,7 @@ export default function PurchaseReceiptView({ doc, can }: { doc: IInventoryDocum
         <table className="table table-sm">
           <thead>
             <tr>
+              <th className="w-10 text-right">#</th>
               <th>Producto</th>
               <th>Lote / series</th>
               <th>Ubicación</th>
@@ -237,6 +238,7 @@ export default function PurchaseReceiptView({ doc, can }: { doc: IInventoryDocum
               const returnable = line.quantity - (line.returnedQuantity ?? 0) - (inspection?.pending ?? 0);
               return (
                 <tr key={line.id}>
+                  <td className="text-base-content/60 text-right tabular-nums">{line.orderLineNumber ?? "-"}</td>
                   <td>{line.product ? `${line.product.sku ? `${line.product.sku} · ` : ""}${line.product.name}` : line.productId}</td>
                   <td className="text-xs">{line.lotName ?? (line.serials.length ? line.serials.join(", ") : "-")}</td>
                   <td>{line.locationCode ?? "-"}</td>

@@ -14,5 +14,4 @@ export interface IAdmin {
 }
 
 // Solo oculta o deshabilita en pantalla: el backend siempre vuelve a validar
-export const can = (admin: Pick<IAdmin, "permissions">, permission: string) =>
-  admin.permissions.includes(permission);
+export const can = (admin: Pick<IAdmin, "permissions">, permission: string) => admin.permissions.includes(permission);

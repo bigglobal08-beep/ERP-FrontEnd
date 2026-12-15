@@ -15,7 +15,8 @@ export const inventoryTabHref = (tab: InventoryTab) => `${INVENTORY_PATH}?tab=${
 export const inventoryCountHref = (id: string) => `${INVENTORY_PATH}?tab=counts&id=${encodeURIComponent(id)}`;
 export const newInventoryCountHref = `${INVENTORY_PATH}?tab=counts&view_type=form`;
 export const inventoryDocumentHref = (id: string) => `${INVENTORY_PATH}?tab=documents&id=${encodeURIComponent(id)}`;
-export const newInventoryDocumentHref = (type: "initial" | "consumption" | "adjustment" | "transfer" = "initial") => `${INVENTORY_PATH}?tab=documents&view_type=form&type=${type}`;
+export const newInventoryDocumentHref = (type: "initial" | "consumption" | "adjustment" | "transfer" = "initial") =>
+  `${INVENTORY_PATH}?tab=documents&view_type=form&type=${type}`;
 
 /** Plantilla de carga inicial por Excel (route handler que reenvía el .xlsx del API). */
 export const initialLoadTemplateHref = `${INVENTORY_PATH}/initial-load/template`;

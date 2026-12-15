@@ -58,36 +58,57 @@ import {
 
 type Values = PurchaseOrderSchemaInput;
 
-const productLabel = (product: Pick<IPurchaseProductOption, "sku" | "name">) => `${product.sku ? `${product.sku} · ` : ""}${product.name}`;
-
 /** Importe de un renglón (se recalcula al escribir; el back guarda el definitivo). */
 function LineAmount({ path, taxes }: { path: string; taxes: IPurchaseTaxOption[] }) {
   const { control } = useFormContext<Values>();
   const [line, currency] = useWatch({ control, name: [path as "lines.0", "currency"] }) as [PurchaseLineValues, PurchaseCurrency];
-  const { subtotal } = lineAmounts({ quantity: line?.quantity ?? 0, unitPrice: line?.unitPrice ?? 0, discount: line?.discount ?? 0, taxIds: line?.taxIds ?? [] }, taxes);
-  return <span className="block py-2 text-right tabular-nums">{purchaseMoney(subtotal, currency)}</span>;
+  const { subtotal } = lineAmounts(
+    { quantity: line?.quantity ?? 0, unitPrice: line?.unitPrice ?? 0, discount: line?.discount ?? 0, taxIds: line?.taxIds ?? [] },
+    taxes,
+  );
+  return <span className="cell-text text-right tabular-nums">{purchaseMoney(subtotal, currency)}</span>;
 }
 
-/** Producto del renglón: búsqueda en el back; al elegirlo propone su nombre y sus impuestos de compra. */
-function LineProduct({ path, loadProducts, products }: { path: string; loadProducts: (search: string) => Promise<Many2oneOption[]>; products: Map<string, IPurchaseProductOption> }) {
+/** Producto del renglón por SKU: busca por SKU o nombre y al elegirlo muestra el SKU; propone sus impuestos de compra. */
+function LineProduct({
+  path,
+  loadProducts,
+  products,
+}: {
+  path: string;
+  loadProducts: (search: string) => Promise<Many2oneOption[]>;
+  products: Map<string, IPurchaseProductOption>;
+}) {
   const { control } = useFormContext<Values>();
-  const [productId, label] = useWatch({ control, name: [`${path}.productId` as "lines.0.productId", `${path}.productLabel` as "lines.0.productLabel"] });
+  const [productId, sku, label] = useWatch({
+    control,
+    name: [`${path}.productId` as "lines.0.productId", `${path}.productSku` as "lines.0.productSku", `${path}.productLabel` as "lines.0.productLabel"],
+  });
   return (
     <FieldMany2one<Values>
       name={`${path}.productId` as "lines.0.productId"}
-      options={productId ? [{ value: productId, label: label || productId }] : []}
+      options={productId ? [{ value: productId, label: sku || label || productId }] : []}
       loadOptions={loadProducts}
-      placeholder="Buscar producto"
+      placeholder="SKU"
       emptySearchText="Escribe SKU o nombre"
       onChange={(value, form) => {
         const product = value ? products.get(value) : undefined;
-        form.setValue(`${path}.productLabel` as "lines.0.productLabel", product ? productLabel(product) : "");
-        if (product) {
-          form.setValue(`${path}.description` as "lines.0.description", product.name);
-          form.setValue(`${path}.taxIds` as "lines.0.taxIds", product.purchaseTaxIds);
-        }
+        form.setValue(`${path}.productSku` as "lines.0.productSku", product?.sku ?? "");
+        form.setValue(`${path}.productLabel` as "lines.0.productLabel", product?.name ?? "");
+        if (product) form.setValue(`${path}.taxIds` as "lines.0.taxIds", product.purchaseTaxIds);
       }}
     />
+  );
+}
+
+/** Descripción del renglón: el nombre del producto, sin editar. */
+function LineDescription({ path }: { path: string }) {
+  const { control } = useFormContext<Values>();
+  const label = useWatch({ control, name: `${path}.productLabel` as "lines.0.productLabel" });
+  return (
+    <span className="cell-text" title={label}>
+      {label || <span className="text-base-content/40">-</span>}
+    </span>
   );
 }
 
@@ -97,7 +118,10 @@ function Totals({ taxes }: { taxes: IPurchaseTaxOption[] }) {
   const [lines, currency, exchangeRate] = useWatch({ control, name: ["lines", "currency", "exchangeRate"] });
   const sums = (lines ?? []).reduce(
     (acc, line) => {
-      const amounts = lineAmounts({ quantity: line.quantity ?? 0, unitPrice: line.unitPrice ?? 0, discount: line.discount ?? 0, taxIds: line.taxIds ?? [] }, taxes);
+      const amounts = lineAmounts(
+        { quantity: line.quantity ?? 0, unitPrice: line.unitPrice ?? 0, discount: line.discount ?? 0, taxIds: line.taxIds ?? [] },
+        taxes,
+      );
       return { subtotal: acc.subtotal + amounts.subtotal, taxTotal: acc.taxTotal + amounts.taxTotal, total: acc.total + amounts.total };
     },
     { subtotal: 0, taxTotal: 0, total: 0 },
@@ -132,6 +156,7 @@ export default function PurchaseOrderForm({
   canEdit,
   can,
   defaultWarehouseId,
+  currentUserId,
   documents = [],
   allowCloseShortage = false,
 }: {
@@ -142,8 +167,9 @@ export default function PurchaseOrderForm({
   // Permiso de editar (Usuarios › Permisos) o de crear en el alta
   canEdit: boolean;
   can: PurchaseOperations;
-  // Alta: almacén propuesto (el primero de la sucursal actual)
+  // Alta: almacén propuesto (el primero de la sucursal actual) y comprador (el usuario de la sesión)
   defaultWarehouseId?: string;
+  currentUserId?: string;
   // Recepciones y devoluciones de la orden
   documents?: IPurchaseDocumentRef[];
   // La configuración permite cerrar lo que el proveedor no entregó
@@ -151,7 +177,7 @@ export default function PurchaseOrderForm({
 }) {
   const isCreate = !order;
   const router = useRouter();
-  const methods = useZodForm(purchaseOrderSchema, { defaultValues: toPurchaseOrderValues(order, { warehouseId: defaultWarehouseId }) });
+  const methods = useZodForm(purchaseOrderSchema, { defaultValues: toPurchaseOrderValues(order, { warehouseId: defaultWarehouseId, buyerId: currentUserId }) });
   const showError = useActionError(methods.setError);
   const editable = isCreate || (canEdit && isQuotation(order.status));
   const [supplierId, supplierLabel, currency] = useWatch({ control: methods.control, name: ["supplierId", "supplierLabel", "currency"] });
@@ -162,18 +188,25 @@ export default function PurchaseOrderForm({
   const loadProducts = async (search: string) => {
     const res = await fetchPurchaseProductOptions(search);
     (res.data ?? []).forEach((product) => products.set(product.id, product));
-    return (res.data ?? []).map((product) => ({ value: product.id, label: productLabel(product), hint: product.tracking === "serial" ? "Por serie" : product.tracking === "lot" ? "Por lote" : undefined }));
+    // En la lista: SKU con el nombre al lado; al elegirlo, la celda muestra solo el SKU
+    return (res.data ?? []).map((product) => ({ value: product.id, label: product.sku || product.name, hint: product.sku ? product.name : undefined }));
   };
   const loadSuppliers = async (search: string) => {
     const res = await fetchPurchaseSupplierOptions(search);
     (res.data ?? []).forEach((supplier) => suppliers.set(supplier.id, supplier));
-    return (res.data ?? []).map((supplier) => ({ value: supplier.id, label: `${supplier.code} · ${supplier.name}`, hint: [supplier.rfc, supplier.currency].filter(Boolean).join(" · ") }));
+    return (res.data ?? []).map((supplier) => ({
+      value: supplier.id,
+      label: `${supplier.code} · ${supplier.name}`,
+      hint: [supplier.rfc, supplier.currency].filter(Boolean).join(" · "),
+    }));
   };
 
   const buyerOptions = buyers.map((user) => ({ value: user.id, label: user.name, hint: user.email }));
-  if (order?.buyerId && !buyerOptions.some((option) => option.value === order.buyerId)) buyerOptions.push({ value: order.buyerId, label: order.buyerName ?? "Usuario desactivado", hint: "desactivado" });
+  if (order?.buyerId && !buyerOptions.some((option) => option.value === order.buyerId))
+    buyerOptions.push({ value: order.buyerId, label: order.buyerName ?? "Usuario desactivado", hint: "desactivado" });
   const warehouseOptions = warehouses.map((item) => ({ value: item.id, label: `${item.code} · ${item.name}` }));
-  if (order && !warehouseOptions.some((option) => option.value === order.warehouseId)) warehouseOptions.push({ value: order.warehouseId, label: `${order.warehouseCode ?? ""} · ${order.warehouseName ?? ""}` });
+  if (order && !warehouseOptions.some((option) => option.value === order.warehouseId))
+    warehouseOptions.push({ value: order.warehouseId, label: `${order.warehouseCode ?? ""} · ${order.warehouseName ?? ""}` });
   const taxOptions = taxes.map((tax) => ({ value: tax.id, label: tax.name }));
 
   const onSubmit = async (values: PurchaseOrderSchemaType) => {
@@ -193,14 +226,23 @@ export default function PurchaseOrderForm({
     if (methods.formState.isDirty) return modalError("Guarda los cambios antes de cambiar el estado.");
     let reason: string | undefined;
     if (step === "cancel") {
-      const text = await modalPrompt(`Se cancela ${order.folio}; conserva su folio. ¿Por qué se cancela?`, { title: "Cancelar", label: "Motivo", minLength: 3, maxLength: 300, confirmText: "Cancelar" });
+      const text = await modalPrompt(`Se cancela ${order.folio}; conserva su folio. ¿Por qué se cancela?`, {
+        title: "Cancelar",
+        label: "Motivo",
+        minLength: 3,
+        maxLength: 300,
+        confirmText: "Cancelar",
+      });
       if (text === null) return;
       reason = text.trim();
     } else if (step === "confirm") {
-      const ok = await modalConfirm(`${order.folio} pasa a orden de compra en firme por ${purchaseMoney(order.total, order.currency)}. Ya no se editan cantidades ni precios.`, {
-        title: "¿Confirmar la orden de compra?",
-        confirmText: "Confirmar",
-      });
+      const ok = await modalConfirm(
+        `${order.folio} pasa a orden de compra en firme por ${purchaseMoney(order.total, order.currency)}. Ya no se editan cantidades ni precios.`,
+        {
+          title: "¿Confirmar la orden de compra?",
+          confirmText: "Confirmar",
+        },
+      );
       if (!ok) return;
     }
     const res = await withLoading(purchaseFlow(order.id, step, reason), "Guardando...");
@@ -292,7 +334,11 @@ export default function PurchaseOrderForm({
         <div role="note" className="alert alert-soft mb-3 flex-wrap text-sm">
           <span className="font-medium">Recepciones y devoluciones:</span>
           {documents.map((doc) => (
-            <Link key={doc.id} href={`${doc.type === "purchase_receipt" ? RECEIPTS_PATH : RETURNS_PATH}?id=${encodeURIComponent(doc.id)}`} className="link font-mono">
+            <Link
+              key={doc.id}
+              href={`${doc.type === "purchase_receipt" ? RECEIPTS_PATH : RETURNS_PATH}?id=${encodeURIComponent(doc.id)}`}
+              className="link font-mono"
+            >
               {doc.folio}
             </Link>
           ))}
@@ -303,7 +349,15 @@ export default function PurchaseOrderForm({
           {order.status === "cancelled" ? "Cancelada" : "Faltante cerrado"}: {order.closeReason}
         </div>
       )}
-      <FormLayout fullHeight methods={methods} onSubmit={onSubmit} readMode={!isCreate} canEdit={editable} resetAfterSave={false} submitLabel="Guardar cotización">
+      <FormLayout
+        fullHeight
+        methods={methods}
+        onSubmit={onSubmit}
+        readMode={!isCreate}
+        canEdit={editable}
+        resetAfterSave={false}
+        submitLabel="Guardar cotización"
+      >
         <FormFields disabled={!editable}>
           <div className="flex flex-col gap-6">
             <FormGroup md={2} lg={3}>
@@ -317,11 +371,8 @@ export default function PurchaseOrderForm({
                 onChange={(value, form) => {
                   const supplier = value ? suppliers.get(value) : undefined;
                   form.setValue("supplierLabel", supplier ? `${supplier.code} · ${supplier.name}` : "");
-                  // Propone la moneda y el comprador del proveedor
-                  if (supplier) {
-                    form.setValue("currency", supplier.currency);
-                    if (supplier.buyerId) form.setValue("buyerId", supplier.buyerId);
-                  }
+                  // Propone la moneda del proveedor (el comprador es el usuario de la sesión)
+                  if (supplier) form.setValue("currency", supplier.currency);
                 }}
               />
               <FieldText<Values> name="supplierReference" label="Referencia del proveedor" maxLength={80} hint="Folio de su cotización" />
@@ -337,34 +388,63 @@ export default function PurchaseOrderForm({
                   { value: "USD", label: "Dólares (USD)" },
                 ]}
               />
-              {currency === "USD" && <FieldNumber<Values> name="exchangeRate" label="Tipo de cambio *" decimals={4} hint="De referencia; al recibir se usa el del día" />}
+              {currency === "USD" && (
+                <FieldNumber<Values> name="exchangeRate" label="Tipo de cambio *" decimals={4} hint="De referencia; al recibir se usa el del día" />
+              )}
             </FormGroup>
 
             <FieldOne2many<Values>
               name="lines"
               label="Renglones"
+              variant="grid"
+              columnsKey="purchase-lines"
               max={500}
               addLabel="Agregar producto"
               emptyText="Agrega los productos que se compran."
               newRow={() => ({ ...newPurchaseLine() })}
               columns={[
-                { key: "product", label: "Producto *", className: "min-w-56", render: (path) => <LineProduct path={path} loadProducts={loadProducts} products={products} /> },
-                { key: "description", label: "Descripción", className: "min-w-48", render: (path) => <FieldText<Values> name={`${path}.description` as "lines.0.description"} maxLength={300} /> },
-                { key: "quantity", label: "Cantidad *", className: "w-28", render: (path) => <FieldNumber<Values> name={`${path}.quantity` as "lines.0.quantity"} decimals={4} /> },
+                {
+                  key: "product",
+                  label: "SKU *",
+                  className: "min-w-44",
+                  render: (path) => <LineProduct path={path} loadProducts={loadProducts} products={products} />,
+                },
+                { key: "description", label: "Descripción", className: "min-w-56", optional: true, render: (path) => <LineDescription path={path} /> },
+                {
+                  key: "quantity",
+                  label: "Cantidad *",
+                  className: "w-28",
+                  render: (path) => <FieldNumber<Values> name={`${path}.quantity` as "lines.0.quantity"} decimals={4} />,
+                },
                 {
                   key: "unitPrice",
                   label: "Precio *",
                   className: "w-32",
                   render: (path) => <FieldNumber<Values> name={`${path}.unitPrice` as "lines.0.unitPrice"} widget="monetary" currency={currency} />,
                 },
-                { key: "discount", label: "Desc. %", className: "w-24", render: (path) => <FieldNumber<Values> name={`${path}.discount` as "lines.0.discount"} decimals={2} /> },
+                {
+                  key: "discount",
+                  label: "Desc. %",
+                  className: "w-24",
+                  optional: true,
+                  render: (path) => <FieldNumber<Values> name={`${path}.discount` as "lines.0.discount"} decimals={2} />,
+                },
                 {
                   key: "taxes",
                   label: "Impuestos",
                   className: "min-w-40",
-                  render: (path) => <FieldMany2many<Values> name={`${path}.taxIds` as "lines.0.taxIds"} options={taxOptions} max={10} placeholder="Agregar" emptyText="Sin impuestos" />,
+                  optional: true,
+                  render: (path) => (
+                    <FieldMany2many<Values>
+                      name={`${path}.taxIds` as "lines.0.taxIds"}
+                      options={taxOptions}
+                      max={10}
+                      placeholder="Agregar"
+                      emptyText="Sin impuestos"
+                    />
+                  ),
                 },
-                { key: "amount", label: "Importe", className: "w-32 text-right", render: (path) => <LineAmount path={path} taxes={taxes} /> },
+                { key: "amount", label: "Importe", className: "w-32 text-right", optional: true, render: (path) => <LineAmount path={path} taxes={taxes} /> },
               ]}
             />
 
@@ -377,6 +457,7 @@ export default function PurchaseOrderForm({
                 <table className="table table-sm">
                   <thead>
                     <tr>
+                      <th className="w-10 text-right">#</th>
                       <th>Producto</th>
                       <th className="text-right">Pedido</th>
                       <th className="text-right">Recibido</th>
@@ -389,6 +470,7 @@ export default function PurchaseOrderForm({
                       const pending = Math.max(line.quantity - line.receivedQuantity, 0);
                       return (
                         <tr key={line.id}>
+                          <td className="text-base-content/60 text-right tabular-nums">{line.number}</td>
                           <td>{line.description}</td>
                           <td className="text-right tabular-nums">{line.quantity}</td>
                           <td className="text-right tabular-nums">{line.receivedQuantity}</td>

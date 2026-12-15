@@ -33,8 +33,7 @@ export const PRODUCT_TRACKINGS: { value: ProductTracking; label: string; hint: s
   { value: "serial", label: "Por número de serie", hint: "Una pieza por serie; la serie no se repite" },
 ];
 
-export const productTypeLabel = (type: ProductType) =>
-  type === "service" ? "Servicio" : "Bien";
+export const productTypeLabel = (type: ProductType) => (type === "service" ? "Servicio" : "Bien");
 
 // Separador de niveles de la categoría, igual que el back ("Soldadura / Electrodos")
 export const CATEGORY_SEPARATOR = " / ";

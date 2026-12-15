@@ -79,7 +79,17 @@ const newLine = (): Line => ({
 });
 
 /** Celdas de un renglón agregado (lo que el sistema no tenía): producto, ubicación y lote o serie. */
-function AddedCells({ index, locations, usesLocations, products }: { index: number; locations: IInventoryLocation[]; usesLocations: boolean; products: Map<string, IInventoryProduct> }) {
+function AddedCells({
+  index,
+  locations,
+  usesLocations,
+  products,
+}: {
+  index: number;
+  locations: IInventoryLocation[];
+  usesLocations: boolean;
+  products: Map<string, IInventoryProduct>;
+}) {
   const { control } = useFormContext<Values>();
   const line = useWatch({ control, name: `lines.${index}` });
   return (
@@ -207,7 +217,10 @@ export default function CountForm({
     const pending = (lines ?? []).filter((line) => line.counted === null).length;
     let zeroUncounted = false;
     if (pending) {
-      zeroUncounted = await modalConfirm(`Hay ${pending} renglones sin contar. Si terminas, cuentan como cero (faltantes).`, { title: "¿Terminar con renglones sin contar?", confirmText: "Sí, cuentan como cero" });
+      zeroUncounted = await modalConfirm(`Hay ${pending} renglones sin contar. Si terminas, cuentan como cero (faltantes).`, {
+        title: "¿Terminar con renglones sin contar?",
+        confirmText: "Sí, cuentan como cero",
+      });
       if (!zeroUncounted) return;
     } else {
       const ok = await modalConfirm(
@@ -223,7 +236,11 @@ export default function CountForm({
   };
 
   const cancel = async () => {
-    const ok = await modalConfirm("Lo capturado se pierde y no genera ajuste.", { title: "¿Cancelar el conteo?", confirmText: "Cancelar conteo", danger: true });
+    const ok = await modalConfirm("Lo capturado se pierde y no genera ajuste.", {
+      title: "¿Cancelar el conteo?",
+      confirmText: "Cancelar conteo",
+      danger: true,
+    });
     if (!ok) return;
     const res = await withLoading(cancelCount(count.id), "Cancelando...");
     if (!res.success) return modalError(res.message);
@@ -265,7 +282,8 @@ export default function CountForm({
           </div>
         )}
       </div>
-      <FormLayout fullHeight methods={methods} onSubmit={onSubmit} readMode canEdit={editable} submitLabel="Guardar conteo" guardUnsaved={editable}>
+      {/* Contando: abre listo para capturar (sin Editar); terminado, cancelado o sin permiso: solo lectura */}
+      <FormLayout fullHeight methods={methods} onSubmit={onSubmit} readMode={!editable} canEdit={editable} submitLabel="Guardar conteo" guardUnsaved={editable}>
         <FormFields disabled={!editable}>
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <input
@@ -277,16 +295,22 @@ export default function CountForm({
               onKeyDown={(event) => event.key === "Enter" && event.preventDefault()}
               aria-label="Buscar en el conteo"
             />
-            <select className="select select-sm w-auto" value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)} aria-label="Mostrar">
+            <select
+              className="select select-sm w-auto"
+              value={filter}
+              onChange={(event) => setFilter(event.target.value as typeof filter)}
+              aria-label="Mostrar"
+            >
               <option value="all">Todos</option>
               <option value="pending">Sin contar</option>
               <option value="differences">Con diferencia</option>
             </select>
           </div>
           <div className="border-base-300 rounded-box overflow-x-auto border md:overflow-visible">
-            <table className="table table-sm">
+            <table className="one2many-grid table table-sm">
               <thead>
                 <tr>
+                  <th className="w-10 text-right">#</th>
                   <th>Producto</th>
                   <th>Ubicación</th>
                   <th>Lote / serie</th>
@@ -300,7 +324,7 @@ export default function CountForm({
               <tbody>
                 {!visible.length && (
                   <tr>
-                    <td colSpan={8} className="text-base-content/50 py-4 text-center text-sm">
+                    <td colSpan={9} className="text-base-content/50 py-4 text-center text-sm">
                       {fields.length ? "Nada coincide con el filtro." : "El sistema no tiene existencias aquí: agrega lo que encuentres."}
                     </td>
                   </tr>
@@ -308,7 +332,8 @@ export default function CountForm({
                 {visible.map(({ field, index, line }) => {
                   const difference = line!.counted === null ? null : line!.counted - line!.expected;
                   return (
-                    <tr key={field._key} className="align-top">
+                    <tr key={field._key}>
+                      <td className="text-base-content/60 text-right tabular-nums">{index + 1}</td>
                       {line!.added && editable ? (
                         <AddedCells index={index} locations={locations} usesLocations={count.usesLocations} products={products} />
                       ) : (
@@ -331,12 +356,19 @@ export default function CountForm({
                         {difference === null ? "" : `${difference > 0 ? "+" : ""}${quantityText(difference, 4)}`}
                       </td>
                       {captureCosts && (
-                        <td>{(initial || (difference ?? 0) > 0) && <FieldNumber<Values> name={`lines.${index}.unitCost`} widget="monetary" currency="MXN" />}</td>
+                        <td>
+                          {(initial || (difference ?? 0) > 0) && <FieldNumber<Values> name={`lines.${index}.unitCost`} widget="monetary" currency="MXN" />}
+                        </td>
                       )}
                       {editable && (
-                        <td className="pt-3">
+                        <td className="text-center">
                           {line!.added && (
-                            <button type="button" className="btn btn-ghost btn-xs btn-square text-error" aria-label="Quitar renglón" onClick={() => remove(index)}>
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-xs btn-square text-error"
+                              aria-label="Quitar renglón"
+                              onClick={() => remove(index)}
+                            >
                               <Trash2 className="size-4" />
                             </button>
                           )}

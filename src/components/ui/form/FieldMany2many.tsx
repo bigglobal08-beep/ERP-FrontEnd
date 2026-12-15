@@ -186,7 +186,7 @@ export default function FieldMany2many<TFieldValues extends FieldValues = FieldV
           <ul
             id={listId}
             role="listbox"
-            className="bg-base-100 border-base-300 rounded-box absolute top-full z-30 mt-1 max-h-64 w-full overflow-y-auto border p-1 shadow-lg"
+            className="bg-base-100 border-base-300 rounded-box absolute top-full left-0 z-30 mt-1 max-h-64 w-max max-w-[min(28rem,90vw)] min-w-full overflow-y-auto border p-1 shadow-lg"
           >
             {loading && !items.length && <li className="text-base-content/50 px-3 py-2 text-sm">Buscando...</li>}
             {!loading && !items.length && (

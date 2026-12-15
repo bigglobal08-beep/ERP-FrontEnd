@@ -153,9 +153,7 @@ export function checkStatusLabel(check: Pick<ICheckView, "type" | "status" | "mi
     if (status === "onTime") return { label: "A tiempo", tone: "success" };
     if (status === "early") return { label: "Antes", tone: "warning" };
     if (status === "late") {
-      return type === "lunchIn"
-        ? { label: `Tardío (+${Math.max(0, check.minutesDifference)} min)`, tone: "error" }
-        : { label: "Tarde", tone: "error" };
+      return type === "lunchIn" ? { label: `Tardío (+${Math.max(0, check.minutesDifference)} min)`, tone: "error" } : { label: "Tarde", tone: "error" };
     }
     return null;
   }
@@ -235,9 +233,7 @@ export const todayIn = (timeZone: string, now = new Date()) =>
 
 // Minutos de diferencia con UTC de la zona en ese instante (ej. -360 en Ciudad de México)
 function offsetMinutes(timeZone: string, at: Date): number {
-  const name = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "longOffset" })
-    .formatToParts(at)
-    .find((part) => part.type === "timeZoneName")?.value;
+  const name = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "longOffset" }).formatToParts(at).find((part) => part.type === "timeZoneName")?.value;
   const match = /GMT([+-])(\d{2}):?(\d{2})?/.exec(name ?? "");
   if (!match) return 0;
   const minutes = Number(match[2]) * 60 + Number(match[3] ?? 0);
