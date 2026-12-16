@@ -48,6 +48,9 @@ export default async function ShipmentsPage({ searchParams }: { searchParams: Pr
     ready: canOperate(access, "ready", "update"),
     ship: canOperate(access, "ship", "update"),
     deliver: canOperate(access, "deliver", "update"),
+    fail: canOperate(access, "fail", "update"),
+    createReturn: canOperate(access, "createReturn", "create"),
+    inspect: canOperate(access, "inspect", "update"),
   };
   const { id, page, limit } = parseListParams(params);
 
@@ -107,6 +110,7 @@ export default async function ShipmentsPage({ searchParams }: { searchParams: Pr
               .map((status) => ({ value: status, label: SHIPMENT_STATUS_LABELS[status] })),
           },
           ...(shippingFilter ? [shippingFilter] : []),
+          { key: "failed", label: "Incidencias", options: [{ value: "true", label: "Con entrega fallida" }] },
           { key: "keeper", label: "Almacenista", options: (keepers.data ?? []).map((keeper) => ({ value: keeper.id, label: keeper.name })) },
           {
             key: "period",
@@ -141,6 +145,7 @@ export default async function ShipmentsPage({ searchParams }: { searchParams: Pr
       page,
       limit,
       active: tab === "active" || undefined,
+      failed: one("failed") === "true" || undefined,
       status: status && status in SHIPMENT_STATUS_LABELS ? status : undefined,
       branchId: currentBranchId ?? undefined,
       search,
@@ -181,7 +186,7 @@ export default async function ShipmentsPage({ searchParams }: { searchParams: Pr
           tab === "topick" ? "Buscar por folio, cliente, surtidor o producto..." : "Buscar por folio, pedido, cliente, almacenista, chofer, guía o producto..."
         }
       />
-      <PendingSwap skeleton={<TableSkeleton rows={8} columns={7} />}>{body}</PendingSwap>
+      <PendingSwap skeleton={<TableSkeleton rows={8} columns={8} />}>{body}</PendingSwap>
     </PendingNavigationRoot>
   );
 }

@@ -354,7 +354,23 @@ export interface IShipment {
     fromLocation: string | null;
     lotName: string | null;
     serials: string[];
+    // Devuelto por el cliente
+    returnedQuantity: number;
+    returnedSerials: string[];
   }[];
+  // Entregas fallidas (regresó a Embarque y volvió a Revisado) y devoluciones del cliente
+  failedDeliveries: {
+    at: string;
+    keeper: string;
+    reason: string;
+    shippedAt: string | null;
+    shippedBy: string | null;
+    driver: string | null;
+    carrier: string | null;
+    trackingNumber: string | null;
+    returnDocumentId: string;
+  }[];
+  returnIds: string[];
   pickedBy: string | null;
   checkedBy: string | null;
   readyBy: string | null;
@@ -462,6 +478,19 @@ export interface IStockKeeperOption {
 }
 
 /** Acciones de Usuarios › Permisos de Surtido y envíos. */
+/** Evento de la bitácora del pedido (auditoría). */
+export type SaleAuditKind = "order" | "picking" | "shipment" | "failed" | "rejected" | "delivered" | "return";
+export interface ISaleAuditEvent {
+  at: string;
+  kind: SaleAuditKind;
+  title: string;
+  detail: string | null;
+  byName: string | null;
+  shipmentId: string | null;
+  shipmentFolio: string | null;
+  documentId: string | null;
+}
+
 export interface ShipmentOperations {
   pick: boolean;
   // Asignar o reasignar el pedido a un almacenista
@@ -470,4 +499,8 @@ export interface ShipmentOperations {
   ready: boolean;
   ship: boolean;
   deliver: boolean;
+  // No entregado (regresa a Embarque), devolución de cliente e inspección de lo devuelto
+  fail: boolean;
+  createReturn: boolean;
+  inspect: boolean;
 }

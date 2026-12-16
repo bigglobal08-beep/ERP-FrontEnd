@@ -5,6 +5,7 @@ import type { ActionResponse, ListArgs } from "@/lib/definitions";
 import { MAX_IMPORT_FILE_BYTES, XLSX_TYPE, type IImportSummary } from "@/lib/import/interface";
 import type {
   IPickingState,
+  ISaleAuditEvent,
   PickLineInput,
   IPickSources,
   IShipment,
@@ -21,6 +22,7 @@ import type {
   IShippingMethod,
   SaleOrderInput,
 } from "@/lib/sales/interface";
+import type { IInventoryDocument } from "@/lib/inventory/interface";
 import { saleFiltersQuery, type ISaleFilters } from "@/lib/sales/routes";
 
 // Ventas (módulo sale-sale; el back valida módulos, permisos y acciones de flujo).
@@ -148,6 +150,8 @@ export async function fetchShipments(
     status?: ShipmentStatus;
     active?: boolean;
     rejected?: boolean;
+    // Con al menos una entrega fallida
+    failed?: boolean;
     branchId?: string;
     search?: string;
     shippingMethodId?: string;
@@ -169,8 +173,42 @@ export async function fetchOrderShipments(orderId: string) {
 }
 
 /** Etapas del envío: check (checkerId), reject (checkerId, reason), ready (keeperId), ship (shipperId...), deliver (delivererId, receivedByName). */
-export async function shipmentStep(id: string, step: "check" | "reject" | "ready" | "ship" | "deliver", body: Record<string, string | null>) {
+export async function shipmentStep(id: string, step: "check" | "reject" | "ready" | "ship" | "deliver" | "fail", body: Record<string, string | null>) {
   return runAction(() => apiRequest<IShipment>("POST", `/tenant/sales/shipments/${pathId(id)}/${step}`, { body: { ...body } }), revalidate);
+}
+
+/** Devolución de cliente de un envío entregado: entra a Cuarentena (DVC). */
+export async function returnShipment(
+  id: string,
+  body: { receiverId: string; reason: string; notes?: string | null; lines: { shipmentLineId: string; quantity: number; serials?: string[] }[] },
+) {
+  return runAction(() => apiRequest<IShipment>("POST", `/tenant/sales/shipments/${pathId(id)}/return`, { body: { ...body } }), revalidate);
+}
+
+/** Devoluciones de clientes (DVC); inspection = con algo en Cuarentena. */
+export async function fetchSaleReturns(args: ListArgs & { inspection?: "pending"; branchId?: string; shipmentId?: string; saleOrderId?: string }) {
+  const { inspection, branchId, shipmentId, saleOrderId, ...list } = args;
+  return runAction(() =>
+    apiRequest<IInventoryDocument[]>("GET", "/tenant/sales/returns", { query: { ...listQuery(list), inspection, branchId, shipmentId, saleOrderId } }),
+  );
+}
+
+export async function findSaleReturn(id: string) {
+  return runAction(() => apiRequest<IInventoryDocument>("GET", `/tenant/sales/returns/${pathId(id)}`));
+}
+
+/** Inspección de lo devuelto: liberar (a Recepción) o mandar a Merma (motivo). */
+export async function inspectSaleReturn(
+  id: string,
+  action: "release" | "scrap",
+  body: { lineId: string; quantity: number; serials?: string[]; pickerId: string; reason?: string },
+) {
+  return runAction(() => apiRequest<IInventoryDocument>("POST", `/tenant/sales/returns/${pathId(id)}/${action}`, { body: { ...body } }), revalidate);
+}
+
+/** Bitácora del pedido: estados, asignaciones del surtido, etapas de envíos, entregas fallidas y devoluciones. */
+export async function fetchSaleOrderAudit(orderId: string) {
+  return runAction(() => apiRequest<ISaleAuditEvent[]>("GET", `/tenant/sales/orders/${pathId(orderId)}/audit`));
 }
 
 export async function fetchSaleStockKeepers(branchId?: string) {

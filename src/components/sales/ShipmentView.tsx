@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, ClipboardCheck, PackageCheck, PackageX, Truck } from "lucide-react";
+import { CheckCircle2, ClipboardCheck, PackageCheck, PackageX, Truck, Ban, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -8,9 +8,11 @@ import { fetchSaleStockKeepers, shipmentStep } from "@/app/actions/sales-actions
 import FormDialog from "@/components/ui/modal/FormDialog";
 import { modalError, modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import { SHIPMENT_STEP_LABELS, type IShipment, type IStockKeeperOption, type ShipmentOperations, type ShipmentStatus } from "@/lib/sales/interface";
-import { SALE_ORDERS_PATH } from "@/lib/sales/routes";
+import { SALE_ORDERS_PATH, SALE_RETURNS_PATH } from "@/lib/sales/routes";
+import ReturnDialog from "./ReturnDialog";
+import SaleAuditButton from "./SaleAuditButton";
 
-type Step = "check" | "reject" | "ready" | "ship" | "deliver";
+type Step = "check" | "reject" | "ready" | "ship" | "deliver" | "fail";
 
 const dateTime = (value: string | null) =>
   value
@@ -31,6 +33,7 @@ const STEP_INFO: Record<Step, { title: string; keeper: string; keeperField: stri
   ready: { title: "Listo para recoger", keeper: "Preparó", keeperField: "keeperId", button: "Listo" },
   ship: { title: "Embarcar", keeper: "Embarcó", keeperField: "shipperId", button: "Embarcar" },
   deliver: { title: "Entregar al cliente", keeper: "Entregó", keeperField: "delivererId", button: "Entregado" },
+  fail: { title: "No entregado", keeper: "Recibió de regreso", keeperField: "keeperId", button: "No entregado" },
 };
 
 /** Diálogo de una etapa: almacenista (obligatorio) y lo que pide (motivo, chofer, paquetería, quién recibe). */
@@ -53,6 +56,8 @@ function StepDialog({
   useEffect(() => {
     fetchSaleStockKeepers(shipment.branchId).then((res) => setKeepers(res.data ?? []));
   }, [shipment.branchId]);
+  // Entrega propia y paquetería: entregó el chofer o la paquetería del embarque (no se pide almacenista)
+  const keeperOptional = step === "deliver" && shipment.exitsAt === "shipped";
   const set = (key: string, value: string) => setValues((current) => ({ ...current, [key]: value }));
   const input = (key: string, label: string, required = false) => (
     <label className="flex flex-col gap-1 text-sm">
@@ -65,35 +70,49 @@ function StepDialog({
   );
   const submit = () => {
     setError("");
-    if (!values.keeper) return setError(`Elige quién ${info.keeper.toLowerCase()}.`);
-    if (step === "reject" && (values.reason ?? "").trim().length < 3) return setError("Escribe el motivo del rechazo.");
+    if (!values.keeper && !keeperOptional) return setError(`Elige quién ${info.keeper.toLowerCase()}.`);
+    if ((step === "reject" || step === "fail") && (values.reason ?? "").trim().length < 3) return setError("Escribe el motivo.");
     if (step === "deliver" && (values.receivedByName ?? "").trim().length < 2) return setError("Escribe quién recibió.");
     if (step === "ship" && kind === "own_delivery" && !values.driver?.trim()) return setError("Indica el chofer.");
     if (step === "ship" && kind === "carrier" && !values.carrier?.trim()) return setError("Indica la paquetería.");
     const { keeper, ...rest } = values;
-    onDone({ [info.keeperField]: keeper, ...Object.fromEntries(Object.entries(rest).map(([key, value]) => [key, value.trim() || null])) });
+    onDone({ ...(keeper && { [info.keeperField]: keeper }), ...Object.fromEntries(Object.entries(rest).map(([key, value]) => [key, value.trim() || null])) });
   };
   return (
     <FormDialog title={`${info.title} · ${shipment.folio}`} onClose={onClose}>
       <div className="mb-4 grid gap-3">
         {step === "check" && shipment.pickedBy && <p className="text-base-content/70 text-sm">Surtió {shipment.pickedBy}: revisa otro almacenista.</p>}
         {step === "ship" && <p className="text-base-content/70 text-sm">Al embarcar sale del almacén (salida por venta) y queda por entregar.</p>}
+        {step === "fail" && (
+          <p className="text-base-content/70 text-sm">
+            La mercancía regresa a Embarque y el envío vuelve a Revisado: se reintenta o se rechaza para regresarla a su ubicación.
+          </p>
+        )}
         {step === "deliver" && shipment.exitsAt === "delivered" && (
           <p className="text-base-content/70 text-sm">Al entregar sale del almacén (salida por venta).</p>
         )}
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">{info.keeper} *</span>
-          <select className="select select-sm w-full" value={values.keeper ?? ""} onChange={(event) => set("keeper", event.target.value)}>
-            <option value="">Elige</option>
-            {keepers.map((keeper) => (
-              <option key={keeper.id} value={keeper.id}>
-                {keeper.name}
-                {keeper.position ? ` · ${keeper.position}` : ""}
-              </option>
-            ))}
-          </select>
-        </label>
-        {step === "reject" && (
+        {keeperOptional ? (
+          <p className="text-sm">
+            <span className="text-base-content/60">Entregó: </span>
+            {shipment.driver ? `chofer ${shipment.driver}` : shipment.carrier ? `paquetería ${shipment.carrier}` : "-"}
+            {shipment.vehicle ? ` · ${shipment.vehicle}` : ""}
+            {shipment.trackingNumber ? ` · guía ${shipment.trackingNumber}` : ""}
+          </p>
+        ) : (
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="font-medium">{info.keeper} *</span>
+            <select className="select select-sm w-full" value={values.keeper ?? ""} onChange={(event) => set("keeper", event.target.value)}>
+              <option value="">Elige</option>
+              {keepers.map((keeper) => (
+                <option key={keeper.id} value={keeper.id}>
+                  {keeper.name}
+                  {keeper.position ? ` · ${keeper.position}` : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {(step === "reject" || step === "fail") && (
           <label className="flex flex-col gap-1 text-sm">
             <span className="font-medium">Motivo *</span>
             <textarea
@@ -124,7 +143,7 @@ function StepDialog({
         <button type="button" className="btn btn-sm" onClick={onClose}>
           Cancelar
         </button>
-        <button type="button" className={`btn btn-sm ${step === "reject" ? "btn-error" : "btn-primary"}`} onClick={submit}>
+        <button type="button" className={`btn btn-sm ${step === "reject" || step === "fail" ? "btn-error" : "btn-primary"}`} onClick={submit}>
           {info.button}
         </button>
       </div>
@@ -136,12 +155,16 @@ function StepDialog({
 export default function ShipmentView({ shipment, can }: { shipment: IShipment; can: ShipmentOperations }) {
   const router = useRouter();
   const [step, setStep] = useState<Step | null>(null);
+  const [returning, setReturning] = useState(false);
   const index = shipment.steps.indexOf(shipment.status);
   const next = index >= 0 ? shipment.steps[index + 1] : undefined;
   const nextStep: Step | null =
     next === "checked" ? "check" : next === "ready" ? "ready" : next === "shipped" ? "ship" : next === "delivered" ? "deliver" : null;
   const canNext = nextStep !== null && can[nextStep];
   const canReject = ["picked", "checked", "ready"].includes(shipment.status) && can.check;
+  const canFail = shipment.status === "shipped" && can.fail;
+  const canReturn = shipment.status === "delivered" && can.createReturn && shipment.lines.some((line) => line.quantity - line.returnedQuantity > 0);
+  const hasReturns = shipment.lines.some((line) => line.returnedQuantity > 0);
 
   const run = async (body: Record<string, string | null>) => {
     if (!step) return;
@@ -166,7 +189,12 @@ export default function ShipmentView({ shipment, can }: { shipment: IShipment; c
           .filter(Boolean)
           .join(" · ") || null,
     },
-    { status: "delivered", by: shipment.deliveredBy, at: shipment.deliveredAt, extra: shipment.receivedByName ? `recibió ${shipment.receivedByName}` : null },
+    {
+      status: "delivered",
+      by: shipment.deliveredBy ?? (shipment.driver ? `chofer ${shipment.driver}` : shipment.carrier ? `paquetería ${shipment.carrier}` : null),
+      at: shipment.deliveredAt,
+      extra: shipment.receivedByName ? `recibió ${shipment.receivedByName}` : null,
+    },
   ];
   const icon = { check: ClipboardCheck, ready: PackageCheck, ship: Truck, deliver: CheckCircle2 } as const;
   const NextIcon = nextStep ? icon[nextStep as keyof typeof icon] : CheckCircle2;
@@ -187,6 +215,19 @@ export default function ShipmentView({ shipment, can }: { shipment: IShipment; c
             Rechazar
           </button>
         )}
+        <SaleAuditButton orderId={shipment.orderId} orderFolio={shipment.orderFolio} />
+        {canFail && (
+          <button type="button" className="btn btn-ghost btn-sm text-error" onClick={() => setStep("fail")}>
+            <Ban className="size-4" />
+            No entregado
+          </button>
+        )}
+        {canReturn && (
+          <button type="button" className="btn btn-sm" onClick={() => setReturning(true)}>
+            <Undo2 className="size-4" />
+            Devolución del cliente
+          </button>
+        )}
         {canNext && (
           <button type="button" className="btn btn-primary btn-sm" onClick={() => setStep(nextStep)}>
             <NextIcon className="size-4" />
@@ -199,6 +240,23 @@ export default function ShipmentView({ shipment, can }: { shipment: IShipment; c
         <div role="alert" className="alert alert-error alert-soft mb-3 text-sm">
           Rechazado por {shipment.rejectedBy ?? "-"} ({dateTime(shipment.rejectedAt)}): {shipment.rejectReason}. Regresó a su ubicación y el pedido vuelve a Por
           surtir.
+        </div>
+      )}
+
+      {shipment.failedDeliveries.map((item) => (
+        <div key={item.returnDocumentId} role="alert" className="alert alert-warning alert-soft mb-3 text-sm">
+          No entregado ({dateTime(item.at)}): {item.reason}. Embarcó {item.shippedBy ?? "-"}
+          {item.driver ? ` · chofer ${item.driver}` : ""}
+          {item.carrier ? ` · ${item.carrier}` : ""}
+          {item.trackingNumber ? ` · guía ${item.trackingNumber}` : ""}; recibió de regreso {item.keeper}.
+        </div>
+      ))}
+      {shipment.returnIds.length > 0 && (
+        <div role="alert" className="alert alert-info alert-soft mb-3 text-sm">
+          El cliente devolvió parte de este envío.{" "}
+          <Link href={`${SALE_RETURNS_PATH}?shipmentId=${encodeURIComponent(shipment.id)}`} className="link">
+            Ver devoluciones ({shipment.returnIds.length})
+          </Link>
         </div>
       )}
 
@@ -266,6 +324,7 @@ export default function ShipmentView({ shipment, can }: { shipment: IShipment; c
               <th>De</th>
               <th>Lote / series</th>
               <th className="text-right">Cantidad</th>
+              {hasReturns && <th className="text-right">Devuelto</th>}
             </tr>
           </thead>
           <tbody>
@@ -277,6 +336,7 @@ export default function ShipmentView({ shipment, can }: { shipment: IShipment; c
                 <td className="text-sm">{line.fromLocation ?? "-"}</td>
                 <td className="text-xs">{line.lotName ?? (line.serials.length ? line.serials.join(", ") : "-")}</td>
                 <td className="text-right tabular-nums">{line.quantity}</td>
+                {hasReturns && <td className="text-right tabular-nums">{line.returnedQuantity || "-"}</td>}
               </tr>
             ))}
           </tbody>
@@ -284,6 +344,7 @@ export default function ShipmentView({ shipment, can }: { shipment: IShipment; c
       </div>
 
       {step && <StepDialog shipment={shipment} step={step} onDone={run} onClose={() => setStep(null)} />}
+      {returning && <ReturnDialog shipment={shipment} onDone={() => router.refresh()} onClose={() => setReturning(false)} />}
     </>
   );
 }

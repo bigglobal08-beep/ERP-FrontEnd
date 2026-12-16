@@ -468,6 +468,20 @@ Módulo `sale-sale`. En el admin, hijos `/app/sales/quotations`, `/app/sales/ord
 - [ ] Filtros guardados por usuario (favoritos) en `ListToolbar`.
 - [ ] Devoluciones de clientes, entrega fallida, evidencia de entrega y KPI.
 
+### 16/12/2026: devoluciones de clientes, entrega fallida, bitácora del pedido y ajustes del comité
+
+- **Ficha del envío** (`ShipmentView.tsx`): botón **No entregado** en envíos embarcados (almacenista que lo recibe de regreso y motivo; regresa a Embarque y vuelve a Revisado), avisos de cada entrega fallida, botón **Devolución del cliente** en envíos entregados (`ReturnDialog.tsx`: por partida cantidad o series, Recibió, motivo y notas), columna Devuelto y liga a sus devoluciones.
+- **Entregar en entrega propia y paquetería**: el modal ya no pide almacenista; muestra "Entregó: chofer X" (o la paquetería) y solo pide quién recibió.
+- **Ventas › Devoluciones** (`SaleReturnsPage.tsx`, `SaleReturnsList.tsx`, `SaleReturnView.tsx`): lista con buscador y filtros (sucursal, "Con algo en Cuarentena", `?shipmentId=`), detalle con pedido, envío, cliente, Recibió, motivo e inspección por renglón: **Liberar** (a Recepción) o **Merma** (motivo).
+- **Bitácora** (`SaleAuditButton.tsx`): línea de tiempo del pedido (estados, tomó/asignó/reasignó/soltó/terminó surtido, etapas de envíos con chofer y guía, rechazos, entregas fallidas, devoluciones) en la ficha del envío, en el pedido y como ícono en cada renglón de la lista de envíos.
+- **Lista de envíos**: etiqueta **No entregado** (×N) junto a la etapa y filtro **Incidencias › Con entrega fallida**.
+- Tipos de inventario `sale_return` (Devolución de cliente) y `sale_failed` (Entrega fallida) en `lib/inventory/interface.ts`; permisos `fail`, `createReturn` e `inspect` en `ShipmentOperations`.
+
+**Pendientes**
+- [ ] Facturación y cuentas por cobrar (PAC por definir); ventas en USD y anticipo.
+- [ ] Permisos por campo de Ventas con el comité; filtros guardados por usuario.
+- [ ] Flota (después de Ventas): repartidor y unidad seleccionables al embarcar; evidencia de entrega y KPI.
+
 
 ---
 

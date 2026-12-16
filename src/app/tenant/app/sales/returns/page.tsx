@@ -1,12 +1,7 @@
-import PageTitle from "@/components/ui/PageTitle";
-import StateMessage from "@/components/ui/StateMessage";
+import SaleReturnsPage from "@/components/sales/SaleReturnsPage";
+import type { RawSearchParams } from "@/lib/listParams";
 
-// Devoluciones de clientes: llegan en la fase 2 de Ventas (con la Salida por venta), entran a Cuarentena.
-export default function PageSaleReturns() {
-  return (
-    <>
-      <PageTitle title="Devoluciones de clientes" />
-      <StateMessage message="Las devoluciones de clientes llegan con el surtido (fase 2 de Ventas): entrarán a Cuarentena para revisarse." />
-    </>
-  );
+// Devoluciones de clientes: entran a Cuarentena desde un envío entregado; aquí se liberan o se mandan a Merma.
+export default function PageSaleReturns({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
+  return <SaleReturnsPage searchParams={searchParams} />;
 }

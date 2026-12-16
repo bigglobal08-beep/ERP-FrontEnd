@@ -3,6 +3,7 @@ import SortableHeader from "@/components/ui/list/SortableHeader";
 import StateMessage from "@/components/ui/StateMessage";
 import { SHIPMENT_STATUS_BADGE, SHIPMENT_STATUS_LABELS, type IShipment } from "@/lib/sales/interface";
 import { shipmentHref } from "@/lib/sales/routes";
+import SaleAuditButton from "./SaleAuditButton";
 
 const dateTime = (value: string | null) =>
   value
@@ -26,6 +27,7 @@ export default function ShipmentsList({ shipments }: { shipments: IShipment[] })
             <SortableHeader field="pickedAt" label="Surtido" />
             <th>Surtió</th>
             <SortableHeader field="status" label="Etapa" />
+            <th className="w-10" />
           </tr>
         </thead>
         <tbody>
@@ -42,7 +44,17 @@ export default function ShipmentsList({ shipments }: { shipments: IShipment[] })
               <td className="text-sm whitespace-nowrap">{dateTime(shipment.pickedAt)}</td>
               <td className="text-sm">{shipment.pickedBy ?? "-"}</td>
               <td>
-                <span className={`badge badge-soft badge-sm ${SHIPMENT_STATUS_BADGE[shipment.status]}`}>{SHIPMENT_STATUS_LABELS[shipment.status]}</span>
+                <div className="flex flex-wrap items-center gap-1">
+                  <span className={`badge badge-soft badge-sm ${SHIPMENT_STATUS_BADGE[shipment.status]}`}>{SHIPMENT_STATUS_LABELS[shipment.status]}</span>
+                  {shipment.failedDeliveries.length > 0 && (
+                    <span className="badge badge-warning badge-soft badge-sm" title={shipment.failedDeliveries.map((item) => item.reason).join(" · ")}>
+                      No entregado{shipment.failedDeliveries.length > 1 ? ` ×${shipment.failedDeliveries.length}` : ""}
+                    </span>
+                  )}
+                </div>
+              </td>
+              <td>
+                <SaleAuditButton orderId={shipment.orderId} orderFolio={shipment.orderFolio} iconOnly />
               </td>
             </tr>
           ))}

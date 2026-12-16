@@ -55,6 +55,7 @@ import {
   type SaleOrderSchemaInput,
   type SaleOrderSchemaType,
 } from "@/schemas/sale-order.schema";
+import SaleAuditButton from "./SaleAuditButton";
 
 type Values = SaleOrderSchemaInput;
 type LinePath = "lines.0";
@@ -715,6 +716,7 @@ export default function SaleOrderForm({
               <div className="overflow-x-auto">
                 <div className="mb-2 flex flex-wrap items-center gap-2">
                   <h3 className="text-sm font-semibold">Apartado y surtido</h3>
+                  <SaleAuditButton orderId={order.id} orderFolio={order.folio ?? ""} />
                   {order.toPick > 0 && (
                     <Link href={`${SALE_SHIPMENTS_PATH}?tab=topick`} className="link link-primary text-xs">
                       Por surtir: {order.toPick}

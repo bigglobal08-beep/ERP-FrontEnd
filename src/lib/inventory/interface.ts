@@ -61,7 +61,10 @@ export type InventoryDocumentType =
   | "putaway"
   // Ventas: surtido (a Embarque, o de regreso si se rechaza) y salida por venta
   | "sale_pick"
-  | "sale_exit";
+  | "sale_exit"
+  // Devolución de cliente (entra a Cuarentena) y entrega fallida (regresa a Embarque)
+  | "sale_return"
+  | "sale_failed";
 export const PURCHASE_DOCUMENT_TYPES: InventoryDocumentType[] = ["purchase_receipt", "purchase_return"];
 /** Ajuste: in = sobrante (entra), out = faltante (sale). */
 export type LineDirection = "in" | "out";
@@ -187,6 +190,11 @@ export interface IInventoryDocument {
   exchangeRate?: number | null;
   receiptId?: string | null;
   fromInspection?: boolean;
+  // Ventas: pedido, cliente y envío (surtido, salida, devolución de cliente y entrega fallida)
+  saleOrderId?: string | null;
+  saleFolio?: string | null;
+  clientName?: string | null;
+  shipmentId?: string | null;
   // Almacenistas: Surtió y Recibió (nombre en ese momento)
   picker?: { source: "employee" | "user"; id: string; name: string } | null;
   receiver?: { source: "employee" | "user"; id: string; name: string } | null;
@@ -353,7 +361,13 @@ export function documentStatusSteps(type: InventoryDocumentType, interBranch = f
       ? ["draft", "pending", "done"]
       : type === "transfer" && interBranch
         ? ["draft", "confirmed", "in_transit", "done"]
-        : type === "purchase_receipt" || type === "purchase_return" || type === "putaway" || type === "sale_pick" || type === "sale_exit"
+        : type === "purchase_receipt" ||
+            type === "purchase_return" ||
+            type === "putaway" ||
+            type === "sale_pick" ||
+            type === "sale_exit" ||
+            type === "sale_return" ||
+            type === "sale_failed"
           ? ["done"]
           : ["draft", "confirmed", "done"];
   return keys.map((value) => ({ value, label: DOCUMENT_STATUS_LABELS[value] }));
@@ -369,6 +383,8 @@ export const DOCUMENT_TYPE_LABELS: Record<InventoryDocumentType, string> = {
   putaway: "Acomodo",
   sale_pick: "Surtido de venta",
   sale_exit: "Salida por venta",
+  sale_return: "Devolución de cliente",
+  sale_failed: "Entrega fallida",
 };
 /** Tipos que se aplican con la autorización de un autorizador de ajustes. */
 export const APPROVAL_DOCUMENT_TYPES: InventoryDocumentType[] = ["consumption", "adjustment"];
