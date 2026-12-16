@@ -108,8 +108,7 @@ export const PERMIT_FUTURE_DAYS = 365;
 
 export const SECRET_INFO = "Tu NIP de 6 dígitos, la contraseña que pusiste como empleado o la de tu usuario.";
 export const RETURN_DATE_INFO = "Día en que te presentas a trabajar.";
-export const SIGNATURE_INFO =
-  "Tu firma sale en los formatos de tus incidencias. Las que ya firmaste conservan la firma con la que las firmaste.";
+export const SIGNATURE_INFO = "Tu firma sale en los formatos de tus incidencias. Las que ya firmaste conservan la firma con la que las firmaste.";
 // Mensaje del 409 del back cuando la persona no tiene firma guardada (helpers/person-signature.ts)
 export const NO_SIGNATURE_MESSAGE = "Primero guarda tu firma";
 export const DELETE_AUTHORIZED_TEXT = "Si ya estaba autorizado, sus días ya pasados vuelven a llevar falta.";

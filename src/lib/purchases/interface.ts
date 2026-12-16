@@ -36,8 +36,10 @@ export const isQuotation = (status: PurchaseStatus) => status === "draft" || sta
 
 export interface IPurchaseLine {
   id: string;
+  // Número de partida (fijo desde que se confirma la orden)
+  number: number;
   productId: string;
-  product: { id: string; sku: string | null; name: string; tracking: "none" | "lot" | "serial" } | null;
+  product: { id: string; sku: string | null; name: string; tracking: "none" | "lot" | "serial"; expiryTracking: boolean; requiresInspection: boolean } | null;
   description: string;
   quantity: number;
   unitPrice: number;
@@ -77,8 +79,9 @@ export interface IPurchaseOrder {
   billingStatus: "none" | "partial" | "full";
   closeReason: string | null;
   lineCount: number;
-  // Avance de la recepción (0 a 1)
+  // Avance de la recepción (0 a 1) y si algún renglón tiene devoluciones
   receivedRatio: number;
+  hasReturns: boolean;
   sentAt: string | null;
   confirmedAt: string | null;
   partialAt: string | null;
@@ -162,6 +165,42 @@ export interface PurchaseOperations {
   confirm: boolean;
   revert: boolean;
   cancel: boolean;
+  // Recibir, devolver, cerrar lo que no entregó el proveedor y liberar o rechazar de Cuarentena
+  receive: boolean;
+  createReturn: boolean;
+  closeShortage: boolean;
+  inspect: boolean;
+}
+
+/** Recepción o devolución de una orden (GET /orders/:id/documents). */
+export interface IPurchaseDocumentRef {
+  id: string;
+  type: "purchase_receipt" | "purchase_return";
+  typeLabel: string;
+  folio: string | null;
+  date: string;
+  status: string;
+  lineCount: number;
+  total: number | null;
+  reason: string | null;
+  fromInspection: boolean;
+}
+
+export interface IStockKeeperOption {
+  id: string;
+  name: string;
+  source: "employee" | "user";
+  position: string | null;
+}
+
+export interface ReceiveInput {
+  date?: string;
+  exchangeRate?: number | null;
+  receiverId: string;
+  notes?: string | null;
+  lines: { purchaseLineId: string; quantity: number; lotName?: string | null; expiryDate?: string | null; serials?: string[] }[];
+  shortage?: "backorder" | "close";
+  shortageReason?: string | null;
 }
 
 const moneyFormats = new Map<string, Intl.NumberFormat>();
@@ -183,4 +222,28 @@ export function lineAmounts(line: { quantity: number; unitPrice: number; discoun
     }, 0),
   );
   return { subtotal, taxTotal, total: round(subtotal + taxTotal) };
+}
+
+/**
+ * Contador contra la fecha de entrega programada (lista de Órdenes): por recibir → faltan, hoy o atrasada;
+ * recibida → días antes o después de lo programado (cumplimiento del proveedor). Sin fecha: null.
+ */
+export function deliveryCounter(
+  order: Pick<IPurchaseOrder, "status" | "expectedDate" | "receivedAt">,
+): { text: string; tone: "normal" | "warning" | "error" | "success" } | null {
+  if (!order.expectedDate || order.status === "cancelled") return null;
+  const day = (value: string) => Date.UTC(Number(value.slice(0, 4)), Number(value.slice(5, 7)) - 1, Number(value.slice(8, 10)));
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Mexico_City" });
+  const plural = (n: number) => `${n} ${n === 1 ? "día" : "días"}`;
+  if (order.status === "done") {
+    if (!order.receivedAt) return null;
+    const received = new Date(order.receivedAt).toLocaleDateString("en-CA", { timeZone: "America/Mexico_City" });
+    const diff = Math.round((day(received) - day(order.expectedDate)) / 86_400_000);
+    if (diff === 0) return { text: "A tiempo", tone: "success" };
+    return diff < 0 ? { text: `${plural(-diff)} antes`, tone: "success" } : { text: `${plural(diff)} tarde`, tone: "error" };
+  }
+  if (order.status !== "confirmed" && order.status !== "partial") return null;
+  const diff = Math.round((day(order.expectedDate) - day(today)) / 86_400_000);
+  if (diff === 0) return { text: "Hoy", tone: "warning" };
+  return diff > 0 ? { text: `Faltan ${plural(diff)}`, tone: "normal" } : { text: `Atrasada ${plural(-diff)}`, tone: "error" };
 }

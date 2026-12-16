@@ -74,8 +74,21 @@ export function toSubdomain(value: string) {
 }
 
 export const RESERVED_SUBDOMAINS = [
-  "admin", "api", "app", "www", "static", "mail", "webmail", "cpanel", "whm",
-  "webdisk", "ftp", "autodiscover", "autoconfig", "cpcalendars", "cpcontacts",
+  "admin",
+  "api",
+  "app",
+  "www",
+  "static",
+  "mail",
+  "webmail",
+  "cpanel",
+  "whm",
+  "webdisk",
+  "ftp",
+  "autodiscover",
+  "autoconfig",
+  "cpcalendars",
+  "cpcontacts",
 ];
 
 export const TAX_REGIMES = [

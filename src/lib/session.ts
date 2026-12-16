@@ -9,9 +9,7 @@ const FALLBACK_MAX_AGE = 8 * 60 * 60;
 // La cookie dura lo mismo que el token. No se valida la firma: eso lo hace el backend
 function tokenMaxAge(token: string) {
   try {
-    const payload = JSON.parse(
-      Buffer.from(token.split(".")[1], "base64url").toString("utf8"),
-    ) as { exp?: number };
+    const payload = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString("utf8")) as { exp?: number };
     const seconds = Math.floor((payload.exp ?? 0) - Date.now() / 1000);
     return seconds > 0 ? seconds : FALLBACK_MAX_AGE;
   } catch {

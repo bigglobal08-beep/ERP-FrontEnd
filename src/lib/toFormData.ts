@@ -11,10 +11,7 @@ export function toFormData(values: Record<string, unknown>) {
 
     if (value instanceof Blob) {
       formData.append(key, value);
-    } else if (
-      Array.isArray(value) &&
-      value.every((item) => item === null || typeof item !== "object")
-    ) {
+    } else if (Array.isArray(value) && value.every((item) => item === null || typeof item !== "object")) {
       value.forEach((item) => formData.append(key, String(item)));
     } else if (typeof value === "object") {
       formData.append(key, JSON.stringify(value));

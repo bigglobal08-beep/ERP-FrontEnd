@@ -1,13 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRightLeft, Ban, CheckCircle2, ClipboardCheck, PackageMinus, PackagePlus, Send, ShieldCheck, Trash2, Undo2 } from "lucide-react";
+import { ArrowRightLeft, Ban, CheckCircle2, ClipboardCheck, Send, ShieldCheck, Trash2, Undo2 } from "lucide-react";
 import ShortageDialog, { type ShortageChoice, type ShortageLine } from "./ShortageDialog";
 import StaffPanel, { type StaffValues } from "./StaffPanel";
 import TransferReceipt from "./TransferReceipt";
+import {
+  AmountCell,
+  CostCell,
+  DescriptionCell,
+  DestLocationCell,
+  DirectionCell,
+  ExpiryCell,
+  LocationCell,
+  LotCell,
+  ProductCell,
+  ProgressCell,
+  QuantityCell,
+  UomCell,
+} from "./InventoryLineCells";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { useFormContext, useWatch } from "react-hook-form";
+import { useWatch } from "react-hook-form";
 import toast from "react-hot-toast";
 import {
   applyInventoryDocument,
@@ -22,28 +36,22 @@ import {
   fetchInventoryLocations,
   fetchStockLocations,
   fetchTransferAvailability,
-  searchInventoryProducts,
   updateInventoryDocument,
 } from "@/app/actions/inventory-actions";
-import ConditionalRender from "@/components/ui/ConditionalRender";
-import FieldSelect from "@/components/ui/form/FieldSelect";
 import FieldDate from "@/components/ui/form/FieldDate";
 import FieldMany2one from "@/components/ui/form/FieldMany2one";
-import FieldNumber from "@/components/ui/form/FieldNumber";
-import FieldRecordList from "@/components/ui/form/FieldRecordList";
+import FieldOne2many from "@/components/ui/form/FieldOne2many";
 import FieldText from "@/components/ui/form/FieldText";
-import FieldTextarea from "@/components/ui/form/FieldTextarea";
 import FormFields from "@/components/ui/form/FormFields";
 import FormGroup from "@/components/ui/form/FormGroup";
 import FormLayout from "@/components/ui/form/FormLayout";
 import StatusHistory from "@/components/ui/history/StatusHistory";
-import { destLocationOptions, suggestDestLocation, type IStockLocation } from "@/lib/inventory/suggest";
+import { suggestDestLocation } from "@/lib/inventory/suggest";
 import { modalConfirm, modalError, modalPrompt, modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import useActionError from "@/hooks/useActionError";
 import useZodForm from "@/hooks/useZodForm";
 import {
   moneyText,
-  quantityText,
   VALUED_WAREHOUSE_USES,
   type IInventoryDocument,
   type InventoryOperations,
@@ -57,7 +65,6 @@ import {
 import { inventoryDocumentHref, inventoryTabHref } from "@/lib/inventory/routes";
 import {
   inventoryDocumentSchema,
-  lineEntry,
   newLine,
   toInventoryDocumentInput,
   toInventoryDocumentValues,
@@ -66,190 +73,6 @@ import {
 } from "@/schemas/inventory-document.schema";
 
 type Values = InventoryDocumentSchemaInput;
-
-const productLabel = (product: IInventoryProduct) => `${product.sku ? `${product.sku} · ` : ""}${product.name}`;
-const TRACKING_TEXT = { none: "", lot: "por lote", serial: "por serie" } as const;
-
-/** Campos de un renglón (en el diálogo de FieldRecordList): cambian según la trazabilidad del producto. */
-function LineFields({
-  path,
-  locations,
-  destLocations,
-  products,
-  captureCosts,
-}: {
-  path: string;
-  locations: IInventoryLocation[];
-  // Traspaso: ubicaciones del almacén destino (vacío si no las controla)
-  destLocations: IInventoryLocation[];
-  products: Map<string, IInventoryProduct>;
-  // Costos restringidos (Usuarios › Permisos): no se captura el costo (los sobrantes entran al promedio)
-  captureCosts: boolean;
-}) {
-  const { control, getValues, setValue } = useFormContext<Values>();
-  const p = (key: string) => `${path}.${key}` as "lines.0.productId";
-  const [productId, label, tracking, expiryTracking, uom] = useWatch({ control, name: [p("productId"), p("productLabel"), p("tracking"), p("expiryTracking"), p("uom")] }) as unknown as [
-    string,
-    string,
-    string,
-    boolean,
-    string | null,
-  ];
-  const usesLocations = useWatch({ control, name: "usesLocations" });
-  const valued = useWatch({ control, name: "valued" });
-  const mode = useWatch({ control, name: "mode" });
-  const direction = useWatch({ control, name: p("direction") as "lines.0.direction" });
-  const entry = lineEntry(mode, direction);
-  const isTransfer = useWatch({ control, name: "isTransfer" });
-  const requiredDest = useWatch({ control, name: "requiredDest" });
-  const [warehouseId, destWarehouseId] = useWatch({ control, name: ["warehouseId", "destWarehouseId"] }) as unknown as [string, string | null];
-  const originLocationId = useWatch({ control, name: p("locationId") as "lines.0.locationId" }) as string | null;
-
-  // Traspaso: dónde tiene existencia el producto en el destino, para sugerir la ubicación destino
-  const [destStock, setDestStock] = useState<{ key: string; rows: IStockLocation[] }>({ key: "", rows: [] });
-  const stockKey = `${destWarehouseId}:${productId}`;
-  const stockRows = destStock.key === stockKey ? destStock.rows : [];
-  const fixedDest = productId ? (products.get(productId)?.fixedLocations?.find((item) => item.warehouseId === destWarehouseId)?.locationId ?? null) : null;
-  useEffect(() => {
-    if (!isTransfer || !destWarehouseId || !productId || !destLocations.length) return;
-    let alive = true;
-    fetchStockLocations(destWarehouseId, [productId]).then((res) => {
-      if (!alive) return;
-      const rows = res.data ?? [];
-      setDestStock({ key: `${destWarehouseId}:${productId}`, rows });
-      // Sin ubicación destino: la sugerida (fija → con existencia → Recepción)
-      if (!getValues(p("destLocationId") as "lines.0.destLocationId")) {
-        const suggested = suggestDestLocation({
-          productId,
-          lotName: getValues(p("lotName") as "lines.0.lotName"),
-          fixedLocationId: products.get(productId)?.fixedLocations?.find((item) => item.warehouseId === destWarehouseId)?.locationId,
-          stock: rows,
-          locations: destLocations,
-          except: destWarehouseId === warehouseId ? getValues(p("locationId") as "lines.0.locationId") : null,
-        });
-        if (suggested) setValue(p("destLocationId") as "lines.0.destLocationId", suggested, { shouldDirty: true });
-      }
-    });
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isTransfer, destWarehouseId, productId, destLocations.length]);
-
-  const loadProducts = async (search: string) => {
-    const res = await searchInventoryProducts(search);
-    for (const product of res.data ?? []) products.set(product.id, product);
-    return (res.data ?? []).map((product) => ({ value: product.id, label: productLabel(product), hint: [product.uom, TRACKING_TEXT[product.tracking]].filter(Boolean).join(" · ") }));
-  };
-
-  return (
-    <FormGroup md={2}>
-      {mode === "byDirection" && (
-        <div className="md:col-span-2">
-          <FieldSelect<Values>
-            name={p("direction")}
-            label="Tipo de ajuste *"
-            options={[
-              { value: "in", label: "Sobrante (entra)" },
-              { value: "out", label: "Faltante (sale)" },
-            ]}
-            placeholder="Elige"
-          />
-        </div>
-      )}
-      <div className="md:col-span-2">
-        <FieldMany2one<Values>
-          name={p("productId")}
-          label="Producto *"
-          options={productId ? [{ value: productId, label: label || productId }] : []}
-          loadOptions={loadProducts}
-          placeholder="Busca por SKU, nombre o marca"
-          emptySearchText="Escribe para buscar"
-          onChange={(value, form) => {
-            const product = value ? products.get(value) : undefined;
-            const set = (key: string, next: unknown) => form.setValue(p(key), next as never, { shouldDirty: true });
-            set("productLabel", product ? productLabel(product) : "");
-            set("tracking", product?.tracking ?? "none");
-            set("expiryTracking", product?.expiryTracking ?? false);
-            set("uom", product?.uom ?? null);
-            set("decimals", product?.decimals ?? 0);
-            set("lotName", "");
-            set("expiryDate", null);
-            set("serialsText", "");
-            // Propone la ubicación fija del producto en el almacén (si la tiene y está en la lista)
-            const fixedIn = (id: string | null | undefined, list: IInventoryLocation[]) => {
-              const fixed = product?.fixedLocations?.find((item) => item.warehouseId === id)?.locationId;
-              return fixed && list.some((location) => location.id === fixed) ? fixed : null;
-            };
-            const origin = usesLocations ? fixedIn(warehouseId, locations) : null;
-            if (origin) set("locationId", origin);
-            // En un reacomodo (mismo almacén) la fija es el origen: el destino se elige
-            const dest = isTransfer && destWarehouseId !== warehouseId ? fixedIn(destWarehouseId, destLocations) : null;
-            if (dest) set("destLocationId", dest);
-          }}
-        />
-      </div>
-      {usesLocations && (
-        <FieldMany2one<Values>
-          name={p("locationId")}
-          label="Ubicación *"
-          options={locations.map((location) => ({ value: location.id, label: location.fullCode, hint: location.name }))}
-          placeholder="Elige la ubicación"
-        />
-      )}
-      <ConditionalRender cond={tracking === "lot"}>
-        <FieldText<Values> name={p("lotName")} label="Lote *" maxLength={60} hint={entry ? undefined : "El lote del que sale"} />
-      </ConditionalRender>
-      <ConditionalRender cond={entry && tracking === "lot" && expiryTracking}>
-        <FieldDate<Values> name={p("expiryDate")} label="Caducidad *" />
-      </ConditionalRender>
-      {tracking === "serial" ? (
-        <div className="md:col-span-2">
-          <FieldTextarea<Values>
-            name={p("serialsText")}
-            label="Números de serie *"
-            rows={4}
-            maxLength={60000}
-            hint={`Uno por renglón (o separados por coma). Cada serie es una pieza${entry ? "" : " y debe estar en este almacén"}.`}
-          />
-        </div>
-      ) : (
-        <FieldNumber<Values> name={p("quantity")} label={`Cantidad *${uom ? ` (${uom})` : ""}`} widget="float" decimals={4} hint="En la unidad base del producto" />
-      )}
-      {isTransfer && destLocations.length > 0 && (
-        <FieldMany2one<Values>
-          name={p("destLocationId")}
-          label={requiredDest ? "Ubicación destino *" : "Ubicación destino"}
-          // Sugeridas primero: la fija y donde ya hay existencia (con la cantidad)
-          options={destLocationOptions(
-            destLocations.filter((location) => destWarehouseId !== warehouseId || location.id !== originLocationId),
-            productId,
-            stockRows,
-            fixedDest,
-          )}
-          placeholder="Elige la ubicación destino"
-          allowClear
-          hint={requiredDest ? undefined : "Entre sucursales se puede elegir al recibir"}
-        />
-      )}
-      {entry && captureCosts && (
-        <FieldNumber<Values>
-          name={p("unitCost")}
-          label={mode === "entry" && valued ? "Costo unitario *" : "Costo unitario"}
-          widget="monetary"
-          currency="MXN"
-          hint={
-            !valued
-              ? "Consignación de proveedor: solo informativo"
-              : mode === "entry"
-                ? "MXN, sin impuestos; entra al costo promedio"
-                : "Vacío = entra al costo promedio vigente"
-          }
-        />
-      )}
-    </FormGroup>
-  );
-}
 
 /**
  * Alta y ficha de un documento de inventario. Ciclo: borrador (sin folio, se edita y se elimina) → confirmado o por
@@ -300,14 +123,35 @@ export default function InventoryDocumentForm({
     const dest = warehouseOf(destId);
     return !!dest?.usesLocations && !!origin && origin.branchId === dest.branchId;
   };
-  const defaults = toInventoryDocumentValues(document, current ? { usesLocations: current.usesLocations, valued: VALUED_WAREHOUSE_USES.includes(current.type) } : null, type);
+  const defaults = toInventoryDocumentValues(
+    document,
+    current ? { usesLocations: current.usesLocations, valued: VALUED_WAREHOUSE_USES.includes(current.type) } : null,
+    type,
+  );
   if (type === "transfer" && document) defaults.requiredDest = transferRule(document.warehouseId, document.destWarehouseId ?? "");
   const methods = useZodForm(inventoryDocumentSchema, { defaultValues: defaults });
   const showError = useActionError(methods.setError);
   // Ubicaciones cargadas y de qué almacén son (si el almacén cambia, las anteriores ya no aplican)
   const [loaded, setLoaded] = useState<{ warehouseId: string; list: IInventoryLocation[] }>({ warehouseId: "", list: [] });
   const products = useRef(new Map<string, IInventoryProduct>()).current;
-  const [warehouseId, destWarehouseId] = useWatch({ control: methods.control, name: ["warehouseId", "destWarehouseId"] });
+  const [warehouseId, destWarehouseId, usesLocations, requiredDest, valued] = useWatch({
+    control: methods.control,
+    name: ["warehouseId", "destWarehouseId", "usesLocations", "requiredDest", "valued"],
+  });
+  // Envío y recepción parciales: lo pedido, lo enviado y lo recibido por renglón (de la ficha guardada)
+  const progress = new Map(
+    (document?.lines ?? [])
+      .map((line) => {
+        const shipped = line.shippedQuantity ?? null;
+        const parts = [
+          line.requestedQuantity != null ? `Pedido ${line.requestedQuantity}` : "",
+          line.requestedQuantity != null || shipped != null ? `enviado ${shipped ?? line.quantity}` : "",
+          shipped != null ? `recibido ${line.quantity}` : "",
+        ].filter(Boolean);
+        return [line.id, parts.join(" · ").replace(/^e/, "E")] as const;
+      })
+      .filter(([, text]) => text),
+  );
   const locations = loaded.warehouseId === warehouseId ? loaded.list : [];
   const [destLoaded, setDestLoaded] = useState<{ warehouseId: string; list: IInventoryLocation[] }>({ warehouseId: "", list: [] });
   const destLocations = destLoaded.warehouseId === destWarehouseId ? destLoaded.list : [];
@@ -360,7 +204,8 @@ export default function InventoryDocumentForm({
           branchId: type === "initial" ? originBranch : destBranch,
           savedName: document.receiver?.name ?? null,
           required: true,
-          editable: type === "initial" ? (status === "draft" || status === "confirmed") && can.apply : status === "in_transit" && can.receive && onSide(destBranch),
+          editable:
+            type === "initial" ? (status === "draft" || status === "confirmed") && can.apply : status === "in_transit" && can.receive && onSide(destBranch),
         }
       : null;
   const staffInput = { pickerId: staff.pickerId || undefined, receiverId: staff.receiverId || undefined };
@@ -394,7 +239,10 @@ export default function InventoryDocumentForm({
 
   const onSubmit = async (values: InventoryDocumentSchemaType) => {
     const input = toInventoryDocumentInput(values);
-    const res = await withLoading(document ? updateInventoryDocument(document.id, input) : createInventoryDocument({ ...input, type }), "Guardando borrador...");
+    const res = await withLoading(
+      document ? updateInventoryDocument(document.id, input) : createInventoryDocument({ ...input, type }),
+      "Guardando borrador...",
+    );
     if (!res.success) {
       await showError(res);
       return false;
@@ -473,7 +321,9 @@ export default function InventoryDocumentForm({
   const revert = async () => {
     if (!document) return;
     const ok = await modalConfirm(
-      pending ? "Se retira la solicitud de autorización y vuelve a borrador para corregirlo; conserva su folio." : "Vuelve a borrador para corregirlo; conserva su folio.",
+      pending
+        ? "Se retira la solicitud de autorización y vuelve a borrador para corregirlo; conserva su folio."
+        : "Vuelve a borrador para corregirlo; conserva su folio.",
       { title: pending ? "¿Retirar la solicitud?" : "¿Regresar a borrador?", confirmText: pending ? "Retirar" : "Regresar a borrador" },
     );
     if (!ok) return;
@@ -525,7 +375,13 @@ export default function InventoryDocumentForm({
 
   const reject = async () => {
     if (!document) return;
-    const reason = await modalPrompt("Regresa a borrador para que lo corrijan.", { title: `Rechazar el ${typeLabel}`, label: "Motivo del rechazo", minLength: 3, maxLength: 300, confirmText: "Rechazar" });
+    const reason = await modalPrompt("Regresa a borrador para que lo corrijan.", {
+      title: `Rechazar el ${typeLabel}`,
+      label: "Motivo del rechazo",
+      minLength: 3,
+      maxLength: 300,
+      confirmText: "Rechazar",
+    });
     if (!reason) return;
     const res = await withLoading(rejectInventoryDocument(document.id, reason), "Rechazando...");
     if (!res.success) return modalError(res.message);
@@ -535,7 +391,11 @@ export default function InventoryDocumentForm({
 
   const cancel = async () => {
     if (!document) return;
-    const ok = await modalConfirm(`${document.folio} queda cancelado (conserva su folio) y ya no se puede aplicar.`, { title: "¿Cancelar el documento?", confirmText: "Cancelar documento", danger: true });
+    const ok = await modalConfirm(`${document.folio} queda cancelado (conserva su folio) y ya no se puede aplicar.`, {
+      title: "¿Cancelar el documento?",
+      confirmText: "Cancelar documento",
+      danger: true,
+    });
     if (!ok) return;
     const res = await withLoading(cancelInventoryDocument(document.id), "Cancelando...");
     if (!res.success) return modalError(res.message);
@@ -551,7 +411,8 @@ export default function InventoryDocumentForm({
         <div role="alert" className="alert alert-warning alert-soft mb-3 text-sm">
           <Undo2 className="size-5" />
           <span>
-            Rechazado por {document.rejectedByName ?? "un autorizador"}: {document.rejectionReason}. Corrígelo y vuelve a pedir la autorización, o cancélalo (conserva su folio).
+            Rechazado por {document.rejectedByName ?? "un autorizador"}: {document.rejectionReason}. Corrígelo y vuelve a pedir la autorización, o cancélalo
+            (conserva su folio).
           </span>
         </div>
       )}
@@ -603,13 +464,14 @@ export default function InventoryDocumentForm({
           </span>
         </div>
       )}
-      {document && status !== "cancelled" && (
-        <StaffPanel picker={pickerRole} receiver={receiverRole} values={staff} onChange={setStaff} />
-      )}
+      {document && status !== "cancelled" && <StaffPanel picker={pickerRole} receiver={receiverRole} values={staff} onChange={setStaff} />}
       {document?.status === "in_transit" && !onSide(destBranch) && (
         <div role="note" className="alert alert-info alert-soft mb-3 text-sm">
           <span>
-            En tránsito hacia <strong>{document.destWarehouseCode} · {document.destWarehouseName}</strong>
+            En tránsito hacia{" "}
+            <strong>
+              {document.destWarehouseCode} · {document.destWarehouseName}
+            </strong>
             {document.destBranchName ? ` (${document.destBranchName})` : ""}. Lo recibe la sucursal destino.
           </span>
         </div>
@@ -681,7 +543,15 @@ export default function InventoryDocumentForm({
           )}
         </div>
       )}
-      <FormLayout fullHeight methods={methods} onSubmit={onSubmit} readMode={!isCreate} canEdit={editable} resetAfterSave={false} submitLabel="Guardar borrador">
+      <FormLayout
+        fullHeight
+        methods={methods}
+        onSubmit={onSubmit}
+        readMode={!isCreate}
+        canEdit={editable}
+        resetAfterSave={false}
+        submitLabel="Guardar borrador"
+      >
         <FormFields disabled={!editable}>
           <div className="flex flex-col gap-6">
             <FormGroup md={2} lg={3}>
@@ -689,7 +559,9 @@ export default function InventoryDocumentForm({
                 name="warehouseId"
                 label="Almacén *"
                 // Origen: solo almacenes de sus sucursales (el destino de un traspaso puede ser de cualquiera)
-                options={warehouseOptions.filter((option) => !myBranchIds || option.value === document?.warehouseId || myBranchIds.includes(warehouseOf(option.value)?.branchId ?? ""))}
+                options={warehouseOptions.filter(
+                  (option) => !myBranchIds || option.value === document?.warehouseId || myBranchIds.includes(warehouseOf(option.value)?.branchId ?? ""),
+                )}
                 placeholder="Elige el almacén"
                 onChange={(value, form) => {
                   const warehouse = value ? warehouseOf(value) : undefined;
@@ -753,9 +625,13 @@ export default function InventoryDocumentForm({
               )}
             </FormGroup>
 
-            <FieldRecordList<Values>
+            <FieldOne2many<Values>
               name="lines"
               label="Renglones"
+              variant="grid"
+              columnsKey={`inventory-${type}-lines`}
+              // Recepciones, devoluciones, surtidos y salidas: la partida de la orden o del pedido de origen
+              lineNumber={(index) => document?.lines?.[index]?.orderLineNumber ?? index + 1}
               hint={
                 entry
                   ? "Cantidades en la unidad base del producto. Lote y caducidad, o números de serie, según el producto."
@@ -763,48 +639,76 @@ export default function InventoryDocumentForm({
                     ? "Sobrantes (entran al costo promedio o al que captures) y faltantes (salen al promedio), en la unidad base."
                     : "Lo que sale del almacén, en la unidad base. Sale al costo promedio; no puede quedar existencia negativa."
               }
-              itemLabel="Renglón"
               addLabel="Agregar renglón"
               emptyText="Sin renglones."
               max={2000}
               newRow={newLine}
-              renderCard={(row) => {
-                const serials = String(row.serialsText ?? "").split(/[\n,;]+/).filter((serial) => serial.trim()).length;
-                const quantity = row.tracking === "serial" ? serials : Number(row.quantity ?? 0);
-                const location = locations.find((item) => item.id === row.locationId)?.fullCode;
-                const details = [
-                  location ? `Ubicación ${location}` : "",
-                  row.tracking === "lot" && row.lotName ? `Lote ${String(row.lotName)}${row.expiryDate ? ` · caduca ${String(row.expiryDate)}` : ""}` : "",
-                  row.tracking === "serial" ? `${serials} series` : "",
-                  row.destLocationId ? `Destino ${destLocations.find((item) => item.id === row.destLocationId)?.fullCode ?? ""}` : "",
-                  // Envío y recepción parciales: lo pedido, lo enviado y lo recibido
-                  (() => {
-                    const line = document?.lines?.find((item) => item.id === row.id);
-                    const shipped = line?.shippedQuantity ?? null;
-                    const parts = [
-                      line?.requestedQuantity != null ? `Pedido ${line.requestedQuantity}` : "",
-                      line?.requestedQuantity != null || shipped != null ? `enviado ${shipped ?? quantity}` : "",
-                      shipped != null ? `recibido ${quantity}` : "",
-                    ].filter(Boolean);
-                    return parts.length ? parts.join(" · ").replace(/^e/, "E") : "";
-                  })(),
-                ].filter(Boolean);
-                return (
-                  <>
-                    <p className="flex items-center gap-2 font-medium">
-                      {entry || row.direction === "in" ? <PackagePlus className="size-4 shrink-0" aria-hidden="true" /> : <PackageMinus className="size-4 shrink-0" aria-hidden="true" />}
-                      {!!row.direction && <span className={`badge badge-xs ${row.direction === "in" ? "badge-success" : "badge-error"}`}>{row.direction === "in" ? "Sobrante" : "Faltante"}</span>}
-                      <span className="truncate">{String(row.productLabel || "Sin producto")}</span>
-                    </p>
-                    <p className="text-base-content/70 mt-1">
-                      {quantityText(quantity, Number(row.decimals ?? 0))} {String(row.uom ?? "")}
-                      {row.unitCost !== null && row.unitCost !== undefined ? ` × ${moneyText(Number(row.unitCost))} = ${moneyText(quantity * Number(row.unitCost))}` : ""}
-                    </p>
-                    {!!details.length && <p className="text-base-content/60 mt-1 text-xs">{details.join(" · ")}</p>}
-                  </>
-                );
-              }}
-              renderForm={(path) => <LineFields path={path} locations={locations} destLocations={destLocations} products={products} captureCosts={captureCosts} />}
+              columns={[
+                ...(type === "adjustment"
+                  ? [{ key: "direction", label: "Tipo *", className: "w-32", render: (path: string) => <DirectionCell path={path} /> }]
+                  : []),
+                {
+                  key: "product",
+                  label: "SKU *",
+                  className: "min-w-44",
+                  render: (path: string) => <ProductCell path={path} products={products} locations={locations} destLocations={destLocations} />,
+                },
+                { key: "description", label: "Descripción", className: "min-w-56", optional: true, render: (path: string) => <DescriptionCell path={path} /> },
+                ...(usesLocations
+                  ? [
+                      {
+                        key: "location",
+                        label: "Ubicación *",
+                        className: "min-w-32",
+                        render: (path: string) => <LocationCell path={path} locations={locations} />,
+                      },
+                    ]
+                  : []),
+                { key: "lot", label: "Lote", className: "min-w-28", optional: true, render: (path: string) => <LotCell path={path} /> },
+                ...(entry || type === "adjustment"
+                  ? [{ key: "expiry", label: "Caducidad", className: "min-w-36", optional: true, render: (path: string) => <ExpiryCell path={path} /> }]
+                  : []),
+                { key: "quantity", label: "Cantidad *", className: "w-28", render: (path: string) => <QuantityCell path={path} /> },
+                { key: "uom", label: "Unidad", className: "w-20", optional: true, render: (path: string) => <UomCell path={path} /> },
+                ...(type === "transfer" && destLocations.length > 0
+                  ? [
+                      {
+                        key: "dest",
+                        label: requiredDest ? "Destino *" : "Destino",
+                        info: requiredDest ? undefined : "Entre sucursales se puede elegir al recibir",
+                        className: "min-w-32",
+                        render: (path: string) => <DestLocationCell path={path} products={products} destLocations={destLocations} />,
+                      },
+                    ]
+                  : []),
+                ...((entry || type === "adjustment") && captureCosts
+                  ? [
+                      {
+                        key: "cost",
+                        label: entry && valued ? "Costo unit. *" : "Costo unit.",
+                        info: !valued
+                          ? "Consignación de proveedor: solo informativo"
+                          : entry
+                            ? "MXN, sin impuestos; entra al costo promedio"
+                            : "Sobrantes: vacío = entra al costo promedio vigente",
+                        className: "w-32",
+                        render: (path: string) => <CostCell path={path} />,
+                      },
+                      { key: "amount", label: "Importe", className: "w-32 text-right", optional: true, render: (path: string) => <AmountCell path={path} /> },
+                    ]
+                  : []),
+                ...(progress.size
+                  ? [
+                      {
+                        key: "progress",
+                        label: "Pedido / enviado / recibido",
+                        className: "min-w-44",
+                        optional: true,
+                        render: (path: string) => <ProgressCell text={progress.get(String(methods.getValues(`${path}.id` as "lines.0.id"))) ?? ""} />,
+                      },
+                    ]
+                  : []),
+              ]}
             />
             {/* Carga inicial: el costo capturado. Salidas y traspasos: el costo con el que se aplicaron (al promedio) */}
             {document && document.total !== null && (entry || document.status === "done" || document.status === "in_transit") && (

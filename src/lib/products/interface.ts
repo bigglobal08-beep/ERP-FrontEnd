@@ -33,8 +33,7 @@ export const PRODUCT_TRACKINGS: { value: ProductTracking; label: string; hint: s
   { value: "serial", label: "Por número de serie", hint: "Una pieza por serie; la serie no se repite" },
 ];
 
-export const productTypeLabel = (type: ProductType) =>
-  type === "service" ? "Servicio" : "Bien";
+export const productTypeLabel = (type: ProductType) => (type === "service" ? "Servicio" : "Bien");
 
 // Separador de niveles de la categoría, igual que el back ("Soldadura / Electrodos")
 export const CATEGORY_SEPARATOR = " / ";
@@ -92,6 +91,8 @@ export interface IProduct {
   tracking: ProductTracking;
   expiryTracking: boolean;
   shelfLifeDays: number | null;
+  // Compras: lo recibido entra a Cuarentena hasta liberarlo o rechazarlo
+  requiresInspection: boolean;
   // Existencia disponible: en la sucursal actual (null sin sucursal) y en toda la empresa. null: sin Inventario o
   // con Existencias ocultas para el usuario. Solo en las respuestas (no se captura)
   stock?: { branch: number | null; global: number } | null;

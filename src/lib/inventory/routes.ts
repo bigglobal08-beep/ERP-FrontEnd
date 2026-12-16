@@ -10,12 +10,13 @@ export const INVENTORY_SETTINGS_PERMISSION = "inventory-settings";
 /** Pantalla de Inventario: pestañas Existencias y Documentos; la ficha de un documento con ?id=. */
 export const INVENTORY_PATH = "/app/inventory/stock";
 export const INVENTORY_PERMISSION = "inventory-operations";
-export type InventoryTab = "stock" | "documents" | "counts";
+export type InventoryTab = "stock" | "documents" | "counts" | "putaway";
 export const inventoryTabHref = (tab: InventoryTab) => `${INVENTORY_PATH}?tab=${tab}`;
 export const inventoryCountHref = (id: string) => `${INVENTORY_PATH}?tab=counts&id=${encodeURIComponent(id)}`;
 export const newInventoryCountHref = `${INVENTORY_PATH}?tab=counts&view_type=form`;
 export const inventoryDocumentHref = (id: string) => `${INVENTORY_PATH}?tab=documents&id=${encodeURIComponent(id)}`;
-export const newInventoryDocumentHref = (type: "initial" | "consumption" | "adjustment" | "transfer" = "initial") => `${INVENTORY_PATH}?tab=documents&view_type=form&type=${type}`;
+export const newInventoryDocumentHref = (type: "initial" | "consumption" | "adjustment" | "transfer" = "initial") =>
+  `${INVENTORY_PATH}?tab=documents&view_type=form&type=${type}`;
 
 /** Plantilla de carga inicial por Excel (route handler que reenvía el .xlsx del API). */
 export const initialLoadTemplateHref = `${INVENTORY_PATH}/initial-load/template`;

@@ -144,7 +144,9 @@ export interface ISupplierBlocked {
 export function supplierCreditLabel(supplier: Pick<ISupplier, "creditDays" | "creditLimit" | "currency">): string {
   if (!supplier.creditDays) return "Contado";
   const limit =
-    supplier.creditLimit == null ? "sin límite" : new Intl.NumberFormat("es-MX", { style: "currency", currency: supplier.currency }).format(supplier.creditLimit);
+    supplier.creditLimit == null
+      ? "sin límite"
+      : new Intl.NumberFormat("es-MX", { style: "currency", currency: supplier.currency }).format(supplier.creditLimit);
   return `${supplier.creditDays} días · ${limit}`;
 }
 

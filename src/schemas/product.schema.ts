@@ -69,6 +69,7 @@ export const productSchema = z
   invoicePolicy: z.enum(["ordered", "delivered"], "Elige la política de facturación"),
   tracking: z.enum(["none", "lot", "serial"], "Elige la trazabilidad"),
   expiryTracking: z.boolean(),
+  requiresInspection: z.boolean(),
   shelfLifeDays: z.number("Debe ser un número").int("Días enteros").min(1, "Al menos 1 día").max(36500, "Máximo 36500 días").nullable(),
   fixedLocations: z
     .array(z.object({ warehouseId: z.string().min(1, "Elige el almacén"), locationId: z.string().min(1, "Elige la ubicación") }))
@@ -119,6 +120,7 @@ export const toProductValues = (product?: IProduct, defaultUomId = "", defaultTa
   tracking: product?.tracking ?? "none",
   expiryTracking: product?.expiryTracking ?? false,
   shelfLifeDays: product?.shelfLifeDays ?? null,
+  requiresInspection: product?.requiresInspection ?? false,
   fixedLocations: product?.fixedLocations ?? [],
   taxObject: product?.taxObject ?? "02",
   saleTaxIds: product?.taxObject ? product.saleTaxIds : defaultTaxId ? [defaultTaxId] : [],
@@ -162,6 +164,7 @@ export const toProductInput = (values: ProductSchemaType): ProductInput => ({
   tracking: values.type === "service" ? "none" : values.tracking,
   expiryTracking: values.type !== "service" && values.tracking === "lot" && values.expiryTracking,
   shelfLifeDays: values.type !== "service" && values.tracking === "lot" && values.expiryTracking ? values.shelfLifeDays : null,
+  requiresInspection: values.type !== "service" && values.requiresInspection,
   fixedLocations: values.type === "service" ? [] : values.fixedLocations,
   taxObject: values.taxObject,
   saleTaxIds: values.saleTaxIds,

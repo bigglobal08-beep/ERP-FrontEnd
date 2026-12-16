@@ -42,7 +42,8 @@ const TABS = [
   { id: "delivery", label: "Domicilios de entrega" },
 ];
 
-const formatDate = (value: string) => new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Mexico_City" }).format(new Date(value));
+const formatDate = (value: string) =>
+  new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Mexico_City" }).format(new Date(value));
 
 const toOptions = (values: string[]) => values.map((value) => ({ value, label: value }));
 
@@ -56,9 +57,12 @@ export default function ClientForm({
   users,
   canEdit,
   fieldAccess,
+  shippingMethods = [],
 }: {
   client?: IClient;
   labels: ClientLabels;
+  // Formas de envío de Configuración de Ventas (vacío sin el módulo de Ventas: no se muestra el campo)
+  shippingMethods?: { id: string; name: string; active: boolean }[];
   // Usuarios activos para elegir el vendedor
   users: ITenantUserOption[];
   canEdit: boolean;
@@ -107,8 +111,7 @@ export default function ClientForm({
   };
 
   return (
-    <FormLayout
-      fullHeight methods={methods} onSubmit={onSubmit} readMode={!isCreate} canEdit={canEdit} resetAfterSave={isCreate} fieldAccess={fieldAccess}>
+    <FormLayout fullHeight methods={methods} onSubmit={onSubmit} readMode={!isCreate} canEdit={canEdit} resetAfterSave={isCreate} fieldAccess={fieldAccess}>
       <FormTabs tabs={TABS} value={tab} onChange={setTab} />
 
       <FormFields disabled={!canEdit}>
@@ -116,7 +119,13 @@ export default function ClientForm({
         <div className={tab === "general" ? "flex flex-col gap-4" : "hidden"}>
           <FormGroup md={2}>
             <FieldText<Values> name="name" label="Nombre *" maxLength={200} hint="Como lo conoces; la razón social va en Datos fiscales" />
-            <FieldText<Values> name="code" label="Código" maxLength={20} placeholder={isCreate ? "Automático (CLI-00001)" : undefined} hint="Único en tu empresa" />
+            <FieldText<Values>
+              name="code"
+              label="Código"
+              maxLength={20}
+              placeholder={isCreate ? "Automático (CLI-00001)" : undefined}
+              hint="Único en tu empresa"
+            />
             <FieldText<Values> name="tradeName" label="Nombre comercial" maxLength={200} />
             <FieldMany2one<Values>
               name="activity"
@@ -172,8 +181,24 @@ export default function ClientForm({
               hint="Los nombres de los precios de venta de los productos (ej. Mayoreo)"
             />
             <FieldMany2one<Values> name="salespersonId" label="Vendedor" options={userOptions} allowClear placeholder="Sin vendedor" />
+            {shippingMethods.length > 0 && (
+              <FieldMany2one<Values>
+                name="shippingMethodId"
+                label="Forma de envío preferida"
+                options={shippingMethods
+                  .filter((item) => item.active || item.id === client?.shippingMethodId)
+                  .map((item) => ({ value: item.id, label: item.name, hint: item.active ? undefined : "archivada" }))}
+                allowClear
+                placeholder="La predeterminada de Ventas"
+                hint="Se propone en sus pedidos de venta"
+              />
+            )}
           </FormGroup>
-          <FormGroup md={2} title="Crédito" description="Con 0 días es de contado. Al vender, el crédito se bloquea si pasa el límite o tiene saldo vencido (un usuario con permiso lo autoriza).">
+          <FormGroup
+            md={2}
+            title="Crédito"
+            description="Con 0 días es de contado. Al vender, el crédito se bloquea si pasa el límite o tiene saldo vencido (un usuario con permiso lo autoriza)."
+          >
             <FieldNumber<Values>
               name="creditDays"
               label="Días de crédito"
@@ -193,7 +218,9 @@ export default function ClientForm({
               hint={creditDays ? "Vacío = sin límite" : "Solo con días de crédito"}
             />
             <FieldWrapper name="creditStartDate" label="Inicio de crédito" hint="Lo pone el sistema al dar días de crédito; cambiar los días no lo mueve">
-              <p className="input bg-base-200 w-full">{client?.creditStartDate ? formatDate(client.creditStartDate) : creditDays ? "Al guardar" : "Sin crédito"}</p>
+              <p className="input bg-base-200 w-full">
+                {client?.creditStartDate ? formatDate(client.creditStartDate) : creditDays ? "Al guardar" : "Sin crédito"}
+              </p>
             </FieldWrapper>
             <FieldNumber<Values> name="promissoryNote" label="Pagaré" widget="monetary" hint="Importe del pagaré firmado; vacío = sin pagaré" />
             <FieldMany2one<Values> name="paymentForm" label="Forma de pago" options={PAYMENT_FORMS} allowClear placeholder="Buscar forma de pago" />
@@ -212,10 +239,30 @@ export default function ClientForm({
             emptyText="Sin contactos."
             newRow={() => ({ id: "", name: "", position: "", phone: "", email: "", principal: false })}
             columns={[
-              { key: "name", label: "Nombre *", className: "min-w-44", render: (path) => <FieldText<Values> name={`${path}.name` as "contacts.0.name"} maxLength={120} /> },
-              { key: "position", label: "Puesto", className: "min-w-36", render: (path) => <FieldText<Values> name={`${path}.position` as "contacts.0.position"} maxLength={80} /> },
-              { key: "phone", label: "Teléfono", className: "min-w-32", render: (path) => <FieldText<Values> name={`${path}.phone` as "contacts.0.phone"} maxLength={30} inputMode="tel" /> },
-              { key: "email", label: "Correo", className: "min-w-44", render: (path) => <FieldText<Values> name={`${path}.email` as "contacts.0.email"} maxLength={160} inputMode="email" /> },
+              {
+                key: "name",
+                label: "Nombre *",
+                className: "min-w-44",
+                render: (path) => <FieldText<Values> name={`${path}.name` as "contacts.0.name"} maxLength={120} />,
+              },
+              {
+                key: "position",
+                label: "Puesto",
+                className: "min-w-36",
+                render: (path) => <FieldText<Values> name={`${path}.position` as "contacts.0.position"} maxLength={80} />,
+              },
+              {
+                key: "phone",
+                label: "Teléfono",
+                className: "min-w-32",
+                render: (path) => <FieldText<Values> name={`${path}.phone` as "contacts.0.phone"} maxLength={30} inputMode="tel" />,
+              },
+              {
+                key: "email",
+                label: "Correo",
+                className: "min-w-44",
+                render: (path) => <FieldText<Values> name={`${path}.email` as "contacts.0.email"} maxLength={160} inputMode="email" />,
+              },
               {
                 key: "principal",
                 label: "Principal",

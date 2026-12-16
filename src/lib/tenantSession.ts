@@ -19,11 +19,7 @@ export const getCurrentTenant = cache(async (): Promise<ITenantMe> => {
     // 403: empresa suspendida, o sin acceso de empleados (no se dice "suspendida" cuando no lo está).
     // Un Server Component no borra cookies: lo hace la ruta
     if (error instanceof ApiError && error.status === 403) {
-      redirect(
-        error.message.startsWith(EMPLOYEES_DISABLED)
-          ? "/auth/expired?reason=employees"
-          : "/auth/expired?reason=suspended",
-      );
+      redirect(error.message.startsWith(EMPLOYEES_DISABLED) ? "/auth/expired?reason=employees" : "/auth/expired?reason=suspended");
     }
     throw error;
   }

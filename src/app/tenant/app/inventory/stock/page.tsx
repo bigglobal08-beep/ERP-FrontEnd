@@ -1,6 +1,16 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { fetchCounts, fetchInventoryDocuments, fetchInventoryWarehouses, fetchStock, findCount, findInventoryDocument } from "@/app/actions/inventory-actions";
+import {
+  fetchCounts,
+  fetchInventoryDocuments,
+  fetchInventoryWarehouses,
+  fetchPendingPutaway,
+  fetchStock,
+  fetchStockByProduct,
+  findCount,
+  findInventoryDocument,
+} from "@/app/actions/inventory-actions";
+import PutawayList from "@/components/inventory/PutawayList";
 import BackorderBadge from "@/components/inventory/BackorderBadge";
 import CountForm from "@/components/inventory/CountForm";
 import CountsList from "@/components/inventory/CountsList";
@@ -8,6 +18,7 @@ import CountStartForm from "@/components/inventory/CountStartForm";
 import DocumentsList from "@/components/inventory/DocumentsList";
 import InventoryDocumentForm from "@/components/inventory/InventoryDocumentForm";
 import InventoryTabs from "@/components/inventory/InventoryTabs";
+import StockByProductList from "@/components/inventory/StockByProductList";
 import StockList from "@/components/inventory/StockList";
 import LoadingPage from "@/components/ui/LoadingPage";
 import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/PendingNavigation";
@@ -15,7 +26,14 @@ import PageTitle from "@/components/ui/PageTitle";
 import { FormSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StateMessage from "@/components/ui/StateMessage";
 import DocumentStatusBar from "@/components/ui/DocumentStatusBar";
-import { COUNT_STATUS_BADGE, COUNT_STATUS_LABELS, DOCUMENT_STATUS_LABELS, DOCUMENT_TYPE_LABELS, documentStatusSteps, type InventoryOperations } from "@/lib/inventory/interface";
+import {
+  COUNT_STATUS_BADGE,
+  COUNT_STATUS_LABELS,
+  DOCUMENT_STATUS_LABELS,
+  DOCUMENT_TYPE_LABELS,
+  documentStatusSteps,
+  type InventoryOperations,
+} from "@/lib/inventory/interface";
 import { branchFilterGroup, INVENTORY_PERMISSION, INVENTORY_REQUIRED_MODULES, inventoryTabHref } from "@/lib/inventory/routes";
 import { parseListParams, type RawSearchParams } from "@/lib/listParams";
 import { canOperate, moduleAccess } from "@/lib/tenantAuth/access";
@@ -59,11 +77,12 @@ async function InventoryView({ searchParams }: { searchParams: Promise<RawSearch
     cancel: canOperate(access, "cancel", "delete"),
     closeShortage: canOperate(access, "closeShortage", "update"),
     closeReceiptShortage: canOperate(access, "closeReceiptShortage", "update"),
+    putaway: canOperate(access, "putaway", "update"),
     finishCount: canOperate(access, "finishCount", "update"),
   };
 
   const rawTab = first(params.tab);
-  const tab = rawTab === "documents" || rawTab === "counts" ? rawTab : "stock";
+  const tab = rawTab === "documents" || rawTab === "counts" || rawTab === "putaway" ? rawTab : "stock";
   const { id, page, limit, search } = parseListParams(params);
   const warehouseId = objectId(first(params.warehouseId));
   const warehousesRes = await fetchInventoryWarehouses();
@@ -78,7 +97,8 @@ async function InventoryView({ searchParams }: { searchParams: Promise<RawSearch
       if (!res.success || !res.data) return <StateMessage variant="error" message={res.message} />;
       const doc = res.data;
       // Traspaso entre sucursales: lleva el paso En tránsito
-      const interBranch = doc.type === "transfer" && !!doc.destWarehouseId && warehouses.find((item) => item.id === doc.destWarehouseId)?.branchId !== doc.branchId;
+      const interBranch =
+        doc.type === "transfer" && !!doc.destWarehouseId && warehouses.find((item) => item.id === doc.destWarehouseId)?.branchId !== doc.branchId;
       return (
         <PendingNavigationRoot>
           <Breadcrumbs current={doc.folio ?? "Borrador"} />
@@ -87,7 +107,18 @@ async function InventoryView({ searchParams }: { searchParams: Promise<RawSearch
             <DocumentStatusBar steps={documentStatusSteps(doc.type, interBranch)} current={doc.status} offLabel={DOCUMENT_STATUS_LABELS[doc.status]} />
           </PageTitle>
           <PendingSwap skeleton={<FormSkeleton />}>
-            <InventoryDocumentForm key={`${doc.id}-${doc.updatedAt}`} document={doc} canCloseReceiptShortage={!!res.dataExtra?.canCloseReceiptShortage} warehouses={warehouses} canCreate={access.create} canUpdate={access.update} canCancel={access.delete} can={can} captureCosts={captureCosts} myBranchIds={user.role === "owner" ? null : user.branchIds} />
+            <InventoryDocumentForm
+              key={`${doc.id}-${doc.updatedAt}`}
+              document={doc}
+              canCloseReceiptShortage={!!res.dataExtra?.canCloseReceiptShortage}
+              warehouses={warehouses}
+              canCreate={access.create}
+              canUpdate={access.update}
+              canCancel={access.delete}
+              can={can}
+              captureCosts={captureCosts}
+              myBranchIds={user.role === "owner" ? null : user.branchIds}
+            />
           </PendingSwap>
         </PendingNavigationRoot>
       );
@@ -101,7 +132,17 @@ async function InventoryView({ searchParams }: { searchParams: Promise<RawSearch
       <>
         <Breadcrumbs current={title} />
         <PageTitle title={title} />
-        <InventoryDocumentForm key={`new-${type}`} type={type} warehouses={warehouses} canCreate canUpdate={access.update} canCancel={access.delete} can={can} captureCosts={captureCosts} myBranchIds={user.role === "owner" ? null : user.branchIds} />
+        <InventoryDocumentForm
+          key={`new-${type}`}
+          type={type}
+          warehouses={warehouses}
+          canCreate
+          canUpdate={access.update}
+          canCancel={access.delete}
+          can={can}
+          captureCosts={captureCosts}
+          myBranchIds={user.role === "owner" ? null : user.branchIds}
+        />
       </>
     );
   }
@@ -120,7 +161,14 @@ async function InventoryView({ searchParams }: { searchParams: Promise<RawSearch
             <span className={`badge badge-soft badge-sm ${COUNT_STATUS_BADGE[count.status]}`}>{COUNT_STATUS_LABELS[count.status]}</span>
           </PageTitle>
           <PendingSwap skeleton={<FormSkeleton />}>
-            <CountForm key={count.updatedAt} count={count} canUpdate={access.update} canCancel={access.delete} canFinish={can.finishCount} captureCosts={captureCosts} />
+            <CountForm
+              key={count.updatedAt}
+              count={count}
+              canUpdate={access.update}
+              canCancel={access.delete}
+              canFinish={can.finishCount}
+              captureCosts={captureCosts}
+            />
           </PendingSwap>
         </PendingNavigationRoot>
       );
@@ -150,9 +198,40 @@ async function InventoryView({ searchParams }: { searchParams: Promise<RawSearch
     </>
   );
 
+  // Pendientes de acomodar: lo que está en Recepción (ya es existencia, todavía no disponible)
+  if (tab === "putaway") {
+    const res = await fetchPendingPutaway({ branchId, warehouseId });
+    if (!res.success) return <StateMessage variant="error" message={res.message} />;
+    const text = search.toLowerCase();
+    const rows = (res.data ?? []).filter(
+      (row) =>
+        !text ||
+        [row.product?.name, row.product?.sku, row.lotName, ...row.sources.flatMap((source) => [source.folio, source.purchaseFolio])].some((value) =>
+          value?.toLowerCase().includes(text),
+        ),
+    );
+    return (
+      <PutawayList
+        key={rows.map((row) => `${row.quantId}:${row.quantity}`).join("|")}
+        rows={rows}
+        branchFilter={branchFilter}
+        canPutaway={can.putaway}
+        canSetFixed={!!res.dataExtra?.canSetFixed}
+        tabs={tabs}
+      />
+    );
+  }
+
   if (tab === "counts") {
     const status = first(params.status);
-    const res = await fetchCounts({ page, limit, search, warehouseId, branchId, status: status && ["counting", "done", "cancelled"].includes(status) ? status : undefined });
+    const res = await fetchCounts({
+      page,
+      limit,
+      search,
+      warehouseId,
+      branchId,
+      status: status && ["counting", "done", "cancelled"].includes(status) ? status : undefined,
+    });
     if (!res.success) return <StateMessage variant="error" message={res.message} />;
     return (
       <CountsList
@@ -196,10 +275,57 @@ async function InventoryView({ searchParams }: { searchParams: Promise<RawSearch
     );
   }
 
+  // Existencias: por producto (a la mano, apartado y disponible; por defecto) o por ubicación y lote
+  const stockView = first(params.stockView) === "location" ? "location" : "product";
+  const viewHref = (view: "product" | "location") => {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) {
+      if (key === "page" || key === "stockView" || value === undefined) continue;
+      for (const item of Array.isArray(value) ? value : [value]) query.append(key, item);
+    }
+    query.set("tab", "stock");
+    if (view === "location") query.set("stockView", "location");
+    return `?${query.toString()}`;
+  };
+  const viewSwitch = (
+    <div role="tablist" className="join">
+      {(["product", "location"] as const).map((view) => (
+        <Link
+          key={view}
+          role="tab"
+          href={viewHref(view)}
+          aria-selected={stockView === view}
+          className={`join-item btn btn-sm ${stockView === view ? "btn-active" : ""}`}
+        >
+          {view === "product" ? "Por producto" : "Por ubicación"}
+        </Link>
+      ))}
+    </div>
+  );
+
+  if (stockView === "product") {
+    const byProduct = await fetchStockByProduct({ page, limit, search, warehouseId, branchId });
+    if (!byProduct.success) return <StateMessage variant="error" message={byProduct.message} />;
+    return (
+      <StockByProductList
+        rows={byProduct.data ?? []}
+        total={Number(byProduct.dataExtra?.total ?? 0)}
+        page={page}
+        limit={limit}
+        warehouses={scopedWarehouses}
+        branchFilter={branchFilter}
+        tabs={tabs}
+        viewSwitch={viewSwitch}
+        showCosts={showCosts}
+      />
+    );
+  }
+
   const res = await fetchStock({ page, limit, search, warehouseId, branchId });
   if (!res.success) return <StateMessage variant="error" message={res.message} />;
   return (
     <StockList
+      viewSwitch={viewSwitch}
       rows={res.data ?? []}
       total={Number(res.dataExtra?.total ?? 0)}
       page={page}

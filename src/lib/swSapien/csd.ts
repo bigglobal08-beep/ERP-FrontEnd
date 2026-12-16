@@ -14,9 +14,7 @@ export type CsdBody = { b64Cer: string; b64Key: string; password: string };
 
 // Convierte el FormData del formulario (certificate, privateKey, keyPassword) al body que espera el back.
 // Se usa solo en server actions: los archivos nunca se guardan, solo pasan al back y de ahí al proveedor
-export async function csdBodyFromFormData(
-  formData: FormData,
-): Promise<{ body: CsdBody } | { error: ActionResponse<never> }> {
+export async function csdBodyFromFormData(formData: FormData): Promise<{ body: CsdBody } | { error: ActionResponse<never> }> {
   try {
     return {
       body: {

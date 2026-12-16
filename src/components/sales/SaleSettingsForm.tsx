@@ -1,0 +1,167 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { z } from "zod";
+import { updateSaleSettings } from "@/app/actions/sales-actions";
+import type { FieldAccess } from "@/components/ui/form/fieldAccess";
+import FieldBoolean from "@/components/ui/form/FieldBoolean";
+import FieldMany2one from "@/components/ui/form/FieldMany2one";
+import FieldNumber from "@/components/ui/form/FieldNumber";
+import FieldOne2many from "@/components/ui/form/FieldOne2many";
+import FieldSelect from "@/components/ui/form/FieldSelect";
+import FieldText from "@/components/ui/form/FieldText";
+import FormFields from "@/components/ui/form/FormFields";
+import FormGroup from "@/components/ui/form/FormGroup";
+import FormLayout from "@/components/ui/form/FormLayout";
+import { modalSuccess, withLoading } from "@/components/ui/modal/modal";
+import useActionError from "@/hooks/useActionError";
+import useZodForm from "@/hooks/useZodForm";
+import { SHIPPING_KIND_LABELS, type ISaleSettings, type ShippingKind } from "@/lib/sales/interface";
+
+// Mismas reglas que el validador del back (saleSettingsSchema)
+const schema = z
+  .object({
+    quotationValidityDays: z.number("Indica los días").int("Días enteros").min(1, "Mínimo 1").max(365, "Máximo 365"),
+    allowSameChecker: z.boolean(),
+    maxDiscount: z.number("Indica el porcentaje").min(0, "No puede ser negativo").max(100, "Máximo 100 %"),
+    defaultPriceList: z.string().nullable(),
+    shippingMethods: z
+      .array(
+        z.object({
+          id: z.string(),
+          name: z.string().trim().min(2, "Mínimo 2 caracteres").max(60, "Máximo 60 caracteres"),
+          kind: z.enum(["counter", "pickup", "own_delivery", "carrier"]),
+          active: z.boolean(),
+          isDefault: z.boolean(),
+        }),
+      )
+      .min(1, "Agrega al menos una forma de envío")
+      .max(30),
+  })
+  .superRefine((values, ctx) => {
+    if (values.shippingMethods.filter((item) => item.isDefault).length > 1) {
+      ctx.addIssue({ code: "custom", path: ["shippingMethods"], message: "Solo una forma de envío puede ser la predeterminada" });
+    }
+    if (!values.shippingMethods.some((item) => item.active)) ctx.addIssue({ code: "custom", path: ["shippingMethods"], message: "Deja al menos una activa" });
+  });
+type Values = z.input<typeof schema>;
+
+const KIND_OPTIONS = (Object.keys(SHIPPING_KIND_LABELS) as ShippingKind[]).map((kind) => ({ value: kind, label: SHIPPING_KIND_LABELS[kind] }));
+
+/** Configuración de Ventas. Abre en solo lectura; Editar habilita los campos. */
+export default function SaleSettingsForm({
+  settings,
+  priceLists,
+  canEdit,
+  fieldAccess,
+}: {
+  settings: ISaleSettings;
+  priceLists: string[];
+  canEdit: boolean;
+  fieldAccess?: FieldAccess;
+}) {
+  const router = useRouter();
+  const methods = useZodForm(schema, {
+    defaultValues: {
+      quotationValidityDays: settings.quotationValidityDays,
+      maxDiscount: settings.maxDiscount,
+      allowSameChecker: settings.allowSameChecker,
+      defaultPriceList: settings.defaultPriceList,
+      shippingMethods: settings.shippingMethods.map((item) => ({ ...item })),
+    },
+  });
+  const showError = useActionError(methods.setError);
+
+  const onSubmit = async (values: z.output<typeof schema>) => {
+    const res = await withLoading(
+      updateSaleSettings({
+        ...values,
+        defaultPriceList: values.defaultPriceList || null,
+        shippingMethods: values.shippingMethods.map(({ id, ...item }) => ({ ...item, ...(id && { id }) })),
+      }),
+      "Guardando configuración...",
+    );
+    if (!res.success) {
+      await showError(res);
+      return false;
+    }
+    await modalSuccess(res.message);
+    router.refresh();
+  };
+
+  return (
+    <FormLayout methods={methods} onSubmit={onSubmit} readMode canEdit={canEdit} fieldAccess={fieldAccess} resetAfterSave={false}>
+      <FormFields>
+        <div className="flex flex-col gap-6">
+          <FormGroup title="Cotizaciones y precios" description="Vigencia de las cotizaciones y qué requiere autorización." md={3}>
+            <FieldNumber<Values>
+              name="quotationValidityDays"
+              label="Vigencia de la cotización (días)"
+              decimals={0}
+              hint="Una cotización vencida se confirma hasta actualizar precios"
+            />
+            <FieldNumber<Values>
+              name="maxDiscount"
+              label="Descuento máximo sin autorización (%)"
+              decimals={2}
+              hint="Arriba de esto pide la acción Autorizar descuento"
+            />
+            <FieldMany2one<Values>
+              name="defaultPriceList"
+              label="Lista de precios por defecto"
+              options={priceLists.map((name) => ({ value: name, label: name }))}
+              allowClear
+              placeholder="La primera de cada producto"
+              hint="Para clientes sin lista de precios"
+            />
+          </FormGroup>
+          <FormGroup title="Surtido" description="Control de la revisión de lo surtido.">
+            <FieldBoolean<Values>
+              name="allowSameChecker"
+              label="Puede revisar quien surtió"
+              variant="toggle"
+              hint="Apagado: la revisión la hace otro almacenista (control cruzado). Enciéndelo en sucursales con un solo almacenista."
+            />
+          </FormGroup>
+          <FieldOne2many<Values>
+            name="shippingMethods"
+            numbered={false}
+            label="Formas de envío"
+            hint="El tipo decide qué pide el pedido (la dirección en entrega propia y paquetería) y, después, las etapas del seguimiento. Una forma que ya se usó se archiva (Activa), no se borra."
+            variant="grid"
+            addLabel="Agregar forma de envío"
+            emptyText="Sin formas de envío."
+            max={30}
+            newRow={() => ({ id: "", name: "", kind: "pickup" as const, active: true, isDefault: false })}
+            columns={[
+              {
+                key: "name",
+                label: "Nombre *",
+                className: "min-w-48",
+                render: (path) => <FieldText<Values> name={`${path}.name` as "shippingMethods.0.name"} maxLength={60} placeholder="Ej. Cliente recoge" />,
+              },
+              {
+                key: "kind",
+                label: "Tipo *",
+                className: "min-w-64",
+                render: (path) => <FieldSelect<Values> name={`${path}.kind` as "shippingMethods.0.kind"} options={KIND_OPTIONS} />,
+              },
+              {
+                key: "active",
+                label: "Activa",
+                className: "w-24",
+                render: (path) => <FieldBoolean<Values> name={`${path}.active` as "shippingMethods.0.active"} label="Sí" variant="toggle" />,
+              },
+              {
+                key: "isDefault",
+                label: "Predeterminada",
+                className: "w-32",
+                render: (path) => <FieldBoolean<Values> name={`${path}.isDefault` as "shippingMethods.0.isDefault"} label="Sí" variant="toggle" />,
+              },
+            ]}
+          />
+        </div>
+      </FormFields>
+    </FormLayout>
+  );
+}

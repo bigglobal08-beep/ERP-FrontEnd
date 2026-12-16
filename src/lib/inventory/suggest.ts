@@ -41,7 +41,11 @@ export function destLocationOptions(locations: IInventoryLocation[], productId: 
   return [...locations]
     .sort((a, b) => rank(a) - rank(b) || (quantities.get(b.id) ?? 0) - (quantities.get(a.id) ?? 0))
     .map((location) => {
-      const notes = [location.id === fixedLocationId ? "Fija" : "", quantities.has(location.id) ? `${quantities.get(location.id)} en existencia` : "", location.name].filter(Boolean);
+      const notes = [
+        location.id === fixedLocationId ? "Fija" : "",
+        quantities.has(location.id) ? `${quantities.get(location.id)} en existencia` : "",
+        location.name,
+      ].filter(Boolean);
       return { value: location.id, label: location.fullCode, hint: notes.join(" · ") };
     });
 }

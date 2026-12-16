@@ -15,6 +15,9 @@ const lineSchema = z
     direction: z.enum(["in", "out"]).nullable(),
     productId: z.string().min(1, "Elige el producto"),
     productLabel: z.string(),
+    // Solo para mostrar en la tabla: SKU (primera columna) y nombre (Descripción)
+    productSku: z.string(),
+    productName: z.string(),
     tracking: z.enum(["none", "lot", "serial"]),
     expiryTracking: z.boolean(),
     uom: z.string().nullable(),
@@ -90,7 +93,7 @@ export const inventoryDocumentSchema = z
 /** ¿El renglón entra? (carga inicial siempre; ajuste si es sobrante) */
 export const lineEntry = (mode: "entry" | "exit" | "byDirection", direction: "in" | "out" | null | undefined) =>
   mode === "entry" || (mode === "byDirection" && direction === "in");
-export const documentMode = (type: InventoryDocumentType) => (type === "initial" ? "entry" : type === "adjustment" ? "byDirection" : "exit");
+export const documentMode = (type: InventoryDocumentType) => (type === "initial" || type === "purchase_receipt" ? "entry" : type === "adjustment" ? "byDirection" : "exit");
 
 export type InventoryDocumentSchemaInput = z.input<typeof inventoryDocumentSchema>;
 export type InventoryDocumentSchemaType = z.output<typeof inventoryDocumentSchema>;
@@ -101,6 +104,8 @@ export const newLine = (): InventoryLineValues => ({
   direction: null,
   productId: "",
   productLabel: "",
+  productSku: "",
+  productName: "",
   tracking: "none" as ProductTracking,
   expiryTracking: false,
   uom: null,
@@ -136,6 +141,8 @@ export const toInventoryDocumentValues = (
     direction: line.direction ?? null,
     productId: line.productId,
     productLabel: line.product ? `${line.product.sku ? `${line.product.sku} · ` : ""}${line.product.name}` : line.productId,
+    productSku: line.product?.sku ?? "",
+    productName: line.product?.name ?? line.productId,
     tracking: line.product?.tracking ?? "none",
     expiryTracking: line.product?.expiryTracking ?? false,
     uom: line.product?.uom ?? null,

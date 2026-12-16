@@ -1,12 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect, unstable_rethrow } from "next/navigation";
-import type {
-  ActionResponse,
-  ApiFieldError,
-  ApiResponse,
-  ListArgs,
-} from "./definitions";
+import type { ActionResponse, ApiFieldError, ApiResponse, ListArgs } from "./definitions";
 import { getHostContext } from "./hostContext";
 import { CURRENT_BRANCH_COOKIE, SESSION_COOKIE, TENANT_SESSION_COOKIE } from "./sessionCookie";
 
@@ -92,22 +87,14 @@ export async function apiRequest<T>(
 
   const payload = (await response.json().catch(() => null)) as ApiResponse<T> | null;
   if (!response.ok || !payload) {
-    throw new ApiError(
-      response.status,
-      payload?.message ?? "Ocurrió un error inesperado.",
-      payload?.error,
-      payload?.dataExtra,
-    );
+    throw new ApiError(response.status, payload?.message ?? "Ocurrió un error inesperado.", payload?.error, payload?.dataExtra);
   }
   return payload;
 }
 
 // Descarga un archivo del API con la sesión (ej. el Excel de productos). Lo usan los route handlers de
 // descarga: el navegador recibe los bytes tal cual, sin pasar por base64 ni por una server action
-export async function apiDownload(
-  path: string,
-  query?: Query,
-): Promise<{ data: ArrayBuffer; contentType: string; disposition: string | null }> {
+export async function apiDownload(path: string, query?: Query): Promise<{ data: ArrayBuffer; contentType: string; disposition: string | null }> {
   const authorization = await sessionAuthorization();
   const url = apiUrl(path, query);
   let response: Response;
@@ -129,10 +116,7 @@ export async function apiDownload(
 }
 
 // Convierte la llamada en ActionResponse y revalida las rutas si tuvo éxito
-export async function runAction<T>(
-  task: () => Promise<ApiResponse<T>>,
-  revalidate?: { path: string; type?: "layout" | "page" },
-): Promise<ActionResponse<T>> {
+export async function runAction<T>(task: () => Promise<ApiResponse<T>>, revalidate?: { path: string; type?: "layout" | "page" }): Promise<ActionResponse<T>> {
   try {
     const { status, message, data, total, page, limit, dataExtra } = await task();
     if (revalidate) revalidatePath(revalidate.path, revalidate.type);

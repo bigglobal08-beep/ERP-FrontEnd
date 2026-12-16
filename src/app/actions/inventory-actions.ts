@@ -12,9 +12,13 @@ import type {
   IInventorySettings,
   IInventoryWarehouse,
   IKardexRow,
+  IPendingPutaway,
   IStockRow,
   InventoryDocumentInput,
   InventorySettingsInput,
+  PutawayInput,
+  IStockProductRow,
+  IStockReservation,
 } from "@/lib/inventory/interface";
 
 // Inventario de la empresa de la sesión (pestaña Inventario de la Configuración de Sucursales); el back valida los permisos.
@@ -44,7 +48,9 @@ export async function fetchInventoryLocations(warehouseId: string) {
 // Ubicaciones con existencia de esos productos en un almacén (para sugerir la ubicación destino)
 export async function fetchStockLocations(warehouseId: string, productIds: string[]) {
   return runAction(() =>
-    apiRequest<IStockLocation[]>("GET", `/tenant/inventory/options/warehouses/${pathId(warehouseId)}/stock-locations`, { query: { productIds: productIds.join(",") } }),
+    apiRequest<IStockLocation[]>("GET", `/tenant/inventory/options/warehouses/${pathId(warehouseId)}/stock-locations`, {
+      query: { productIds: productIds.join(",") },
+    }),
   );
 }
 
@@ -56,11 +62,35 @@ export async function fetchStock(args: { page?: number; limit?: number; search?:
   return runAction(() => apiRequest<IStockRow[]>("GET", "/tenant/inventory/stock", { query: args }));
 }
 
+export async function fetchStockByProduct(args: {
+  page?: number;
+  limit?: number;
+  search?: string;
+  warehouseId?: string;
+  productId?: string;
+  branchId?: string;
+}) {
+  return runAction(() => apiRequest<IStockProductRow[]>("GET", "/tenant/inventory/stock/by-product", { query: args }));
+}
+
+export async function fetchStockReservations(productId: string, warehouseId: string) {
+  return runAction(() => apiRequest<IStockReservation[]>("GET", "/tenant/inventory/stock/reservations", { query: { productId, warehouseId } }));
+}
+
 export async function fetchKardex(args: { productId: string; warehouseId?: string; from?: string; to?: string; page?: number; limit?: number }) {
   return runAction(() => apiRequest<IKardexRow[]>("GET", "/tenant/inventory/kardex", { query: args }));
 }
 
-export async function fetchInventoryDocuments(args: { page?: number; limit?: number; search?: string; type?: string; status?: string; backorder?: boolean; warehouseId?: string; branchId?: string }) {
+export async function fetchInventoryDocuments(args: {
+  page?: number;
+  limit?: number;
+  search?: string;
+  type?: string;
+  status?: string;
+  backorder?: boolean;
+  warehouseId?: string;
+  branchId?: string;
+}) {
   return runAction(() => apiRequest<IInventoryDocument[]>("GET", "/tenant/inventory/documents", { query: args }));
 }
 
@@ -97,7 +127,10 @@ export async function fetchTransferAvailability(id: string) {
 }
 
 export async function applyInventoryDocument(id: string, staff: StaffInput = {}) {
-  return runAction(() => apiRequest<IInventoryDocument>("POST", `/tenant/inventory/documents/${pathId(id)}/apply`, { body: { ...staff } }), revalidateInventory);
+  return runAction(
+    () => apiRequest<IInventoryDocument>("POST", `/tenant/inventory/documents/${pathId(id)}/apply`, { body: { ...staff } }),
+    revalidateInventory,
+  );
 }
 
 // Almacenistas para Surtió / Recibió de la sucursal del lado que toca (dataExtra.source: employee o user)
@@ -141,7 +174,10 @@ export async function requestInventoryApproval(id: string) {
 }
 
 export async function approveInventoryDocument(id: string, staff: StaffInput = {}) {
-  return runAction(() => apiRequest<IInventoryDocument>("POST", `/tenant/inventory/documents/${pathId(id)}/approve`, { body: { ...staff } }), revalidateInventory);
+  return runAction(
+    () => apiRequest<IInventoryDocument>("POST", `/tenant/inventory/documents/${pathId(id)}/approve`, { body: { ...staff } }),
+    revalidateInventory,
+  );
 }
 
 export async function rejectInventoryDocument(id: string, reason: string) {
@@ -157,7 +193,11 @@ async function importInitialLoad(warehouseId: string, date: string, formData: Fo
   if (file.size > MAX_IMPORT_FILE_BYTES) return { success: false, status: 413, message: "El archivo pesa más de 5 MB" };
   const data = await file.arrayBuffer();
   return runAction(
-    () => apiRequest<IImportSummary>("POST", "/tenant/inventory/initial-load/import", { query: { mode, warehouseId, date }, file: { data, contentType: XLSX_TYPE, name: file.name } }),
+    () =>
+      apiRequest<IImportSummary>("POST", "/tenant/inventory/initial-load/import", {
+        query: { mode, warehouseId, date },
+        file: { data, contentType: XLSX_TYPE, name: file.name },
+      }),
     mode === "apply" ? revalidateInventory : undefined,
   );
 }
@@ -180,16 +220,38 @@ export async function findCount(id: string) {
   return runAction(() => apiRequest<IInventoryCount>("GET", `/tenant/inventory/counts/${pathId(id)}`));
 }
 
-export async function startCount(data: { warehouseId: string; date: string; scope: string; locationIds: string[]; productIds: string[]; purpose: string; notes: string | null }) {
+export async function startCount(data: {
+  warehouseId: string;
+  date: string;
+  scope: string;
+  locationIds: string[];
+  productIds: string[];
+  purpose: string;
+  notes: string | null;
+}) {
   return runAction(() => apiRequest<IInventoryCount>("POST", "/tenant/inventory/counts", { body: { ...data } }), revalidateInventory);
 }
 
-export async function saveCount(id: string, lines: { id?: string; productId: string; locationId: string | null; lotName: string | null; expiryDate: string | null; counted: number | null; unitCost: number | null }[]) {
+export async function saveCount(
+  id: string,
+  lines: {
+    id?: string;
+    productId: string;
+    locationId: string | null;
+    lotName: string | null;
+    expiryDate: string | null;
+    counted: number | null;
+    unitCost: number | null;
+  }[],
+) {
   return runAction(() => apiRequest<IInventoryCount>("PATCH", `/tenant/inventory/counts/${pathId(id)}`, { body: { lines } }), revalidateInventory);
 }
 
 export async function finishCount(id: string, zeroUncounted: boolean) {
-  return runAction(() => apiRequest<IInventoryCount>("POST", `/tenant/inventory/counts/${pathId(id)}/finish`, { body: { zeroUncounted } }), revalidateInventory);
+  return runAction(
+    () => apiRequest<IInventoryCount>("POST", `/tenant/inventory/counts/${pathId(id)}/finish`, { body: { zeroUncounted } }),
+    revalidateInventory,
+  );
 }
 
 export async function cancelCount(id: string) {
@@ -205,5 +267,18 @@ export type ReceiveInput = StaffInput & {
 };
 
 export async function receiveTransfer(id: string, input: ReceiveInput = {}) {
-  return runAction(() => apiRequest<IInventoryDocument>("POST", `/tenant/inventory/documents/${pathId(id)}/receive`, { body: { ...input } }), revalidateInventory);
+  return runAction(
+    () => apiRequest<IInventoryDocument>("POST", `/tenant/inventory/documents/${pathId(id)}/receive`, { body: { ...input } }),
+    revalidateInventory,
+  );
+}
+
+// ---- Pendientes de acomodar y acomodo (de Recepción a su ubicación) ----
+
+export async function fetchPendingPutaway(args: { branchId?: string; warehouseId?: string } = {}) {
+  return runAction(() => apiRequest<IPendingPutaway[]>("GET", "/tenant/inventory/putaway", { query: args }));
+}
+
+export async function putawayStock(input: PutawayInput) {
+  return runAction(() => apiRequest<IInventoryDocument>("POST", "/tenant/inventory/putaway", { body: { ...input } }), revalidateInventory);
 }

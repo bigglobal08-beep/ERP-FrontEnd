@@ -15,6 +15,9 @@ export const ORDERS_PATH = "/app/purchases/orders";
 export const RECEIPTS_PATH = "/app/purchases/receipts";
 export const RETURNS_PATH = "/app/purchases/returns";
 export const PURCHASE_SETTINGS_PATH = "/app/purchases/settings";
+// Plantilla y exportación a Excel (route handler que reenvía el .xlsx del API)
+export const PURCHASES_DOWNLOAD_PATH = "/app/purchases/download";
+export const purchasesTemplateHref = `${PURCHASES_DOWNLOAD_PATH}?kind=template`;
 
 export type PurchaseView = "quotations" | "orders";
 export const purchasePath = (view: PurchaseView) => (view === "quotations" ? QUOTATIONS_PATH : ORDERS_PATH);
@@ -23,7 +26,7 @@ export const purchaseHref = (id: string, status: PurchaseStatus) =>
   `${status === "draft" || status === "sent" || status === "cancelled" ? QUOTATIONS_PATH : ORDERS_PATH}?id=${encodeURIComponent(id)}`;
 export const newQuotationHref = `${QUOTATIONS_PATH}?view_type=form`;
 
-export const purchaseFilterGroups = (view: PurchaseView, branchFilter: FilterGroup | null): FilterGroup[] => [
+export const purchaseFilterGroups = (view: PurchaseView, branchFilter: FilterGroup | null, buyers: { id: string; name: string }[] = []): FilterGroup[] => [
   ...(branchFilter ? [branchFilter] : []),
   view === "quotations"
     ? {
@@ -40,12 +43,19 @@ export const purchaseFilterGroups = (view: PurchaseView, branchFilter: FilterGro
         label: "Estatus",
         options: [
           { value: "pending", label: "Pendientes de recibir" },
+          { value: "overdue", label: "Atrasadas" },
           { value: "confirmed", label: "Confirmadas" },
           { value: "partial", label: "Recibidas parcial" },
           { value: "done", label: "Recibidas" },
           { value: "cancelled", label: "Canceladas" },
         ],
       },
+  {
+    key: "buyer",
+    label: "Comprador",
+    options: [{ value: "me", label: "Mis compras" }, ...buyers.map((buyer) => ({ value: buyer.id, label: buyer.name }))],
+  },
+  ...(view === "orders" ? [{ key: "returns", label: "Devoluciones", options: [{ value: "true", label: "Con devoluciones" }] }] : []),
   {
     key: "currency",
     label: "Moneda",
@@ -61,6 +71,9 @@ export interface IPurchaseFilters {
   view?: PurchaseView;
   status?: PurchaseStatus;
   pending?: boolean;
+  overdue?: boolean;
+  returns?: boolean;
+  buyerId?: string;
   currency?: "MXN" | "USD";
   branchId?: string;
   supplierId?: string;
@@ -76,7 +89,13 @@ const STATUSES: PurchaseStatus[] = ["draft", "sent", "confirmed", "partial", "do
  * Filtros de la URL. Sin estatus, cada vista muestra sus estados; con "Canceladas" se quita la vista (las
  * canceladas pueden venir de cualquiera de las dos).
  */
-export function parsePurchaseFilters(params: RawSearchParams | URLSearchParams, view: PurchaseView, currentBranchId: string | null = null): IPurchaseFilters {
+export function parsePurchaseFilters(
+  params: RawSearchParams | URLSearchParams,
+  view: PurchaseView,
+  currentBranchId: string | null = null,
+  // "Mis compras": el usuario de la sesión
+  currentUserId: string | null = null,
+): IPurchaseFilters {
   const one = (key: string) => allValues(params, key)[0];
   const list = (key: string) => {
     const values = allValues(params, key).filter(Boolean).slice(0, 10);
@@ -89,12 +108,18 @@ export function parsePurchaseFilters(params: RawSearchParams | URLSearchParams, 
   const branchId = branchParam === "all" ? undefined : branchParam || currentBranchId || undefined;
   const supplierId = one("supplierId");
   const pending = status === "pending";
+  const overdue = status === "overdue";
+  const buyer = one("buyer");
+  const buyerId = buyer === "me" ? (currentUserId ?? undefined) : buyer;
   const validStatus = STATUSES.includes(status as PurchaseStatus) ? (status as PurchaseStatus) : undefined;
   return {
     search: one("search")?.slice(0, 100),
     view: validStatus === "cancelled" ? undefined : view,
     status: validStatus,
     pending: pending || undefined,
+    overdue: overdue || undefined,
+    returns: one("returns") === "true" || undefined,
+    buyerId: buyerId && /^[a-f\d]{24}$/i.test(buyerId) ? buyerId : undefined,
     currency: currency === "MXN" || currency === "USD" ? currency : undefined,
     branchId: branchId && /^[a-f\d]{24}$/i.test(branchId) ? branchId : undefined,
     supplierId: supplierId && /^[a-f\d]{24}$/i.test(supplierId) ? supplierId : undefined,

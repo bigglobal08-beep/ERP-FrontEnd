@@ -9,8 +9,7 @@ export const UOM_CATEGORIES: { value: UomCategory; label: string }[] = [
   { value: "packaging", label: "Empaque" },
 ];
 
-export const uomCategoryLabel = (category: UomCategory) =>
-  UOM_CATEGORIES.find((item) => item.value === category)?.label ?? category;
+export const uomCategoryLabel = (category: UomCategory) => UOM_CATEGORIES.find((item) => item.value === category)?.label ?? category;
 
 // Unidad de medida tal como la responde GET /tenant/uoms (inUse solo en el detalle)
 export interface IUom {
@@ -35,8 +34,7 @@ export type UomInput = Pick<IUom, "name" | "abbreviation" | "category" | "factor
 // Unidad de referencia de cada categoría (para mostrar equivalencias)
 export type UomReferences = Partial<Record<UomCategory, Pick<IUom, "name" | "abbreviation">>>;
 
-export const uomReferences = (uoms: IUom[]): UomReferences =>
-  Object.fromEntries(uoms.filter((uom) => uom.isReference).map((uom) => [uom.category, uom]));
+export const uomReferences = (uoms: IUom[]): UomReferences => Object.fromEntries(uoms.filter((uom) => uom.isReference).map((uom) => [uom.category, uom]));
 
 const number = (value: number) => value.toLocaleString("es-MX", { maximumFractionDigits: 6 });
 

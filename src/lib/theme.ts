@@ -11,8 +11,7 @@ export const DAISY_THEMES: Record<ThemePreference, string> = { light: "corporate
 /** Copia en el navegador: el script del layout la aplica antes de pintar, sin parpadeo al recargar. */
 export const THEME_STORAGE_KEY = "erp-theme";
 
-export const isThemePreference = (value: unknown): value is ThemePreference =>
-  THEME_PREFERENCES.includes(value as ThemePreference);
+export const isThemePreference = (value: unknown): value is ThemePreference => THEME_PREFERENCES.includes(value as ThemePreference);
 
 // Corre en <head> antes de pintar. Solo cambia algo si la copia local dice oscuro (el HTML ya trae el claro)
 export const THEME_SCRIPT = `(function(){try{if(localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)})==="dark")document.documentElement.setAttribute("data-theme",${JSON.stringify(DAISY_THEMES.dark)})}catch(e){}})()`;
@@ -28,5 +27,4 @@ export function applyTheme(theme: ThemePreference) {
 }
 
 /** Tema que se ve ahora (lee el atributo de <html>). */
-export const currentTheme = (): ThemePreference =>
-  document.documentElement.getAttribute("data-theme") === DAISY_THEMES.dark ? "dark" : "light";
+export const currentTheme = (): ThemePreference => (document.documentElement.getAttribute("data-theme") === DAISY_THEMES.dark ? "dark" : "light");

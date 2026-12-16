@@ -1,9 +1,14 @@
 "use server";
 
 import { apiRequest, listQuery, pathId, runAction } from "@/lib/api";
-import type { ListArgs } from "@/lib/definitions";
+import { MAX_IMPORT_FILE_BYTES, XLSX_TYPE, type IImportSummary } from "@/lib/import/interface";
+import type { ActionResponse, ListArgs } from "@/lib/definitions";
+import type { IInventoryDocument } from "@/lib/inventory/interface";
 import type {
+  IPurchaseDocumentRef,
   IPurchaseOrder,
+  IStockKeeperOption,
+  ReceiveInput,
   IPurchaseProductOption,
   IPurchaseSettings,
   IPurchaseSupplierOption,
@@ -32,9 +37,13 @@ export async function findPurchaseOrder(id: string) {
 
 export async function fetchPurchaseNeighbors(id: string, filters: IPurchaseFilters = {}, order?: string) {
   return runAction(() =>
-    apiRequest<{ position: number; total: number; previousId: string | null; nextId: string | null }>("GET", `/tenant/purchases/orders/${pathId(id)}/neighbors`, {
-      query: { ...purchaseFiltersQuery(filters), order },
-    }),
+    apiRequest<{ position: number; total: number; previousId: string | null; nextId: string | null }>(
+      "GET",
+      `/tenant/purchases/orders/${pathId(id)}/neighbors`,
+      {
+        query: { ...purchaseFiltersQuery(filters), order },
+      },
+    ),
   );
 }
 
@@ -78,4 +87,76 @@ export async function fetchPurchaseTaxOptions() {
 
 export async function fetchPurchaseBuyerOptions() {
   return runAction(() => apiRequest<{ id: string; name: string; email: string }[]>("GET", "/tenant/purchases/options/buyers"));
+}
+
+// ---- Recepciones, cuarentena y devoluciones ----
+
+export async function receivePurchase(id: string, input: ReceiveInput) {
+  return runAction(() => apiRequest<IPurchaseOrder>("POST", `/tenant/purchases/orders/${pathId(id)}/receive`, { body: { ...input } }), revalidate);
+}
+
+export async function closePurchaseShortage(id: string, reason: string) {
+  return runAction(() => apiRequest<IPurchaseOrder>("POST", `/tenant/purchases/orders/${pathId(id)}/close`, { body: { reason } }), revalidate);
+}
+
+export async function fetchPurchaseDocuments(id: string) {
+  return runAction(() => apiRequest<IPurchaseDocumentRef[]>("GET", `/tenant/purchases/orders/${pathId(id)}/documents`));
+}
+
+export async function fetchPurchaseReceipts(args: ListArgs & { type: "purchase_receipt" | "purchase_return"; inspection?: "pending"; branchId?: string }) {
+  const { type, inspection, branchId, ...list } = args;
+  return runAction(() => apiRequest<IInventoryDocument[]>("GET", "/tenant/purchases/receipts", { query: { ...listQuery(list), type, inspection, branchId } }));
+}
+
+export async function findPurchaseReceipt(id: string) {
+  return runAction(() => apiRequest<IInventoryDocument>("GET", `/tenant/purchases/receipts/${pathId(id)}`));
+}
+
+export async function releaseInspection(id: string, body: { lineId: string; quantity: number; serials?: string[]; pickerId: string }) {
+  return runAction(() => apiRequest<IInventoryDocument>("POST", `/tenant/purchases/receipts/${pathId(id)}/release`, { body: { ...body } }), revalidate);
+}
+
+export async function rejectInspection(id: string, body: { lineId: string; quantity: number; serials?: string[]; reason: string; pickerId: string }) {
+  return runAction(() => apiRequest<IInventoryDocument>("POST", `/tenant/purchases/receipts/${pathId(id)}/reject`, { body: { ...body } }), revalidate);
+}
+
+export async function returnToSupplier(
+  id: string,
+  body: { reason: string; pickerId: string; lines: { lineId: string; quantity: number; serials?: string[]; locationId?: string }[] },
+) {
+  return runAction(() => apiRequest<IInventoryDocument>("POST", `/tenant/purchases/receipts/${pathId(id)}/return`, { body: { ...body } }), revalidate);
+}
+
+export async function fetchPurchaseStockKeepers(branchId?: string) {
+  return runAction(() => apiRequest<IStockKeeperOption[]>("GET", "/tenant/purchases/options/stock-keepers", { query: { branchId } }));
+}
+
+export async function fetchPurchaseLocations(warehouseId: string) {
+  return runAction(() =>
+    apiRequest<{ id: string; fullCode: string; name: string; function: string }[]>(
+      "GET",
+      `/tenant/purchases/options/warehouses/${pathId(warehouseId)}/locations`,
+    ),
+  );
+}
+
+// Importación de cotizaciones por plantilla: review solo revisa; apply crea todas o ninguna (cada una con su folio)
+async function importPurchases(formData: FormData, mode: "review" | "apply"): Promise<ActionResponse<IImportSummary>> {
+  const file = formData.get("file");
+  if (!(file instanceof File) || !file.size) return { success: false, status: 400, message: "Elige el archivo de Excel" };
+  if (!file.name.toLowerCase().endsWith(".xlsx")) return { success: false, status: 415, message: "El archivo debe ser de Excel (.xlsx)" };
+  if (file.size > MAX_IMPORT_FILE_BYTES) return { success: false, status: 413, message: "El archivo pesa más de 5 MB" };
+  const data = await file.arrayBuffer();
+  return runAction(
+    () => apiRequest<IImportSummary>("POST", "/tenant/purchases/import", { query: { mode }, file: { data, contentType: XLSX_TYPE, name: file.name } }),
+    mode === "apply" ? revalidate : undefined,
+  );
+}
+
+export async function reviewPurchasesImport(formData: FormData) {
+  return importPurchases(formData, "review");
+}
+
+export async function applyPurchasesImport(formData: FormData) {
+  return importPurchases(formData, "apply");
 }

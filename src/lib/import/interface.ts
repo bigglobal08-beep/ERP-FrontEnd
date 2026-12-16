@@ -33,6 +33,8 @@ export interface IImportSummary {
   packagingRows?: number;
   contactRows?: number;
   addressRows?: number;
+  // Compras: renglones del archivo
+  lineRows?: number;
   errors: IImportIssue[];
   // Errores que no vienen en la lista (el back manda los primeros 200)
   moreErrors: number;

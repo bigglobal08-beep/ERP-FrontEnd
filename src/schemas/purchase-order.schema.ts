@@ -5,6 +5,8 @@ import type { IPurchaseOrder, PurchaseOrderInput } from "@/lib/purchases/interfa
 const lineSchema = z.object({
   id: z.string(),
   productId: z.string().min(1, "Elige el producto"),
+  // Solo para mostrar: SKU (primera columna) y nombre del producto (Descripción, no editable)
+  productSku: z.string(),
   productLabel: z.string(),
   description: z.string().trim().max(300, "Máximo 300 caracteres"),
   quantity: z.number("Indica la cantidad").positive("Debe ser mayor a cero").nullable(),
@@ -44,6 +46,7 @@ const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/
 export const newPurchaseLine = (): PurchaseLineValues => ({
   id: "",
   productId: "",
+  productSku: "",
   productLabel: "",
   description: "",
   quantity: null,
@@ -52,11 +55,12 @@ export const newPurchaseLine = (): PurchaseLineValues => ({
   taxIds: [],
 });
 
-export const toPurchaseOrderValues = (order?: IPurchaseOrder, defaults: { warehouseId?: string } = {}): PurchaseOrderSchemaInput => ({
+export const toPurchaseOrderValues = (order?: IPurchaseOrder, defaults: { warehouseId?: string; buyerId?: string } = {}): PurchaseOrderSchemaInput => ({
   supplierId: order?.supplier.id ?? "",
   supplierLabel: order ? `${order.supplier.code} · ${order.supplier.name}` : "",
   warehouseId: order?.warehouseId ?? defaults.warehouseId ?? "",
-  buyerId: order?.buyerId ?? null,
+  // Alta: el comprador es el usuario de la sesión
+  buyerId: order ? order.buyerId : (defaults.buyerId ?? null),
   currency: order?.currency ?? "MXN",
   exchangeRate: order?.exchangeRate ?? null,
   date: order?.date ?? today(),
@@ -66,7 +70,8 @@ export const toPurchaseOrderValues = (order?: IPurchaseOrder, defaults: { wareho
   lines: (order?.lines ?? []).map((line) => ({
     id: line.id,
     productId: line.productId,
-    productLabel: line.product ? `${line.product.sku ? `${line.product.sku} · ` : ""}${line.product.name}` : line.description,
+    productSku: line.product?.sku ?? "",
+    productLabel: line.product?.name ?? line.description,
     description: line.description,
     quantity: line.quantity,
     unitPrice: line.unitPrice,
@@ -88,7 +93,8 @@ export const toPurchaseOrderInput = (values: PurchaseOrderSchemaType): PurchaseO
   lines: values.lines.map((line) => ({
     ...(line.id && { id: line.id }),
     productId: line.productId,
-    description: line.description || null,
+    // La descripción es el nombre del producto (no se edita): el back la toma del producto
+    description: null,
     quantity: line.quantity!,
     unitPrice: line.unitPrice!,
     discount: line.discount ?? 0,

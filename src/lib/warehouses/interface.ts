@@ -18,6 +18,8 @@ export interface IWarehouse {
   usesLocations: boolean;
   // Recibe traspasos de: almacenes que le pueden mandar; vacío = de cualquiera
   acceptsFromIds: string[];
+  // Almacén de ventas de su sucursal (uno por sucursal; lo proponen los pedidos de venta)
+  salesDefault?: boolean;
   active: boolean;
   createdAt: string;
   updatedAt: string;
@@ -35,6 +37,7 @@ export interface WarehouseInput {
   responsibleUserId: string | null;
   usesLocations: boolean;
   acceptsFromIds: string[];
+  salesDefault: boolean;
   active: boolean;
 }
 

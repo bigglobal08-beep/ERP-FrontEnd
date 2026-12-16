@@ -2,8 +2,21 @@
 
 // Los mismos que reserva el backend al crear una empresa
 export const RESERVED_SUBDOMAINS = [
-  "admin", "api", "app", "www", "static", "mail", "webmail", "cpanel", "whm",
-  "webdisk", "ftp", "autodiscover", "autoconfig", "cpcalendars", "cpcontacts",
+  "admin",
+  "api",
+  "app",
+  "www",
+  "static",
+  "mail",
+  "webmail",
+  "cpanel",
+  "whm",
+  "webdisk",
+  "ftp",
+  "autodiscover",
+  "autoconfig",
+  "cpcalendars",
+  "cpcontacts",
 ];
 
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -15,10 +28,7 @@ export type HostContext =
   // Subdominio reservado o inválido: responde 404
   | { type: "blocked" };
 
-export function resolveHostContext(
-  host: string | null,
-  baseDomain = "localhost",
-): HostContext {
+export function resolveHostContext(host: string | null, baseDomain = "localhost"): HostContext {
   const hostname = (host ?? "").trim().toLowerCase().replace(/:\d+$/, "");
   const base = baseDomain.trim().toLowerCase();
 

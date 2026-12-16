@@ -24,13 +24,7 @@ import { WAREHOUSE_TYPES, type IWarehouse, type IWarehouseBranch } from "@/lib/w
 import { WAREHOUSES_PATH, warehouseHref } from "@/lib/warehouses/routes";
 import { toAddressValues, type AddressValues } from "@/schemas/address.schema";
 import { hasAddress } from "@/schemas/client.schema";
-import {
-  toWarehouseInput,
-  toWarehouseValues,
-  warehouseSchema,
-  type WarehouseSchemaInput,
-  type WarehouseSchemaType,
-} from "@/schemas/warehouse.schema";
+import { toWarehouseInput, toWarehouseValues, warehouseSchema, type WarehouseSchemaInput, type WarehouseSchemaType } from "@/schemas/warehouse.schema";
 
 type Values = WarehouseSchemaInput;
 
@@ -134,9 +128,7 @@ export default function WarehouseForm({
             <FieldSelect<Values> name="type" label="Uso del almacén *" options={WAREHOUSE_TYPES} />
             <FieldMany2one<Values> name="responsibleUserId" label="Responsable" options={userOptions} placeholder="Usuario encargado" allowClear />
           </FormGroup>
-          <p className="text-base-content/60 -mt-3 text-sm">
-            {WAREHOUSE_TYPES.map((type) => `${type.label}: ${type.hint.toLowerCase()}`).join(". ")}.
-          </p>
+          <p className="text-base-content/60 -mt-3 text-sm">{WAREHOUSE_TYPES.map((type) => `${type.label}: ${type.hint.toLowerCase()}`).join(". ")}.</p>
 
           <FieldsAddress<Values>
             name="address"
@@ -149,6 +141,12 @@ export default function WarehouseForm({
               label="Controla ubicaciones"
               variant="toggle"
               hint="Zonas, pasillos, racks y niveles; al activarlo se crean Recepción y Embarque. Guarda para ver la pestaña Ubicaciones."
+            />
+            <FieldBoolean<Values>
+              name="salesDefault"
+              label="Almacén de ventas"
+              variant="toggle"
+              hint="El que proponen los pedidos de venta de su sucursal. Uno por sucursal: marcar este le quita la marca al anterior."
             />
             <ConditionalRender cond={!isCreate}>
               <FieldBoolean<Values> name="active" label="Almacén activo" variant="toggle" hint="Archivado: deja de recibir movimientos" />

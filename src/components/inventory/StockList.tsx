@@ -20,6 +20,7 @@ export default function StockList({
   limit,
   warehouses,
   tabs,
+  viewSwitch,
   showCosts,
   branchFilter,
 }: {
@@ -29,6 +30,8 @@ export default function StockList({
   limit: number;
   warehouses: IInventoryWarehouse[];
   tabs: React.ReactNode;
+  // Por producto / Por ubicación
+  viewSwitch?: React.ReactNode;
   // Costos ocultos (Usuarios › Permisos): sin columnas de costo ni valor
   showCosts: boolean;
   // Filtro Sucursal (por defecto la actual del selector); null sin Sucursales
@@ -38,14 +41,23 @@ export default function StockList({
   const filterGroups: FilterGroup[] = [
     // Por defecto la sucursal actual; quitarlo = todas las del usuario
     ...(branchFilter ? [branchFilter] : []),
-    { key: "warehouseId", label: "Almacén", options: warehouses.filter((item) => item.type !== "transit").map((item) => ({ value: item.id, label: `${item.code} · ${item.name}` })) },
+    {
+      key: "warehouseId",
+      label: "Almacén",
+      options: warehouses.filter((item) => item.type !== "transit").map((item) => ({ value: item.id, label: `${item.code} · ${item.name}` })),
+    },
   ];
 
   return (
     <PendingNavigationRoot>
       <ListLayout>
         {tabs}
-        <ListToolbar filterGroups={filterGroups} searchPlaceholder="Buscar por SKU, producto, lote o serie..." />
+        <div className="flex flex-wrap items-center gap-2">
+          {viewSwitch}
+          <div className="min-w-0 flex-1">
+            <ListToolbar filterGroups={filterGroups} searchPlaceholder="Buscar por SKU, producto, lote o serie..." />
+          </div>
+        </div>
         <ListBody>
           <PendingSwap skeleton={<TableSkeleton rows={10} columns={8} />}>
             {!rows.length ? (
@@ -59,7 +71,9 @@ export default function StockList({
                       <th>Almacén</th>
                       <th>Ubicación</th>
                       <th>Lote / serie</th>
-                      <th className="text-right">Existencia</th>
+                      <th className="text-right" title="Lo físico que hay en esa ubicación y lote">
+                        A la mano
+                      </th>
                       {showCosts && <th className="text-right">Costo promedio</th>}
                       {showCosts && <th className="text-right">Valor</th>}
                       <th className="w-10" />
@@ -76,7 +90,15 @@ export default function StockList({
                           </td>
                           <td className="whitespace-nowrap">
                             {row.warehouseCode}
-                            {!row.available && <span className="badge badge-ghost badge-xs ml-1">No disponible</span>}
+                            {!row.available && (
+                              <span className="badge badge-ghost badge-xs ml-1">
+                                {row.locationFunction === "receiving"
+                                  ? "Por acomodar"
+                                  : row.locationFunction === "quarantine"
+                                    ? "En cuarentena"
+                                    : "No disponible"}
+                              </span>
+                            )}
                           </td>
                           <td className="font-mono text-xs">{row.locationCode ?? "-"}</td>
                           <td className="text-xs">
@@ -93,9 +115,19 @@ export default function StockList({
                             {quantityText(row.quantity, decimals)} {row.product?.uom ?? ""}
                           </td>
                           {showCosts && <td className="text-right tabular-nums">{moneyText(row.averageCost)}</td>}
-                          {showCosts && <td className="text-right tabular-nums">{row.valued && row.averageCost !== null ? moneyText(row.quantity * row.averageCost) : "-"}</td>}
+                          {showCosts && (
+                            <td className="text-right tabular-nums">
+                              {row.valued && row.averageCost !== null ? moneyText(row.quantity * row.averageCost) : "-"}
+                            </td>
+                          )}
                           <td>
-                            <button type="button" className="btn btn-ghost btn-xs btn-square" title="Kardex" aria-label={`Kardex de ${row.product?.name ?? ""}`} onClick={() => setKardex(row)}>
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-xs btn-square"
+                              title="Kardex"
+                              aria-label={`Kardex de ${row.product?.name ?? ""}`}
+                              onClick={() => setKardex(row)}
+                            >
                               <History className="size-4" />
                             </button>
                           </td>
