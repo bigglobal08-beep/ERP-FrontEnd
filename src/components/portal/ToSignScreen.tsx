@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { deleteMyPermit, rejectPermit, signPermit } from "@/app/actions/portal-actions";
 import { modalError } from "@/components/ui/modal/modal";
-import PageTitle from "@/components/ui/PageTitle";
 import type { ActionResponse } from "@/lib/definitions";
 import { permitDuration, permitWhen, type IPermit } from "@/lib/adminEmployees/permits";
 import PermitDetail, { IncidenceStatusBadge } from "./PermitDetail";
@@ -45,7 +44,7 @@ function PermitActions({ permit, size, onAction }: { permit: IPermit; size: "btn
   );
 }
 
-/** Por firmar: permisos de otros que la persona puede firmar ahora (como líder o RH). */
+/** Pestaña Permisos de Por firmar: permisos de otros que la persona puede firmar ahora (como líder o RH). */
 export default function ToSignScreen({
   permits,
   error,
@@ -102,7 +101,7 @@ export default function ToSignScreen({
 
   return (
     <>
-      <PageTitle title="Por firmar" />
+      {/* El título y las pestañas van en ToSignTabs */}
       {error ? (
         <div role="alert" className="alert alert-error alert-soft text-sm">
           {error}

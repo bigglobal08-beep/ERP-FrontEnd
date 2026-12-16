@@ -98,6 +98,9 @@ export interface IHoliday {
   name: string;
   source: "lft" | "company";
   active: boolean;
+  // true = nadie trabaja ese día pero se descuenta de las vacaciones (solo festivos de la empresa).
+  // Opcional por si el back aún no lo manda: sin el dato es un día otorgado
+  chargeToVacation?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -106,6 +109,7 @@ export interface HolidayInput {
   date: string;
   name: string;
   active?: boolean;
+  chargeToVacation?: boolean;
 }
 
 export interface IShiftDayInput {
@@ -396,6 +400,9 @@ export interface IEmployee {
   userId: string | null;
   // Ya eligió su contraseña (si no, entra con su NIP)
   hasPassword: boolean;
+  // false = se dio de alta por carga masiva: no puede checar ni entrar hasta que RH le genere el NIP.
+  // Opcional por si el back aún no lo manda: sin el dato se toma como que sí tiene
+  hasNip?: boolean;
   // Bloqueado por intentos fallidos hasta esta hora
   lockedUntil: string | null;
   lastLoginAt: string | null;

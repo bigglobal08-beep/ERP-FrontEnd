@@ -195,7 +195,7 @@ export default function SwSapienSettings({
       </section>
 
       <FormLayout methods={methods} onSubmit={onSubmit}>
-        <div role="tablist" className="tabs tabs-border mb-3 flex-nowrap overflow-x-auto">
+        <div role="tablist" className="tabs tabs-border mb-3 shrink-0 flex-nowrap overflow-x-auto">
           {tabs.map(({ id, label }) => (
             <button
               key={id}

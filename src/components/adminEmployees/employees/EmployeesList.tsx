@@ -1,8 +1,12 @@
 "use client";
 
-import { Lock, Network } from "lucide-react";
+import { Lock, Network, Upload } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
+import { modalSuccess } from "@/components/ui/modal/modal";
+import { NO_NIP_AFTER_IMPORT } from "@/lib/adminEmployees/employeeImport";
+import EmployeesImportDialog from "./EmployeesImportDialog";
 import ListToolbar from "@/components/ui/list/ListToolbar";
 import Pagination from "@/components/ui/list/Pagination";
 import { PendingNavigationRoot, PendingSwap, usePendingNavigation } from "@/components/ui/navigation/PendingNavigation";
@@ -24,7 +28,8 @@ const dateTime = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeSty
 
 // Cómo entra el empleado: con el usuario ligado, con su contraseña o con su NIP
 function AccessCell({ employee }: { employee: IEmployee }) {
-  const label = employee.userId ? "Usuario" : employee.hasPassword ? "Contraseña" : "NIP";
+  // Sin NIP ni contraseña todavía no tiene forma de entrar (alta por carga masiva)
+  const label = employee.userId ? "Usuario" : employee.hasPassword ? "Contraseña" : employee.hasNip === false ? "-" : "NIP";
   return (
     <span className="inline-flex items-center gap-1">
       {label}
@@ -160,6 +165,15 @@ export default function EmployeesList({
   canCreate: boolean;
 }) {
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const [importing, setImporting] = useState(false);
+
+  // Después de la carga: aviso con el mensaje del back y el recordatorio del NIP, y la lista se vuelve a pedir
+  const imported = async (message: string) => {
+    setImporting(false);
+    router.refresh();
+    await modalSuccess(`${message}\n\n${NO_NIP_AFTER_IMPORT}`);
+  };
 
   return (
     <PendingNavigationRoot>
@@ -168,7 +182,14 @@ export default function EmployeesList({
           <Network className="size-4" aria-hidden="true" />
           Organigrama
         </Link>
+        {canCreate && (
+          <button type="button" className="btn btn-sm" onClick={() => setImporting(true)}>
+            <Upload className="size-4" aria-hidden="true" />
+            Carga masiva
+          </button>
+        )}
       </PageTitle>
+      {importing && <EmployeesImportDialog onClose={() => setImporting(false)} onImported={imported} />}
       <ListToolbar
         createLabel="Nuevo"
         createHref={canCreate ? newEmployeeHref : undefined}
@@ -208,7 +229,10 @@ export default function EmployeesList({
                       <td>{employee.position?.name ?? "-"}</td>
                       <td className="whitespace-nowrap">{formatShortDate(employee.hireDate)}</td>
                       <td>
-                        <EmployeeStatusBadge status={employee.status} />
+                        <span className="inline-flex flex-wrap gap-1">
+                          <EmployeeStatusBadge status={employee.status} />
+                          <NoNipBadge employee={employee} />
+                        </span>
                       </td>
                       <td className="whitespace-nowrap">
                         <AccessCell employee={employee} />
@@ -224,6 +248,12 @@ export default function EmployeesList({
       </PendingSwap>
     </PendingNavigationRoot>
   );
+}
+
+/** Dado de alta por carga masiva y todavía sin NIP: no puede checar ni entrar. Sin el dato no se muestra. */
+export function NoNipBadge({ employee }: { employee: IEmployee }) {
+  if (employee.hasNip !== false) return null;
+  return <span className="badge badge-soft badge-warning badge-sm whitespace-nowrap">Sin NIP</span>;
 }
 
 export function EmployeeStatusBadge({ status }: { status: IEmployee["status"] }) {

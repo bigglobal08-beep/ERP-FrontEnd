@@ -110,31 +110,18 @@ export default function EmployeeActions({
   canUpdate: boolean;
   fieldAccess: FieldAccess;
 }) {
-  const router = useRouter();
   const [dialog, setDialog] = useState<"terminate" | "rehire" | null>(null);
-  const [nip, setNip] = useState<string | null>(null);
   const canStatus = canUpdate && !fieldAccess.status;
   const canAccess = canUpdate && !fieldAccess.access;
-
-  const resetAccess = async () => {
-    const ok = await modalConfirm("Se genera un NIP nuevo, se borra su contraseña y se cierran sus sesiones. ¿Continuar?", {
-      title: "¿Restablecer el acceso?",
-      confirmText: "Restablecer",
-    });
-    if (!ok) return;
-    const res = await withLoading(resetEmployeeAccess(employee.id), "Generando NIP...");
-    if (!res.success) return modalError(res.message);
-    const created = res.dataExtra?.nip;
-    if (typeof created === "string") setNip(created);
-    else router.refresh();
-  };
+  const { resetAccess, nipDialog } = useResetAccess(employee);
 
   if (!canStatus && !canAccess) return null;
 
   return (
     <>
       <div className="flex flex-wrap gap-2">
-        {canAccess && employee.status === "active" && (
+        {/* Sin NIP el botón va en el aviso de la ficha (Generar NIP) */}
+        {canAccess && employee.status === "active" && employee.hasNip !== false && (
           <button type="button" className="btn btn-sm" onClick={resetAccess}>
             <KeyRound className="size-4" />
             Restablecer acceso
@@ -156,16 +143,75 @@ export default function EmployeeActions({
 
       {dialog === "terminate" && <TerminateDialog employee={employee} onClose={() => setDialog(null)} />}
       {dialog === "rehire" && <RehireDialog employee={employee} onClose={() => setDialog(null)} />}
-      {nip && (
-        <NipDialog
-          employeeNumber={employee.employeeNumber}
-          nip={nip}
-          onClose={() => {
-            setNip(null);
-            router.refresh();
-          }}
-        />
-      )}
+      {nipDialog}
+    </>
+  );
+}
+
+/**
+ * Restablecer acceso: NIP nuevo (llega una sola vez en dataExtra.nip), sin contraseña y sin sesiones. Lo usan el
+ * botón de la barra y el aviso "Sin NIP" de la ficha.
+ */
+function useResetAccess(employee: IEmployee) {
+  const router = useRouter();
+  const [nip, setNip] = useState<string | null>(null);
+  const firstNip = employee.hasNip === false;
+
+  const resetAccess = async () => {
+    const ok = await modalConfirm(
+      firstNip
+        ? "Se genera su NIP para que pueda checar y entrar. ¿Continuar?"
+        : "Se genera un NIP nuevo, se borra su contraseña y se cierran sus sesiones. ¿Continuar?",
+      { title: firstNip ? "¿Generar el NIP?" : "¿Restablecer el acceso?", confirmText: firstNip ? "Generar NIP" : "Restablecer" },
+    );
+    if (!ok) return;
+    const res = await withLoading(resetEmployeeAccess(employee.id), "Generando NIP...");
+    if (!res.success) return modalError(res.message);
+    const created = res.dataExtra?.nip;
+    if (typeof created === "string") setNip(created);
+    else router.refresh();
+  };
+
+  const nipDialog = nip ? (
+    <NipDialog
+      employeeNumber={employee.employeeNumber}
+      nip={nip}
+      onClose={() => {
+        setNip(null);
+        router.refresh();
+      }}
+    />
+  ) : null;
+
+  return { resetAccess, nipDialog };
+}
+
+/** Aviso de la ficha cuando el empleado no tiene NIP (alta por carga masiva), con el botón para generarlo. */
+export function NoNipAlert({
+  employee,
+  canUpdate,
+  fieldAccess,
+}: {
+  employee: IEmployee;
+  canUpdate: boolean;
+  fieldAccess: FieldAccess;
+}) {
+  const { resetAccess, nipDialog } = useResetAccess(employee);
+  if (employee.hasNip !== false || employee.status !== "active") return null;
+  const canAccess = canUpdate && !fieldAccess.access;
+
+  return (
+    <>
+      <div role="alert" className="alert alert-warning alert-soft mb-4 flex flex-wrap text-sm">
+        <span className="flex-1">Este empleado no tiene NIP: no puede checar ni entrar.</span>
+        {canAccess && (
+          <button type="button" className="btn btn-sm btn-warning" onClick={resetAccess}>
+            <KeyRound className="size-4" />
+            Generar NIP
+          </button>
+        )}
+      </div>
+      {nipDialog}
     </>
   );
 }

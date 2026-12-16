@@ -167,6 +167,8 @@ export const holidaySchema = z.object({
   date: z.string().refine(isBusinessDate, "Elige una fecha válida"),
   name: z.string().trim().min(2, "El nombre lleva al menos 2 caracteres").max(80, "Máximo 80 caracteres"),
   active: z.boolean(),
+  // Deshabilitado (festivo de ley) llega vacío al enviar: vale false
+  chargeToVacation: z.boolean().default(false),
 });
 
 export type HolidaySchemaInput = z.input<typeof holidaySchema>;
@@ -176,9 +178,14 @@ export const toHolidayValues = (holiday?: IHoliday | null): HolidaySchemaInput =
   date: holiday?.date ?? "",
   name: holiday?.name ?? "",
   active: holiday?.active ?? true,
+  chargeToVacation: holiday?.chargeToVacation ?? false,
 });
 
-export const toHolidayInput = (values: HolidaySchemaType): HolidayInput => values;
+// Los festivos de ley nunca se descuentan de las vacaciones: a ellos no se les manda el campo
+export const toHolidayInput = (values: HolidaySchemaType, holiday?: IHoliday | null): HolidayInput => {
+  const { chargeToVacation, ...rest } = values;
+  return holiday?.source === "lft" ? rest : { ...rest, chargeToVacation };
+};
 
 // ---- Turnos ----
 

@@ -10,6 +10,8 @@ export const EMPLOYEES_PATH = "/app/admin-employees/employees";
 export const EMPLOYEES_PERMISSION = "admin-employees-employees";
 export const newEmployeeHref = `${EMPLOYEES_PATH}?view_type=form`;
 export const employeeHref = (id: string) => `${EMPLOYEES_PATH}?id=${encodeURIComponent(id)}`;
+/** Plantilla de carga masiva (route handler que reenvía el .xlsx del API). */
+export const EMPLOYEES_TEMPLATE_HREF = `${EMPLOYEES_PATH}/download`;
 
 /** Submenú Departamentos (con la pestaña Puestos) y su sección de permisos. */
 export const DEPARTMENTS_PATH = "/app/admin-employees/departments";
@@ -33,3 +35,7 @@ export const ABSENCES_PERMISSION = "admin-employees-absences";
 /** Submenú Permisos (vista de RH: ver y eliminar; pedir y firmar es en el portal) y su sección de permisos. */
 export const PERMITS_PATH = "/app/admin-employees/permits";
 export const PERMITS_PERMISSION = "admin-employees-permits";
+
+/** Submenú Vacaciones (vista de RH) y su sección de permisos: read ver, create ajustes, delete eliminar. */
+export const VACATIONS_PATH = "/app/admin-employees/vacations";
+export const VACATIONS_PERMISSION = "admin-employees-vacations";

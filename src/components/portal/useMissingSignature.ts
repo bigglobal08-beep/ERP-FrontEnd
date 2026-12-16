@@ -11,7 +11,7 @@ export default function useMissingSignature() {
   const router = useRouter();
   return async (response: ActionResponse<unknown>) => {
     if (!isMissingSignature(response)) return false;
-    const go = await modalConfirm(`${response.message}. Sin firma no puedes pedir ni firmar permisos.`, {
+    const go = await modalConfirm(`${response.message}. Sin firma no puedes pedir ni firmar permisos ni vacaciones.`, {
       title: "Falta tu firma",
       confirmText: "Ir a Mi firma",
       cancelText: "Ahora no",

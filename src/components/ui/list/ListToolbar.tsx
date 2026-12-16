@@ -48,6 +48,9 @@ export default function ListToolbar({
 
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2">
+      {/* El buscador de texto siempre va primero */}
+      <ListSearch filterGroups={filterGroups} placeholder={searchPlaceholder} />
+
       <ConditionalRender cond={showViewToggle}>
         <div className="join">
           <button
@@ -83,8 +86,6 @@ export default function ListToolbar({
           <option value="false">Inactivos</option>
         </select>
       )}
-
-      <ListSearch filterGroups={filterGroups} placeholder={searchPlaceholder} />
 
       {actions}
 

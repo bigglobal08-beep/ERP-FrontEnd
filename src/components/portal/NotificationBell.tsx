@@ -12,8 +12,10 @@ import {
 import { relativeTime } from "@/lib/adminEmployees/attendance";
 import {
   MY_PERMITS_PATH,
+  MY_VACATIONS_PATH,
   NOTIFICATIONS_POLL_MS,
   openPermitHref,
+  openVacationHref,
   TO_SIGN_PATH,
   type INotification,
 } from "@/lib/portal/interface";
@@ -77,6 +79,10 @@ export default function NotificationBell() {
     }
     // Se marca aunque ya esté leído: el back no cambia los complete
     void markNotificationRead(item.id);
+    if (item.ref.type === "vacation") {
+      router.push(openVacationHref(item.kind === "signature" ? TO_SIGN_PATH : MY_VACATIONS_PATH, item.ref.id));
+      return;
+    }
     router.push(openPermitHref(item.kind === "signature" ? TO_SIGN_PATH : MY_PERMITS_PATH, item.ref.id));
   };
 

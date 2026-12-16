@@ -1,6 +1,7 @@
 "use server";
 
 import type { IPermit, IncidenceStatus, PermitMode, PermitRequestInput } from "@/lib/adminEmployees/permits";
+import type { IVacation, IVacationBalance, IVacationPreview, VacationRequestInput } from "@/lib/adminEmployees/vacations";
 import { apiRequest, pathId, runAction } from "@/lib/api";
 import type { ActionResponse } from "@/lib/definitions";
 import { MAX_SIGNATURE_BYTES, type IMySignature, type INotification, type IPortalPermitType } from "@/lib/portal/interface";
@@ -87,6 +88,54 @@ export async function signPermit(id: string, secret: string) {
 
 export async function rejectPermit(id: string, data: { secret: string; reason: string }) {
   return runAction(() => apiRequest<IPermit>("POST", `${BASE}/permits/${pathId(id)}/reject`, { body: { ...data } }));
+}
+
+// ---- Vacaciones ----
+
+export async function fetchMyVacationBalance() {
+  return runAction(() => apiRequest<IVacationBalance>("GET", `${BASE}/vacations/balance`));
+}
+
+/** Días que cuentan, regreso, adelantadas y si se puede (problem); el front no los calcula. */
+export async function previewMyVacation(startDate: string, endDate: string) {
+  return runAction(() => apiRequest<IVacationPreview>("GET", `${BASE}/vacations/preview`, { query: { startDate, endDate } }));
+}
+
+export async function fetchMyVacations(args: { page?: number; limit?: number; from?: string; to?: string; status?: IncidenceStatus }) {
+  return runAction(() => apiRequest<IVacation[]>("GET", `${BASE}/vacations`, { query: args }));
+}
+
+/** Vacaciones de otros que la persona puede firmar ahora (sin paginación). */
+export async function fetchVacationsToSign() {
+  return runAction(() => apiRequest<IVacation[]>("GET", `${BASE}/vacations/to-sign`));
+}
+
+/** Unas vacaciones propias o que firma (404 si ya no las puede ver). */
+export async function findMyVacation(id: string) {
+  return runAction(() => apiRequest<IVacation>("GET", `${BASE}/vacations/${pathId(id)}`));
+}
+
+export async function requestVacation(data: VacationRequestInput) {
+  return runAction(() => apiRequest<IVacation>("POST", `${BASE}/vacations`, { body: { ...data } }));
+}
+
+/** Líder = autorizar; RH = validar. */
+export async function signVacation(id: string, secret: string) {
+  return runAction(() => apiRequest<IVacation>("POST", `${BASE}/vacations/${pathId(id)}/sign`, { body: { secret } }));
+}
+
+export async function rejectVacation(id: string, data: { secret: string; reason: string }) {
+  return runAction(() => apiRequest<IVacation>("POST", `${BASE}/vacations/${pathId(id)}/reject`, { body: { ...data } }));
+}
+
+/** El empleado firma, al regresar, que sí las disfrutó. */
+export async function confirmVacationEnjoyment(id: string, secret: string) {
+  return runAction(() => apiRequest<IVacation>("POST", `${BASE}/vacations/${pathId(id)}/confirm-enjoyment`, { body: { secret } }));
+}
+
+/** El motivo es opcional desde el portal. */
+export async function deleteMyVacation(id: string, reason?: string) {
+  return runAction(() => apiRequest<{ id: string }>("DELETE", `${BASE}/vacations/${pathId(id)}`, { body: reason ? { reason } : {} }));
 }
 
 /** El motivo es opcional desde el portal. */

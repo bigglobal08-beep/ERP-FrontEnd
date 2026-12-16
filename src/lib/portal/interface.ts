@@ -5,7 +5,7 @@ import type { SignatureSlot } from "@/lib/adminEmployees/permits";
 export interface INotification {
   id: string;
   kind: "signature" | "result";
-  ref: { type: "permit"; id: string };
+  ref: { type: "permit" | "vacation"; id: string };
   slot: Exclude<SignatureSlot, "employee"> | null;
   title: string;
   message: string;
@@ -30,17 +30,22 @@ export interface IPortalPermitType {
 }
 
 export const MY_PERMITS_PATH = "/app/me/permits";
+export const MY_VACATIONS_PATH = "/app/me/vacations";
 export const TO_SIGN_PATH = "/app/me/to-sign";
 export const MY_SIGNATURE_PATH = "/app/me/signature";
 
 export const PORTAL_LINKS = [
   { label: "Mis permisos", route: MY_PERMITS_PATH },
+  { label: "Mis vacaciones", route: MY_VACATIONS_PATH },
   { label: "Por firmar", route: TO_SIGN_PATH },
   { label: "Mi firma", route: MY_SIGNATURE_PATH },
 ] as const;
 
 /** Abre un permiso de la página (desde la campana). */
 export const openPermitHref = (path: string, id: string) => `${path}?open=${encodeURIComponent(id)}`;
+
+/** Abre unas vacaciones: en Por firmar además elige la pestaña de Vacaciones (ref=vacation). */
+export const openVacationHref = (path: string, id: string) => `${path}?ref=vacation&open=${encodeURIComponent(id)}`;
 
 // Firma dibujada: tamaño del PNG y tope del back
 export const SIGNATURE_WIDTH = 600;

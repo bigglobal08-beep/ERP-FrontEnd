@@ -10,8 +10,10 @@ import {
   INCIDENCE_STATUS,
   permitDuration,
   permitWhen,
+  type IIncidenceHistoryEntry,
   type IncidenceStatus,
   type IPermit,
+  type ISignatureSlot,
 } from "@/lib/adminEmployees/permits";
 import SignatureSlots from "./SignatureSlots";
 
@@ -30,7 +32,7 @@ export function PermitTypeCell({ type }: { type: IPermit["type"] }) {
   );
 }
 
-function Item({ label, children, wide = false }: { label: string; children: ReactNode; wide?: boolean }) {
+export function Item({ label, children, wide = false }: { label: string; children: ReactNode; wide?: boolean }) {
   return (
     <div className={`min-w-0 ${wide ? "col-span-2 sm:col-span-4" : ""}`}>
       <dt className="text-base-content/60 text-xs">{label}</dt>
@@ -51,8 +53,6 @@ export default function PermitDetail({
   actions?: ReactNode;
   onClose: () => void;
 }) {
-  const history = [...permit.history].sort((a, b) => b.at.localeCompare(a.at));
-
   return (
     <FormDialog title={`Permiso · #${permit.employee.employeeNumber} ${permit.employee.name}`} onClose={onClose} wide>
       <div className="flex flex-col gap-4">
@@ -81,34 +81,50 @@ export default function PermitDetail({
           <div className="flex flex-wrap justify-end gap-2">{actions}</div>
         </ConditionalRender>
 
-        <section>
-          <h3 className="mb-1 text-sm font-semibold">Historial</h3>
-          {!history.length ? (
-            <p className="text-base-content/60 text-sm">Sin movimientos.</p>
-          ) : (
-            <ul className="divide-base-300 divide-y">
-              {history.map((entry, index) => (
-                <li key={`${entry.at}-${index}`} className="py-2 text-sm">
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                    <span className="font-medium">
-                      {INCIDENCE_ACTION_LABELS[entry.action] ?? entry.action}
-                      {entry.slot && entry.action !== "created" && (
-                        <span className="text-base-content/60 font-normal">
-                          {" "}
-                          · {permit.signatures.find((slot) => slot.slot === entry.slot)?.label ?? entry.slot}
-                        </span>
-                      )}
-                    </span>
-                    <span className="text-base-content/60 text-xs">{formatDateTimeIn(entry.at, timeZone)}</span>
-                  </div>
-                  <p className="text-base-content/70 text-xs">{entry.name || "Sistema"}</p>
-                  {entry.reason && <p className="text-base-content/80">{entry.reason}</p>}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        <IncidenceHistory history={permit.history} signatures={permit.signatures} timeZone={timeZone} />
       </div>
     </FormDialog>
+  );
+}
+
+/** Historial de una incidencia (más reciente primero). Lo usan el detalle de permisos y el de vacaciones. */
+export function IncidenceHistory({
+  history,
+  signatures,
+  timeZone,
+}: {
+  history: IIncidenceHistoryEntry[];
+  signatures: ISignatureSlot[];
+  timeZone: string;
+}) {
+  const sorted = [...history].sort((a, b) => b.at.localeCompare(a.at));
+  return (
+    <section>
+      <h3 className="mb-1 text-sm font-semibold">Historial</h3>
+      {!sorted.length ? (
+        <p className="text-base-content/60 text-sm">Sin movimientos.</p>
+      ) : (
+        <ul className="divide-base-300 divide-y">
+          {sorted.map((entry, index) => (
+            <li key={`${entry.at}-${index}`} className="py-2 text-sm">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                <span className="font-medium">
+                  {INCIDENCE_ACTION_LABELS[entry.action] ?? entry.action}
+                  {entry.slot && entry.action !== "created" && (
+                    <span className="text-base-content/60 font-normal">
+                      {" "}
+                      · {signatures.find((slot) => slot.slot === entry.slot)?.label ?? entry.slot}
+                    </span>
+                  )}
+                </span>
+                <span className="text-base-content/60 text-xs">{formatDateTimeIn(entry.at, timeZone)}</span>
+              </div>
+              <p className="text-base-content/70 text-xs">{entry.name || "Sistema"}</p>
+              {entry.reason && <p className="text-base-content/80">{entry.reason}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

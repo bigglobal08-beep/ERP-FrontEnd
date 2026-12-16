@@ -62,7 +62,7 @@ function CheckCell({ day, type, timeZone }: { day: IAttendanceDay; type: string;
   );
 }
 
-/** Rango de fechas, empleado, departamento y sucursal (con el módulo). Cualquier cambio regresa a la página 1. */
+/** Empleado, rango de fechas, departamento y sucursal (con el módulo). Cualquier cambio regresa a la página 1. */
 function AttendanceFilters({ filters, range, knownEmployees }: { filters: Filters; range: { from: string; to: string }; knownEmployees: Many2oneOption[] }) {
   const { navigate } = usePendingNavigation();
   const pathname = usePathname();
@@ -81,6 +81,19 @@ function AttendanceFilters({ filters, range, knownEmployees }: { filters: Filter
 
   return (
     <div className="mb-3 flex flex-wrap items-end gap-2">
+      {/* Buscador de empleado: primero, con el alto de los demás filtros (input-sm) y sin el espacio del fieldset */}
+      <div className="w-60 [&_.fieldset]:py-0 [&_.input]:h-8 [&_.input]:text-xs">
+        <FormProvider {...employeeForm}>
+          <FieldMany2one<{ employeeId: string | null }>
+            name="employeeId"
+            options={knownEmployees}
+            loadOptions={searchEmployeeOptions}
+            allowClear
+            placeholder="Empleado: todos"
+            onChange={(value) => update({ employeeId: value ?? "" })}
+          />
+        </FormProvider>
+      </div>
       <label className="flex flex-col gap-1 text-xs">
         Desde
         <input
@@ -101,18 +114,6 @@ function AttendanceFilters({ filters, range, knownEmployees }: { filters: Filter
           onChange={(event) => update({ from: range.from, to: event.target.value })}
         />
       </label>
-      <div className="w-60">
-        <FormProvider {...employeeForm}>
-          <FieldMany2one<{ employeeId: string | null }>
-            name="employeeId"
-            options={knownEmployees}
-            loadOptions={searchEmployeeOptions}
-            allowClear
-            placeholder="Empleado: todos"
-            onChange={(value) => update({ employeeId: value ?? "" })}
-          />
-        </FormProvider>
-      </div>
       {filters.departments.length > 0 && (
         <select
           aria-label="Filtrar por departamento"

@@ -6,9 +6,10 @@ import {
   fetchUserOptions,
   findEmployeeById,
 } from "@/app/actions/employees-actions";
-import EmployeeActions, { EmployeeHistory } from "@/components/adminEmployees/employees/EmployeeActions";
+import EmployeeActions, { EmployeeHistory, NoNipAlert } from "@/components/adminEmployees/employees/EmployeeActions";
 import EmployeeForm from "@/components/adminEmployees/employees/EmployeeForm";
-import EmployeesList, { EmployeeStatusBadge } from "@/components/adminEmployees/employees/EmployeesList";
+import VacationBalanceButton from "@/components/adminEmployees/vacations/EmployeeVacationBalance";
+import EmployeesList, { EmployeeStatusBadge, NoNipBadge } from "@/components/adminEmployees/employees/EmployeesList";
 import LoadingPage from "@/components/ui/LoadingPage";
 import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/PendingNavigation";
 import PageTitle from "@/components/ui/PageTitle";
@@ -21,7 +22,7 @@ import {
   type EmployeeStatus,
   type IEmployeeFormOptions,
 } from "@/lib/adminEmployees/interface";
-import { EMPLOYEES_MODULE, EMPLOYEES_PATH, EMPLOYEES_PERMISSION } from "@/lib/adminEmployees/routes";
+import { EMPLOYEES_MODULE, EMPLOYEES_PATH, EMPLOYEES_PERMISSION, VACATIONS_PERMISSION } from "@/lib/adminEmployees/routes";
 import { companyTimeZone } from "@/lib/adminEmployees/companyTimeZone";
 import { RECORDS_PERMISSION } from "@/lib/adminEmployees/records";
 import { BRANCHES_MODULE } from "@/lib/branches/routes";
@@ -92,14 +93,28 @@ async function EmployeesView({ searchParams }: { searchParams: Promise<RawSearch
     }
     if (!detail.success || !detail.data) return <StateMessage variant="error" message={detail.message} />;
     const employee = detail.data;
+    const vacationsAccess = moduleAccess(user, VACATIONS_PERMISSION);
     return (
       <PendingNavigationRoot>
         <Breadcrumbs current={employee.fullName} params={params} />
         <PageTitle title={employee.fullName}>
           <span className="badge badge-ghost badge-sm">#{employee.employeeNumber}</span>
           <EmployeeStatusBadge status={employee.status} />
+          <NoNipBadge employee={employee} />
           <EmployeeActions employee={employee} canUpdate={access.update} fieldAccess={access.fields} />
+          {/* Saldo de vacaciones: su propia sección de permisos; sin leerla no se muestra */}
+          {vacationsAccess.read && (
+            <VacationBalanceButton
+              employeeId={employee.id}
+              employeeName={`#${employee.employeeNumber} ${employee.fullName}`}
+              canCreate={vacationsAccess.create}
+              canDelete={vacationsAccess.delete}
+              size="btn-sm"
+              label="Vacaciones"
+            />
+          )}
         </PageTitle>
+        <NoNipAlert employee={employee} canUpdate={access.update} fieldAccess={access.fields} />
         <PendingSwap skeleton={<FormSkeleton fields={6} tabs={4} />}>
           <EmployeeForm
             key={employee.updatedAt}

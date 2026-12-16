@@ -34,11 +34,12 @@ function HolidayDialog({ holiday, onClose }: { holiday: IHoliday | null; onClose
   const router = useRouter();
   const methods = useZodForm(holidaySchema, { defaultValues: toHolidayValues(holiday) });
   const showError = useActionError(methods.setError);
+  const isLft = holiday?.source === "lft";
 
   const onSubmit = async (values: HolidaySchemaType) => {
     const confirmed = await modalConfirm(holiday ? "¿Seguro que quieres guardar el festivo?" : "¿Seguro que quieres crear este festivo?");
     if (!confirmed) return false;
-    const input = toHolidayInput(values);
+    const input = toHolidayInput(values, holiday);
     const res = await withLoading(holiday ? updateHoliday(holiday.id, input) : createHoliday(input), "Guardando festivo...");
     if (!res.success) {
       await showError(res);
@@ -57,10 +58,31 @@ function HolidayDialog({ holiday, onClose }: { holiday: IHoliday | null; onClose
         <ConditionalRender cond={!!holiday}>
           <FieldBoolean<Values> name="active" label="Festivo activo" variant="toggle" info="Inactivo: ese día se trabaja normal (por ejemplo, si la empresa lo recorre a otra fecha)." />
         </ConditionalRender>
+        {/* Formulario compartido: en los de ley (descanso obligatorio) el switch se ve apagado y deshabilitado, y no se manda */}
+        <FieldBoolean<Values>
+          name="chargeToVacation"
+          label="Descontar de las vacaciones"
+          variant="toggle"
+          disabled={isLft}
+          hint={
+            isLft
+              ? "Los festivos de ley no se descuentan de las vacaciones"
+              : "Nadie trabaja este día, pero se resta del saldo de vacaciones de cada empleado (ej. 24 de diciembre)."
+          }
+        />
         <button type="submit" className="btn btn-neutral btn-sm mt-2">Guardar</button>
       </FormLayout>
     </FormDialog>
   );
+}
+
+// De ley, Otorgado (no se descuenta) o A cuenta de vacaciones (se resta del saldo de cada empleado)
+function HolidayTypeBadge({ holiday }: { holiday: IHoliday }) {
+  if (holiday.source === "lft") return <span className="badge badge-sm badge-info badge-soft">De ley</span>;
+  if (holiday.chargeToVacation) {
+    return <span className="badge badge-sm badge-warning badge-soft whitespace-nowrap">A cuenta de vacaciones</span>;
+  }
+  return <span className="badge badge-sm badge-ghost">Otorgado</span>;
 }
 
 export default function HolidaysTab({
@@ -140,6 +162,12 @@ export default function HolidaysTab({
                     <InfoTip text="Ley: lo cargó el sistema con los festivos de la Ley Federal del Trabajo. Empresa: lo agregó la empresa." />
                   </span>
                 </th>
+                <th>
+                  <span className="inline-flex items-center gap-1">
+                    Tipo
+                    <InfoTip text="Otorgado: no se descuenta. A cuenta de vacaciones: nadie trabaja, pero se resta del saldo de vacaciones de cada empleado. Los de ley nunca se descuentan." />
+                  </span>
+                </th>
                 <th>Estatus</th>
                 {(canUpdate || canDelete) && <th className="w-20" />}
               </tr>
@@ -161,6 +189,9 @@ export default function HolidaysTab({
                     <span className={`badge badge-sm ${holiday.source === "lft" ? "badge-info badge-soft" : "badge-ghost"}`}>
                       {holiday.source === "lft" ? "Ley" : "Empresa"}
                     </span>
+                  </td>
+                  <td>
+                    <HolidayTypeBadge holiday={holiday} />
                   </td>
                   <td><StatusBadge active={holiday.active} /></td>
                   {(canUpdate || canDelete) && (

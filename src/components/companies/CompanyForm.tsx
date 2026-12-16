@@ -94,7 +94,7 @@ export default function CompanyForm({
 
   return (
     <FormLayout methods={methods} onSubmit={onSubmit}>
-      <div role="tablist" className="tabs tabs-border mb-3 overflow-x-auto flex-nowrap">
+      <div role="tablist" className="tabs tabs-border mb-3 shrink-0 overflow-x-auto flex-nowrap">
         {tabs.map(({ id, label }) => (
           <button
             key={id}

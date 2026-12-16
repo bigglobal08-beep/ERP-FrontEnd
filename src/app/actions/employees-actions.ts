@@ -16,7 +16,10 @@ import type {
   PositionInput,
   TerminationType,
 } from "@/lib/adminEmployees/interface";
+import type { IEmployeeImportSummary } from "@/lib/adminEmployees/employeeImport";
 import { apiRequest, pathId, runAction } from "@/lib/api";
+import type { ActionResponse } from "@/lib/definitions";
+import { MAX_IMPORT_FILE_BYTES, XLSX_TYPE } from "@/lib/import/interface";
 
 // Empleados, departamentos y puestos (secciones admin-employees-employees y admin-employees-departments). El back
 // valida módulo, permisos y campos restringidos. El NIP llega UNA vez en dataExtra.nip (alta y restablecer acceso).
@@ -79,6 +82,35 @@ export async function rehireEmployee(id: string, data: { hireDate: string }) {
 /** NIP nuevo (dataExtra.nip), sin contraseña ni bloqueo; cierra sus sesiones. */
 export async function resetEmployeeAccess(id: string) {
   return runAction(() => apiRequest<IEmployee>("POST", `${BASE}/employees/${pathId(id)}/reset-access`), employeesPage);
+}
+
+// Carga masiva (FormData con "file", el .xlsx). review solo revisa y regresa el resumen; apply vuelve a revisar y,
+// si no hay errores, da de alta todo junto (con un error no guarda nada y el resumen llega en dataExtra.summary)
+async function importEmployees(formData: FormData, mode: "review" | "apply"): Promise<ActionResponse<IEmployeeImportSummary>> {
+  const file = formData.get("file");
+  if (!(file instanceof File) || !file.size) return { success: false, status: 400, message: "Elige el archivo de Excel" };
+  if (!file.name.toLowerCase().endsWith(".xlsx")) {
+    return { success: false, status: 415, message: "El archivo debe ser de Excel (.xlsx)" };
+  }
+  if (file.size > MAX_IMPORT_FILE_BYTES) return { success: false, status: 413, message: "El archivo pesa más de 5 MB" };
+
+  const data = await file.arrayBuffer();
+  return runAction(
+    () =>
+      apiRequest<IEmployeeImportSummary>("POST", `${BASE}/employees/import`, {
+        query: { mode },
+        file: { data, contentType: XLSX_TYPE, name: file.name },
+      }),
+    mode === "apply" ? employeesPage : undefined,
+  );
+}
+
+export async function reviewEmployeesImport(formData: FormData) {
+  return importEmployees(formData, "review");
+}
+
+export async function applyEmployeesImport(formData: FormData) {
+  return importEmployees(formData, "apply");
 }
 
 /** Usuarios activos de la empresa para ligar a un empleado. */

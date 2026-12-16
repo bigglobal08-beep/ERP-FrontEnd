@@ -78,8 +78,9 @@ export default async function TenantShell({ children }: { children: ReactNode })
           portal={!!employee}
         />
         {/* md: columna flex para que las listas y fichas (ListLayout, FormLayout fullHeight) fijen su encabezado y solo
-            su cuerpo haga scroll; lo demás sigue haciendo scroll aquí */}
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto p-3 md:flex md:flex-col md:p-6">
+            su cuerpo haga scroll; lo demás sigue haciendo scroll aquí. Los hijos no se encogen: uno con overflow (pestañas,
+            tablas) se aplastaba a 0 de alto con contenido largo. :where() no suma especificidad, así md:flex-1 sí encoge */}
+        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto p-3 md:flex md:flex-col md:p-6 [:where(&>*)]:shrink-0">
           {children}
         </main>
       </div>
