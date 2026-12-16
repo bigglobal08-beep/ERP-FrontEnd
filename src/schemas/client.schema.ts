@@ -59,6 +59,7 @@ export const clientSchema = z
     fiscal: fiscalSchema,
     // Renglones { email } para editarlos con FieldOne2many; al back va la lista de textos
     billingEmails: z.array(z.object({ email: z.email("Ingresa un correo válido").trim().toLowerCase() })).max(10, "Máximo 10 correos"),
+    withholdingTaxIds: z.array(z.string()).max(10),
     priceList: z.string().nullable(),
     salespersonId: z.string().nullable(),
     shippingMethodId: z.string().nullable(),
@@ -103,6 +104,7 @@ export const toClientValues = (client?: IClient): ClientSchemaInput => ({
   address: client?.address ? toAddressValues(client.address) : { ...toAddressValues(null) },
   fiscal: toFiscalValues(client?.fiscal),
   billingEmails: (client?.billingEmails ?? []).map((email) => ({ email })),
+  withholdingTaxIds: client?.withholdingTaxIds ?? [],
   priceList: client?.priceList ?? null,
   salespersonId: client?.salespersonId ?? null,
   shippingMethodId: client?.shippingMethodId ?? null,
@@ -140,6 +142,7 @@ export const toClientInput = (values: ClientSchemaType): ClientInput => ({
   address: hasAddress(values.address) ? toAddress(addressSchema.parse(values.address)) : null,
   fiscal: toFiscalInput(values.fiscal),
   billingEmails: [...new Set(values.billingEmails.map((row) => row.email))],
+  withholdingTaxIds: values.withholdingTaxIds,
   priceList: values.priceList || null,
   salespersonId: values.salespersonId || null,
   shippingMethodId: values.shippingMethodId || null,

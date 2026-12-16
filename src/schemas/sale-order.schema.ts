@@ -34,6 +34,7 @@ export const saleOrderSchema = z
     paymentForm: z.string().nullable(),
     paymentMethod: z.enum(["PUE", "PPD"]).nullable(),
     cfdiUse: z.string().nullable(),
+    noInvoice: z.boolean(),
     shippingMethodId: z.string().nullable(),
     deliveryAddressId: z.string().nullable(),
     notes: z.string().trim().max(2000, "Máximo 2000 caracteres"),
@@ -92,6 +93,7 @@ export const toSaleOrderValues = (
     paymentForm: order?.paymentForm ?? null,
     paymentMethod: order?.paymentMethod ?? null,
     cfdiUse: order ? order.cfdiUse : DEFAULT_CFDI_USE,
+    noInvoice: order?.noInvoice ?? false,
     shippingMethodId: order ? (order.shippingMethod?.id ?? null) : (defaults.shippingMethodId ?? null),
     deliveryAddressId: order?.deliveryAddress?.id ?? null,
     notes: order?.notes ?? "",
@@ -124,6 +126,7 @@ export const toSaleOrderInput = (values: SaleOrderSchemaType): SaleOrderInput =>
   paymentForm: values.paymentForm || null,
   paymentMethod: values.paymentMethod || null,
   cfdiUse: values.cfdiUse || null,
+  noInvoice: values.noInvoice,
   shippingMethodId: values.shippingMethodId || null,
   deliveryAddressId: values.deliveryAddressId || null,
   lines: values.lines.map((line) => ({

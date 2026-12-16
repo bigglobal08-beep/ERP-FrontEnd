@@ -8,6 +8,7 @@ import { createClient, updateClient } from "@/app/actions/clients-actions";
 import ConditionalRender from "@/components/ui/ConditionalRender";
 import type { FieldAccess } from "@/components/ui/form/fieldAccess";
 import FieldBoolean from "@/components/ui/form/FieldBoolean";
+import FieldMany2many from "@/components/ui/form/FieldMany2many";
 import FieldMany2one from "@/components/ui/form/FieldMany2one";
 import FieldNumber from "@/components/ui/form/FieldNumber";
 import FieldOne2many from "@/components/ui/form/FieldOne2many";
@@ -29,6 +30,7 @@ import type { ITenantUserOption } from "@/lib/branches/interface";
 import type { ClientLabels, IClient } from "@/lib/clients/interface";
 import { clientHref, CLIENTS_PATH } from "@/lib/clients/routes";
 import { PAYMENT_FORMS, PAYMENT_METHODS } from "@/lib/sat/catalogs";
+import { taxOption, type ITax } from "@/lib/taxes/interface";
 import { formatAddress, toAddressValues, type IAddress } from "@/schemas/address.schema";
 import { clientSchema, toClientInput, toClientValues, type ClientSchemaInput, type ClientSchemaType } from "@/schemas/client.schema";
 
@@ -58,6 +60,7 @@ export default function ClientForm({
   canEdit,
   fieldAccess,
   shippingMethods = [],
+  taxes = [],
 }: {
   client?: IClient;
   labels: ClientLabels;
@@ -67,6 +70,8 @@ export default function ClientForm({
   users: ITenantUserOption[];
   canEdit: boolean;
   fieldAccess?: FieldAccess;
+  /** Impuestos del catálogo: de ellos se ofrecen las retenciones. */
+  taxes?: ITax[];
 }) {
   const isCreate = !client;
   const router = useRouter();
@@ -150,6 +155,17 @@ export default function ClientForm({
             name="fiscal"
             description="Opcionales: se piden completos al facturar. Para venta al público en general se usa XAXX010101000."
           />
+          <FormGroup
+            title="Retenciones"
+            description="Si el cliente te retiene impuestos (ej. ISR 1.25 % RESICO o IVA 2/3 por servicios): se agregan a los renglones nuevos de sus pedidos y salen en sus facturas."
+          >
+            <FieldMany2many<Values>
+              name="withholdingTaxIds"
+              label="Retenciones que hace el cliente"
+              options={taxes.filter((tax) => tax.kind === "withholding" && (tax.active || client?.withholdingTaxIds.includes(tax.id))).map(taxOption)}
+              emptyText="Sin retenciones"
+            />
+          </FormGroup>
           <FormGroup title="Correos adicionales o de facturación" description="A donde se mandan las facturas, además del correo del cliente.">
             <FieldOne2many<Values>
               name="billingEmails"

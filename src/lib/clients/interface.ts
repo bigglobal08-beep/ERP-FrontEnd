@@ -37,6 +37,8 @@ export interface IClient {
   address: IAddress | null;
   fiscal: IFiscal | null;
   billingEmails: string[];
+  /** Retenciones que hace el cliente (se agregan a los renglones de sus pedidos). */
+  withholdingTaxIds: string[];
   priceList: string | null;
   salespersonId: string | null;
   salespersonName: string | null;
@@ -70,6 +72,7 @@ export interface ClientInput {
   address: IAddress | null;
   fiscal: IFiscal;
   billingEmails: string[];
+  withholdingTaxIds?: string[];
   priceList: string | null;
   salespersonId: string | null;
   shippingMethodId: string | null;

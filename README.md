@@ -482,6 +482,52 @@ Módulo `sale-sale`. En el admin, hijos `/app/sales/quotations`, `/app/sales/ord
 - [ ] Permisos por campo de Ventas con el comité; filtros guardados por usuario.
 - [ ] Flota (después de Ventas): repartidor y unidad seleccionables al embarcar; evidencia de entrega y KPI.
 
+### 16/12/2026 (tarde): Facturación de clientes — pantallas, facturas, notas de crédito, pagos, cuentas por cobrar y configuración
+
+- **Menú Facturación** (`app/tenant/app/invoicing/*`, módulo `invoicing`): Clientes — Facturas (`customer-invoices`), Notas de crédito (`customer-credit-notes`), Pagos (`customer-payments`), Cuentas por cobrar (`receivables`); Proveedores — Facturas, Notas de crédito, Pagos y Cuentas por pagar ("Próximamente"); Configuración (`settings`). Descargas (XML, PDF, Excel) por `app/tenant/app/invoicing/download/route.ts`.
+- **Facturas** (`components/invoices/InvoicesPage.tsx` con `kind`, `InvoicesList.tsx`, `InvoiceForm.tsx`, `InvoiceView.tsx`): lista con buscador, filtros (sucursal, estado incl. En cancelación, cobro, vencidas, periodo), orden y exportar; captura del borrador eligiendo cliente con algo entregado y marcando pedidos/partidas; ficha con Editar, Borrar, Timbrar, **Sustituir**, **Nota de crédito**, **Registrar pago**, Ver pagos, Cancelar (motivo del SAT), **Consultar estatus en el SAT** (en cancelación), XML y PDF; avisos de sustituta/sustituida, simulado y SW pruebas.
+- **Notas de crédito** (`CreditNoteDialog.tsx`): por devolución (renglones de la factura; marcar una devolución DVC llena las cantidades) o por bonificación (importe antes de IVA); se crea en borrador y se timbra desde su ficha.
+- **Pagos de cliente** (`PaymentsPage.tsx`, `PaymentForm.tsx`, `PaymentView.tsx`): registrar pago (clientes con saldo, facturas con saldo, "Aplicar a lo más antiguo"), ficha con parcialidades y saldos, Timbrar complemento de pago, Cancelar, XML y **PDF** del complemento.
+- **Cuentas por cobrar** (`ReceivablesPage.tsx`): saldo por cliente con antigüedad, límite de crédito, totales y botón Cobrar.
+- **Configuración de Facturación** (`InvoicingSettingsForm.tsx`): series por sucursal de facturas, notas de crédito y pagos.
+- **Pedido**: liga a sus facturas debajo del título (si la empresa tiene Facturación).
+- `lib/invoices/interface.ts`, `lib/invoices/routes.ts`, `app/actions/invoices-actions.ts`.
+
+**Pendientes**
+- [ ] Opciones activables en Configuración de Facturación (impuestos, público en general, USD, anticipos, correo, facturar desde el pedido).
+- [ ] Pantallas de proveedores (cuentas por pagar); estado de cuenta del cliente; reportes.
+- [ ] Marca de agua para lo timbrado en Pruebas; personalización de PDFs.
+
+
+### 16/12/2026 (noche): factura global, facturar desde el pedido, envío por correo e impuestos completos
+
+- **Factura global**:
+  - **Configuración**: interruptor y periodicidad por omisión; muestra el cliente Público en general ligado.
+  - **Pedido**: casilla "No requiere factura" (`SaleOrderForm`, `schemas/sale-order.schema.ts`) y etiqueta "Sin factura · mostrador".
+  - **Lista de facturas**: botón **Factura global** (solo si está activa), filtro Tipo (globales o nominativas) y etiqueta "Global".
+  - **Captura** (`GlobalInvoiceForm.tsx`, `?view_type=global`):
+    - Sucursal, periodicidad y periodo; propone el último periodo cerrado.
+    - Ventas de mostrador con casillas para dejar fuera alguna.
+    - Aviso si ya pasó el plazo de 24 h.
+  - **Ficha**: aviso con periodo, meses y número de ventas. **Sustituir** abre la lista de ventas que salen (`GlobalSubstituteDialog`).
+  - **Nueva factura**: campo "Venta de mostrador (folio)" para facturar a nombre del cliente una venta sin factura.
+- **Facturar desde el pedido**: botones **Facturar** (borrador) y **Facturar y timbrar** junto a las facturas del pedido (`components/sales/InvoiceOrderButtons.tsx`). Solo aparecen si hay algo entregado sin facturar y no es venta de mostrador.
+- **Correo**:
+  - **Configuración**: sección "Correo" (SMTP, remitente, responder a, copia oculta, envío automático al timbrar) con botón **Probar correo**.
+  - **Diálogo** `EmailDialog.tsx`: propone los correos del cliente; permite cambiar los destinatarios, agregar copias y escribir un mensaje.
+  - **Botón Correo** en la ficha de facturas, notas y pagos timbrados; bitácora de envíos (`EmailLog`).
+  - **Permiso** `email` en los tres.
+- **Impuestos completos**:
+  - **Ficha de la factura**: columna "Impuestos" por renglón (IVA, IEPS, exentos y retenciones en rojo) y totales con un renglón por impuesto (`taxSummary`).
+  - **Nota de crédito**: estimado con `taxFactor`; la bonificación ya acepta varias tasas.
+  - **Cliente**: campo **Retenciones que hace el cliente** en la pestaña fiscal (`withholdingTaxIds`; la página de clientes carga los impuestos).
+- Tipos y acciones nuevas en `lib/invoices/interface.ts` y `app/actions/invoices-actions.ts` (global, correo, facturar desde el pedido, impuestos).
+
+**Pendientes (siguiente sesión)**
+- [ ] Probar en el navegador: global, facturar desde el pedido, correo con un SMTP real, facturas con IEPS y retenciones.
+- [ ] En el pedido, mostrar la retención del cliente en los renglones nuevos antes de guardar (hoy aparece al guardar).
+- [ ] Siguiente del plan: ¿servicios en Ventas?, multimoneda (USD), anticipos, saldo a favor y estado de cuenta.
+- [ ] Manual de usuario de Facturación; menores (marca de agua en pruebas, personalización de PDFs).
 
 ---
 

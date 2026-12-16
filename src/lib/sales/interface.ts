@@ -148,6 +148,8 @@ export interface ISaleOrder {
   paymentForm: string | null;
   paymentMethod: "PUE" | "PPD" | null;
   cfdiUse: string | null;
+  /** Venta de mostrador sin factura: entra en la factura global a público en general. */
+  noInvoice: boolean;
   shippingMethod: { id: string; name: string; kind: ShippingKind } | null;
   deliveryAddress: ISaleDeliveryAddress | null;
   status: SaleStatus;
@@ -192,6 +194,7 @@ export interface SaleOrderInput {
   paymentForm?: string | null;
   paymentMethod?: "PUE" | "PPD" | null;
   cfdiUse?: string | null;
+  noInvoice?: boolean;
   shippingMethodId?: string | null;
   deliveryAddressId?: string | null;
   lines: { id?: string; productId: string; quantity: number; priceListName?: string | null; unitPrice?: number | null; discount?: number; taxIds?: string[] }[];

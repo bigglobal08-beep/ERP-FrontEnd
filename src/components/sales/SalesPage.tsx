@@ -21,8 +21,12 @@ import { SALE_STAGE_BADGE, SALE_STAGE_LABELS, SALE_STATUS_LABELS, SALE_STEPS, ty
 import { parseSaleFilters, salePath, SALES_PERMISSION, SALES_REQUIRED_MODULES, type SaleView } from "@/lib/sales/routes";
 import { canOperate, moduleAccess } from "@/lib/tenantAuth/access";
 import { getCurrentTenantUser } from "@/lib/tenantSession";
+import InvoiceOrderButtons from "./InvoiceOrderButtons";
 import SaleOrderForm from "./SaleOrderForm";
 import SalesList from "./SalesList";
+import { fetchInvoices } from "@/app/actions/invoices-actions";
+import { INVOICE_STATUS_BADGE, INVOICE_STATUS_LABELS } from "@/lib/invoices/interface";
+import { INVOICE_MODULE, INVOICES_PERMISSION, invoiceHref } from "@/lib/invoices/routes";
 
 const Breadcrumbs = ({ view, current, params = {} }: { view: SaleView; current: string; params?: RawSearchParams }) => (
   <div className="breadcrumbs mb-2 text-sm">
@@ -73,20 +77,36 @@ export default async function SalesPage({ view, searchParams }: { view: SaleView
     };
 
     if (id) {
-      const [res, neighbors, shipments] = await Promise.all([
+      // Facturas del pedido (si la empresa tiene Facturación y el usuario puede verlas)
+      const seeInvoices = modules.some((module) => module.key === INVOICE_MODULE) && moduleAccess(user, INVOICES_PERMISSION).read;
+      const [res, neighbors, shipments, invoices] = await Promise.all([
         findSaleOrder(id),
         fetchSaleNeighbors(id, filters, parseListOrder(params)),
         fetchOrderShipments(id),
+        seeInvoices ? fetchInvoices("invoice", { orderId: id, limit: 50 }) : Promise.resolve(null),
       ]);
       if (!res.success || !res.data) return <StateMessage variant="error" message={res.message} />;
       const order = res.data;
       const pager = neighbors.success ? neighbors.data : null;
+      // Facturar desde el pedido: lo entregado sin facturar (las ventas de mostrador van en la global)
+      const invoicesAccess = moduleAccess(user, INVOICES_PERMISSION);
+      const toInvoice =
+        seeInvoices &&
+        invoicesAccess.create &&
+        !order.noInvoice &&
+        !["draft", "sent", "cancelled"].includes(order.status) &&
+        (order.lines ?? []).some((line) => line.deliveredQuantity - line.returnedQuantity - line.invoicedQuantity > 0.00001);
       const recordHref = (otherId: string | null) => (otherId ? listHref(salePath(view), params, { id: otherId }) : null);
       return (
         <PendingNavigationRoot>
           <Breadcrumbs view={view} current={order.folio} params={params} />
           <PageTitle title={`${order.status === "draft" || order.status === "sent" ? "Cotización" : "Pedido"} ${order.folio}`}>
             {order.expired && <span className="badge badge-warning badge-soft badge-sm">Vencida</span>}
+            {order.noInvoice && (
+              <span className="badge badge-accent badge-soft badge-sm" title="Entra en la factura global">
+                Sin factura · mostrador
+              </span>
+            )}
             {order.warehouseStage && (
               <span className={`badge badge-soft badge-sm ${SALE_STAGE_BADGE[order.warehouseStage]}`}>{SALE_STAGE_LABELS[order.warehouseStage]}</span>
             )}
@@ -97,6 +117,19 @@ export default async function SalesPage({ view, searchParams }: { view: SaleView
               <RecordPager position={pager.position} total={pager.total} previousHref={recordHref(pager.previousId)} nextHref={recordHref(pager.nextId)} />
             )}
           </PageTitle>
+          {(toInvoice || !!invoices?.data?.length) && (
+            <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+              {toInvoice && <InvoiceOrderButtons orderId={order.id} folio={order.folio} canStamp={canOperate(invoicesAccess, "stamp", "update")} />}
+              {!!invoices?.data?.length && <span className="text-base-content/70">Facturas:</span>}
+              {(invoices?.data ?? []).map((invoice) => (
+                <Link key={invoice.id} href={invoiceHref(invoice.id, invoice.kind)} className="flex items-center gap-1">
+                  <span className="link font-mono">{invoice.folio ?? "(borrador)"}</span>
+                  {invoice.kind === "credit_note" && <span className="text-base-content/60 text-xs">nota de crédito</span>}
+                  <span className={`badge badge-soft badge-xs ${INVOICE_STATUS_BADGE[invoice.status]}`}>{INVOICE_STATUS_LABELS[invoice.status]}</span>
+                </Link>
+              ))}
+            </div>
+          )}
           <PendingSwap skeleton={<FormSkeleton />}>
             <SaleOrderForm
               key={`${order.id}-${order.updatedAt}`}

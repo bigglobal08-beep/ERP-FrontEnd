@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { confirmSaleOrder, createSaleOrder, fetchSaleClientOptions, fetchSaleProductOptions, saleFlow, updateSaleOrder } from "@/app/actions/sales-actions";
+import FieldBoolean from "@/components/ui/form/FieldBoolean";
 import FieldDate from "@/components/ui/form/FieldDate";
 import FieldMany2many from "@/components/ui/form/FieldMany2many";
 import FieldMany2one, { type Many2oneOption } from "@/components/ui/form/FieldMany2one";
@@ -610,6 +611,11 @@ export default function SaleOrderForm({
               <FieldMany2one<Values> name="paymentForm" label="Forma de pago" options={PAYMENT_FORMS} allowClear placeholder="Buscar forma de pago" />
               <FieldMany2one<Values> name="paymentMethod" label="Método de pago" options={PAYMENT_METHODS} allowClear placeholder="PUE o PPD" />
               <FieldMany2one<Values> name="cfdiUse" label="Uso de CFDI" options={CFDI_USES} allowClear placeholder="Buscar uso" />
+              <FieldBoolean<Values>
+                name="noInvoice"
+                label="No requiere factura"
+                info="Venta de mostrador: entra en la factura global a público en general. Si el cliente la pide después, se factura a su nombre."
+              />
             </FormGroup>
 
             <FieldOne2many<Values>

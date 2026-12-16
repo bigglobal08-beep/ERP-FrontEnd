@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { fetchTenantUserOptions } from "@/app/actions/branches-actions";
 import { fetchClientLabels, fetchClientNeighbors, fetchClients, findClientById } from "@/app/actions/clients-actions";
 import { fetchSaleSettings } from "@/app/actions/sales-actions";
+import { fetchTaxes } from "@/app/actions/taxes-actions";
 import ClientForm from "@/components/clients/ClientForm";
 import ClientsList from "@/components/clients/ClientsList";
 import LoadingPage from "@/components/ui/LoadingPage";
@@ -35,13 +36,18 @@ const Breadcrumbs = ({ current, params = {} }: { current: string; params?: RawSe
 async function formData() {
   const { modules } = await getCurrentTenantUser();
   const hasSales = modules.some((module) => module.key === SALES_MODULE);
-  const [labels, users, sales] = await Promise.all([fetchClientLabels(), fetchTenantUserOptions(), hasSales ? fetchSaleSettings() : null]);
+  const [labels, users, sales, taxes] = await Promise.all([fetchClientLabels(), fetchTenantUserOptions(), hasSales ? fetchSaleSettings() : null, fetchTaxes()]);
   // Formas de envío solo con Ventas (y si el usuario puede ver su configuración)
-  return { labels, users: users.success ? (users.data ?? []) : [], shippingMethods: sales?.success ? (sales.data?.shippingMethods ?? []) : [] };
+  return {
+    labels,
+    users: users.success ? (users.data ?? []) : [],
+    shippingMethods: sales?.success ? (sales.data?.shippingMethods ?? []) : [],
+    taxes: taxes.success ? (taxes.data ?? []) : [],
+  };
 }
 
 async function ClientDetail({ id, access, params }: { id: string; access: IModuleAccess; params: RawSearchParams }) {
-  const [res, { labels, users, shippingMethods }, neighbors] = await Promise.all([
+  const [res, { labels, users, shippingMethods, taxes }, neighbors] = await Promise.all([
     findClientById(id),
     formData(),
     fetchClientNeighbors(id, parseClientFilters(params), parseListOrder(params)),
@@ -67,6 +73,7 @@ async function ClientDetail({ id, access, params }: { id: string; access: IModul
           labels={labels}
           users={users}
           shippingMethods={shippingMethods}
+          taxes={taxes}
           canEdit={access.update}
           fieldAccess={access.fields}
         />
@@ -77,12 +84,12 @@ async function ClientDetail({ id, access, params }: { id: string; access: IModul
 
 async function NewClient({ access }: { access: IModuleAccess }) {
   if (!access.create) return <StateMessage variant="forbidden" message="No tienes permiso para dar de alta clientes." />;
-  const { labels, users, shippingMethods } = await formData();
+  const { labels, users, shippingMethods, taxes } = await formData();
   return (
     <>
       <Breadcrumbs current="Nuevo" />
       <PageTitle title="Nuevo cliente" />
-      <ClientForm key="new" labels={labels} users={users} shippingMethods={shippingMethods} canEdit fieldAccess={access.fields} />
+      <ClientForm key="new" labels={labels} users={users} shippingMethods={shippingMethods} taxes={taxes} canEdit fieldAccess={access.fields} />
     </>
   );
 }
