@@ -56,8 +56,8 @@ export interface IAbsenceRun {
     reactivated: number;
     cancelled: number;
     existing: number;
-    // permit: tenían un permiso autorizado ese día (opcional mientras el back no lo mande)
-    skipped: { checked: number; restDay: number; notParticipating: number; permit?: number };
+    // permit, vacation y disability: un permiso, vacaciones o una incapacidad cubrían ese día (opcionales mientras el back no los mande)
+    skipped: { checked: number; restDay: number; notParticipating: number; permit?: number; vacation?: number; disability?: number };
   } | null;
   error: string | null;
   startedAt: string;
@@ -138,6 +138,8 @@ export function runResultText(run: IAbsenceRun): string {
   if (summary.reactivated > 0) parts.push(`${summary.reactivated} reactivadas`);
   if (summary.cancelled > 0) parts.push(`${summary.cancelled} canceladas`);
   if ((summary.skipped.permit ?? 0) > 0) parts.push(`${summary.skipped.permit} con permiso`);
+  if ((summary.skipped.vacation ?? 0) > 0) parts.push(`${summary.skipped.vacation} con vacaciones`);
+  if ((summary.skipped.disability ?? 0) > 0) parts.push(`${summary.skipped.disability} con incapacidad`);
   return parts.join(" · ");
 }
 

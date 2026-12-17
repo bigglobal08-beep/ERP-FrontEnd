@@ -11,9 +11,11 @@ import {
 } from "@/app/actions/portal-actions";
 import { relativeTime } from "@/lib/adminEmployees/attendance";
 import {
+  MY_OVERTIME_PATH,
   MY_PERMITS_PATH,
   MY_VACATIONS_PATH,
   NOTIFICATIONS_POLL_MS,
+  openOvertimeHref,
   openPermitHref,
   openVacationHref,
   TO_SIGN_PATH,
@@ -79,6 +81,10 @@ export default function NotificationBell() {
     }
     // Se marca aunque ya esté leído: el back no cambia los complete
     void markNotificationRead(item.id);
+    if (item.ref.type === "overtime") {
+      router.push(openOvertimeHref(item.kind === "signature" ? TO_SIGN_PATH : MY_OVERTIME_PATH, item.ref.id));
+      return;
+    }
     if (item.ref.type === "vacation") {
       router.push(openVacationHref(item.kind === "signature" ? TO_SIGN_PATH : MY_VACATIONS_PATH, item.ref.id));
       return;

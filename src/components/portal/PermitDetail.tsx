@@ -87,15 +87,18 @@ export default function PermitDetail({
   );
 }
 
-/** Historial de una incidencia (más reciente primero). Lo usan el detalle de permisos y el de vacaciones. */
+/** Historial de una incidencia (más reciente primero). Lo usan los detalles de permisos, vacaciones y horas extras. */
 export function IncidenceHistory({
   history,
   signatures,
   timeZone,
+  createdLabel = INCIDENCE_ACTION_LABELS.created,
 }: {
   history: IIncidenceHistoryEntry[];
   signatures: ISignatureSlot[];
   timeZone: string;
+  // Texto de la acción "created" (horas extras: "Capturó y firmó")
+  createdLabel?: string;
 }) {
   const sorted = [...history].sort((a, b) => b.at.localeCompare(a.at));
   return (
@@ -109,7 +112,7 @@ export function IncidenceHistory({
             <li key={`${entry.at}-${index}`} className="py-2 text-sm">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                 <span className="font-medium">
-                  {INCIDENCE_ACTION_LABELS[entry.action] ?? entry.action}
+                  {entry.action === "created" ? createdLabel : (INCIDENCE_ACTION_LABELS[entry.action] ?? entry.action)}
                   {entry.slot && entry.action !== "created" && (
                     <span className="text-base-content/60 font-normal">
                       {" "}

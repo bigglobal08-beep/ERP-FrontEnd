@@ -1,10 +1,10 @@
 "use client";
 
-import { FileSignature, Inbox, LogOut, Palmtree, PenLine, UserRound } from "lucide-react";
+import { Clock, FileSignature, Inbox, LogOut, Palmtree, PenLine, UserRound } from "lucide-react";
 import Link from "next/link";
 import { logout } from "@/app/actions/auth-actions";
 import { tenantLogout } from "@/app/actions/tenantAuth-actions";
-import { MY_PERMITS_PATH, MY_SIGNATURE_PATH, MY_VACATIONS_PATH, TO_SIGN_PATH } from "@/lib/portal/interface";
+import { MY_OVERTIME_PATH, MY_PERMITS_PATH, MY_SIGNATURE_PATH, MY_VACATIONS_PATH, TO_SIGN_PATH } from "@/lib/portal/interface";
 
 export type SessionContext = "admin" | "tenant";
 
@@ -69,6 +69,12 @@ export default function UserAvatar({
               <Link href={MY_VACATIONS_PATH}>
                 <Palmtree className="size-4" />
                 Mis vacaciones
+              </Link>
+            </li>
+            <li>
+              <Link href={MY_OVERTIME_PATH}>
+                <Clock className="size-4" />
+                Mis horas extras
               </Link>
             </li>
             <li>

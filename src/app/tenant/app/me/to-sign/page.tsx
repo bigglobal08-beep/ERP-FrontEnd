@@ -1,7 +1,15 @@
 import { Suspense } from "react";
-import { fetchPermitsToSign, fetchVacationsToSign, findMyPermit, findMyVacation } from "@/app/actions/portal-actions";
+import {
+  fetchOvertimeToSign,
+  fetchPermitsToSign,
+  fetchVacationsToSign,
+  findMyOvertime,
+  findMyPermit,
+  findMyVacation,
+} from "@/app/actions/portal-actions";
+import OvertimeToSign from "@/components/portal/OvertimeToSign";
 import ToSignScreen from "@/components/portal/ToSignScreen";
-import ToSignTabs from "@/components/portal/ToSignTabs";
+import ToSignTabs, { type ToSignTab } from "@/components/portal/ToSignTabs";
 import VacationsToSign from "@/components/portal/VacationsToSign";
 import LoadingPage from "@/components/ui/LoadingPage";
 import { parsePermitFilters } from "@/lib/adminEmployees/permitParams";
@@ -12,14 +20,16 @@ import { getCurrentPerson } from "@/lib/tenantSession";
 async function ToSignView({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
   const [params, me] = await Promise.all([searchParams, getCurrentPerson()]);
   const { open } = parsePermitFilters(params);
-  // ?ref=vacation: el aviso de la campana es de unas vacaciones (si no, de un permiso)
+  // ?ref=vacation u overtime: el aviso de la campana es de unas vacaciones o de horas extras (si no, de un permiso)
   const ref = Array.isArray(params.ref) ? params.ref[0] : params.ref;
-  const isVacation = ref === "vacation";
-  const [permits, vacations, openedPermit, openedVacation, timeZone] = await Promise.all([
+  const tab: ToSignTab = ref === "vacation" ? "vacations" : ref === "overtime" ? "overtime" : "permits";
+  const [permits, vacations, overtime, openedPermit, openedVacation, openedOvertime, timeZone] = await Promise.all([
     fetchPermitsToSign(),
     fetchVacationsToSign(),
-    open && !isVacation ? findMyPermit(open) : null,
-    open && isVacation ? findMyVacation(open) : null,
+    fetchOvertimeToSign(),
+    open && tab === "permits" ? findMyPermit(open) : null,
+    open && tab === "vacations" ? findMyVacation(open) : null,
+    open && tab === "overtime" ? findMyOvertime(open) : null,
     portalTimeZone(me),
   ]);
 
@@ -27,26 +37,37 @@ async function ToSignView({ searchParams }: { searchParams: Promise<RawSearchPar
     <ToSignTabs
       // Abrir otro aviso desde la campana vuelve a montar la pantalla con esa pestaña y ese registro abiertos
       key={`${ref ?? ""}-${open ?? ""}`}
-      initial={isVacation ? "vacations" : "permits"}
-      counts={{ permits: permits.data?.length ?? 0, vacations: vacations.data?.length ?? 0 }}
-      permits={
-        <ToSignScreen
-          permits={permits.data ?? []}
-          error={permits.success ? null : permits.message}
-          timeZone={timeZone}
-          opened={openedPermit?.success ? (openedPermit.data ?? null) : null}
-          openError={openedPermit && !openedPermit.success ? openedPermit.message : null}
-        />
-      }
-      vacations={
-        <VacationsToSign
-          vacations={vacations.data ?? []}
-          error={vacations.success ? null : vacations.message}
-          timeZone={timeZone}
-          opened={openedVacation?.success ? (openedVacation.data ?? null) : null}
-          openError={openedVacation && !openedVacation.success ? openedVacation.message : null}
-        />
-      }
+      initial={tab}
+      counts={{ permits: permits.data?.length ?? 0, vacations: vacations.data?.length ?? 0, overtime: overtime.data?.length ?? 0 }}
+      panes={{
+        permits: (
+          <ToSignScreen
+            permits={permits.data ?? []}
+            error={permits.success ? null : permits.message}
+            timeZone={timeZone}
+            opened={openedPermit?.success ? (openedPermit.data ?? null) : null}
+            openError={openedPermit && !openedPermit.success ? openedPermit.message : null}
+          />
+        ),
+        vacations: (
+          <VacationsToSign
+            vacations={vacations.data ?? []}
+            error={vacations.success ? null : vacations.message}
+            timeZone={timeZone}
+            opened={openedVacation?.success ? (openedVacation.data ?? null) : null}
+            openError={openedVacation && !openedVacation.success ? openedVacation.message : null}
+          />
+        ),
+        overtime: (
+          <OvertimeToSign
+            overtime={overtime.data ?? []}
+            error={overtime.success ? null : overtime.message}
+            timeZone={timeZone}
+            opened={openedOvertime?.success ? (openedOvertime.data ?? null) : null}
+            openError={openedOvertime && !openedOvertime.success ? openedOvertime.message : null}
+          />
+        ),
+      }}
     />
   );
 }

@@ -6,7 +6,7 @@ import { INCIDENCE_STATUS_OPTIONS } from "@/lib/adminEmployees/permits";
 import { usePermitFilterUpdate } from "./PermitFilters";
 
 /**
- * Rango de fechas (vacaciones que tocan el rango) y estado. leading: filtros que van primero (el buscador de empleado);
+ * Rango de fechas y estado (Vacaciones y Horas extras). leading: filtros que van primero (el buscador de empleado);
  * children: filtros extra después de las fechas (departamento). Mismo comportamiento que los filtros de Permisos.
  */
 export default function VacationFilters({ leading, children }: { leading?: ReactNode; children?: ReactNode }) {
