@@ -39,3 +39,10 @@ export const PERMITS_PERMISSION = "admin-employees-permits";
 /** Submenú Vacaciones (vista de RH) y su sección de permisos: read ver, create ajustes, delete eliminar. */
 export const VACATIONS_PATH = "/app/admin-employees/vacations";
 export const VACATIONS_PERMISSION = "admin-employees-vacations";
+export const OVERTIME_PATH = "/app/admin-employees/overtime";
+export const OVERTIME_PERMISSION = "admin-employees-overtime";
+
+/** Submenú Incapacidades (solo RH, sin portal ni firmas) y su sección de permisos. */
+export const DISABILITIES_PATH = "/app/admin-employees/disabilities";
+export const DISABILITIES_PERMISSION = "admin-employees-disabilities";
+export const disabilityHref = (id: string) => `${DISABILITIES_PATH}?id=${encodeURIComponent(id)}`;

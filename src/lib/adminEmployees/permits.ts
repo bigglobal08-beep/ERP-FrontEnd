@@ -2,7 +2,8 @@
 // El patrón de firmas (casillas, estados, historial) se reutiliza en vacaciones, horas extras y las demás incidencias.
 
 export type IncidenceStatus = "pending" | "authorized" | "approved" | "rejected";
-export type SignatureSlot = "employee" | "leader" | "doh";
+// management = Dirección (solo en horas extras, si la empresa la pide)
+export type SignatureSlot = "employee" | "leader" | "management" | "doh";
 export type SlotStatus = "waiting" | "pending" | "signed" | "rejected";
 export type IncidenceAction = "created" | "signed" | "rejected" | "deleted";
 export type PermitMode = "days" | "hours";
@@ -15,7 +16,7 @@ export interface IIncidencePerson {
 
 export interface ISignatureSlot {
   slot: SignatureSlot;
-  // "Empleado", "Jefe inmediato" o "Aprobador de líderes", "Recursos Humanos"
+  // "Empleado", "Jefe inmediato" o "Aprobador de líderes", "Dirección", "Recursos Humanos"
   label: string;
   status: SlotStatus;
   signedBy: { employeeId: string | null; name: string } | null;

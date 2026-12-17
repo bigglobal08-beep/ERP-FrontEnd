@@ -1,6 +1,8 @@
 "use server";
 
 import type { IPermit, IncidenceStatus, PermitMode, PermitRequestInput } from "@/lib/adminEmployees/permits";
+import type { IIncidencePerson } from "@/lib/adminEmployees/permits";
+import type { IOvertime, IOvertimeValidationPreview, OvertimeRequestInput } from "@/lib/adminEmployees/overtime";
 import type { IVacation, IVacationBalance, IVacationPreview, VacationRequestInput } from "@/lib/adminEmployees/vacations";
 import { apiRequest, pathId, runAction } from "@/lib/api";
 import type { ActionResponse } from "@/lib/definitions";
@@ -136,6 +138,58 @@ export async function confirmVacationEnjoyment(id: string, secret: string) {
 /** El motivo es opcional desde el portal. */
 export async function deleteMyVacation(id: string, reason?: string) {
   return runAction(() => apiRequest<{ id: string }>("DELETE", `${BASE}/vacations/${pathId(id)}`, { body: reason ? { reason } : {} }));
+}
+
+// ---- Horas extras ----
+
+export async function fetchMyOvertime(args: {
+  page?: number;
+  limit?: number;
+  from?: string;
+  to?: string;
+  status?: IncidenceStatus;
+  payPeriodId?: string;
+}) {
+  return runAction(() => apiRequest<IOvertime[]>("GET", `${BASE}/overtime`, { query: args }));
+}
+
+/** Empleados a los que la persona les puede capturar horas extras como su líder (vacío = no es líder). */
+export async function fetchOvertimeTeam() {
+  return runAction(() => apiRequest<IIncidencePerson[]>("GET", `${BASE}/overtime/team`));
+}
+
+/** Las que le toca firmar ahora: las suyas que capturó su líder, o como líder, Dirección o RH (sin paginación). */
+export async function fetchOvertimeToSign() {
+  return runAction(() => apiRequest<IOvertime[]>("GET", `${BASE}/overtime/to-sign`));
+}
+
+/** Unas horas extras propias o que firma (404 si ya no las puede ver). */
+export async function findMyOvertime(id: string) {
+  return runAction(() => apiRequest<IOvertime>("GET", `${BASE}/overtime/${pathId(id)}`));
+}
+
+/** Como RH: lo que registró el checador fuera del horario, el reparto sugerido y si se puede validar (problem). */
+export async function previewOvertimeValidation(id: string) {
+  return runAction(() => apiRequest<IOvertimeValidationPreview>("GET", `${BASE}/overtime/${pathId(id)}/validation-preview`));
+}
+
+/** employeeId null = son mías; con employeeId las captura el líder por alguien de su equipo. */
+export async function requestOvertime(data: OvertimeRequestInput) {
+  return runAction(() => apiRequest<IOvertime>("POST", `${BASE}/overtime`, { body: { ...data } }));
+}
+
+/** Firma la casilla que le toca. RH manda además dobles y triples. */
+export async function signOvertime(id: string, data: { secret: string; doubleHours?: number; tripleHours?: number }) {
+  return runAction(() => apiRequest<IOvertime>("POST", `${BASE}/overtime/${pathId(id)}/sign`, { body: { ...data } }));
+}
+
+export async function rejectOvertime(id: string, data: { secret: string; reason: string }) {
+  return runAction(() => apiRequest<IOvertime>("POST", `${BASE}/overtime/${pathId(id)}/reject`, { body: { ...data } }));
+}
+
+/** El motivo es opcional desde el portal (en "No las reconozco" se pide). */
+export async function deleteMyOvertime(id: string, reason?: string) {
+  return runAction(() => apiRequest<{ id: string }>("DELETE", `${BASE}/overtime/${pathId(id)}`, { body: reason ? { reason } : {} }));
 }
 
 /** El motivo es opcional desde el portal. */

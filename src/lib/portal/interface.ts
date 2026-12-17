@@ -5,8 +5,9 @@ import type { SignatureSlot } from "@/lib/adminEmployees/permits";
 export interface INotification {
   id: string;
   kind: "signature" | "result";
-  ref: { type: "permit" | "vacation"; id: string };
-  slot: Exclude<SignatureSlot, "employee"> | null;
+  ref: { type: "permit" | "vacation" | "overtime"; id: string };
+  // employee: horas extras que capturó su líder y le toca firmar
+  slot: SignatureSlot | null;
   title: string;
   message: string;
   status: "pending" | "read" | "complete";
@@ -31,12 +32,14 @@ export interface IPortalPermitType {
 
 export const MY_PERMITS_PATH = "/app/me/permits";
 export const MY_VACATIONS_PATH = "/app/me/vacations";
+export const MY_OVERTIME_PATH = "/app/me/overtime";
 export const TO_SIGN_PATH = "/app/me/to-sign";
 export const MY_SIGNATURE_PATH = "/app/me/signature";
 
 export const PORTAL_LINKS = [
   { label: "Mis permisos", route: MY_PERMITS_PATH },
   { label: "Mis vacaciones", route: MY_VACATIONS_PATH },
+  { label: "Mis horas extras", route: MY_OVERTIME_PATH },
   { label: "Por firmar", route: TO_SIGN_PATH },
   { label: "Mi firma", route: MY_SIGNATURE_PATH },
 ] as const;
@@ -46,6 +49,9 @@ export const openPermitHref = (path: string, id: string) => `${path}?open=${enco
 
 /** Abre unas vacaciones: en Por firmar además elige la pestaña de Vacaciones (ref=vacation). */
 export const openVacationHref = (path: string, id: string) => `${path}?ref=vacation&open=${encodeURIComponent(id)}`;
+
+/** Abre unas horas extras: en Por firmar además elige la pestaña de Horas extras (ref=overtime). */
+export const openOvertimeHref = (path: string, id: string) => `${path}?ref=overtime&open=${encodeURIComponent(id)}`;
 
 // Firma dibujada: tamaño del PNG y tope del back
 export const SIGNATURE_WIDTH = 600;

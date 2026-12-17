@@ -3,38 +3,52 @@
 import { useState, type ReactNode } from "react";
 import PageTitle from "@/components/ui/PageTitle";
 
-type Tab = "permits" | "vacations";
+export type ToSignTab = "permits" | "vacations" | "overtime";
+
+const TABS: { id: ToSignTab; label: string }[] = [
+  { id: "permits", label: "Permisos" },
+  { id: "vacations", label: "Vacaciones" },
+  { id: "overtime", label: "Horas extras" },
+];
 
 /**
- * Por firmar: pestañas Permisos y Vacaciones. Las dos quedan montadas (solo se ocultan) para no perder lo que ya se
- * firmó al cambiar de pestaña. initial: la que abre la campana.
+ * Por firmar: pestañas Permisos, Vacaciones y Horas extras. Todas quedan montadas (solo se ocultan) para no perder lo
+ * que ya se firmó al cambiar de pestaña. initial: la que abre la campana.
  */
 export default function ToSignTabs({
   initial,
-  permits,
-  vacations,
+  panes,
   counts,
 }: {
-  initial: Tab;
-  permits: ReactNode;
-  vacations: ReactNode;
-  counts: { permits: number; vacations: number };
+  initial: ToSignTab;
+  panes: Record<ToSignTab, ReactNode>;
+  counts: Record<ToSignTab, number>;
 }) {
-  const [tab, setTab] = useState<Tab>(initial);
+  const [tab, setTab] = useState<ToSignTab>(initial);
 
   return (
     <>
       <PageTitle title="Por firmar" />
-      <div role="tablist" className="tabs tabs-border mb-3">
-        <button type="button" role="tab" className={`tab ${tab === "permits" ? "tab-active" : ""}`} onClick={() => setTab("permits")}>
-          Permisos{counts.permits ? ` (${counts.permits})` : ""}
-        </button>
-        <button type="button" role="tab" className={`tab ${tab === "vacations" ? "tab-active" : ""}`} onClick={() => setTab("vacations")}>
-          Vacaciones{counts.vacations ? ` (${counts.vacations})` : ""}
-        </button>
+      <div role="tablist" className="tabs tabs-border mb-3 shrink-0 flex-nowrap overflow-x-auto">
+        {TABS.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            className={`tab whitespace-nowrap ${tab === id ? "tab-active" : ""}`}
+            onClick={() => setTab(id)}
+          >
+            {label}
+            {counts[id] ? ` (${counts[id]})` : ""}
+          </button>
+        ))}
       </div>
-      <div hidden={tab !== "permits"}>{permits}</div>
-      <div hidden={tab !== "vacations"}>{vacations}</div>
+      {TABS.map(({ id }) => (
+        <div key={id} hidden={tab !== id}>
+          {panes[id]}
+        </div>
+      ))}
     </>
   );
 }
