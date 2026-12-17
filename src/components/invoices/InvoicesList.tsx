@@ -11,8 +11,9 @@ import { PendingSwap } from "@/components/ui/navigation/PendingNavigation";
 import PageTitle from "@/components/ui/PageTitle";
 import { TableSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StateMessage from "@/components/ui/StateMessage";
-import { INVOICE_PAYMENT_LABELS, INVOICE_STATUS_BADGE, INVOICE_STATUS_LABELS, moneyText, type IInvoice, type InvoiceKind } from "@/lib/invoices/interface";
-import { INVOICES_DOWNLOAD_PATH, invoiceHref, newGlobalInvoiceHref, newInvoiceHref } from "@/lib/invoices/routes";
+import { INVOICE_PAYMENT_LABELS, INVOICE_STATUS_BADGE, INVOICE_STATUS_LABELS, type IInvoice, type InvoiceKind } from "@/lib/invoices/interface";
+import { currencyText } from "@/lib/currency";
+import { INVOICES_DOWNLOAD_PATH, invoiceHref, newAdvanceHref, newGlobalInvoiceHref, newInvoiceHref } from "@/lib/invoices/routes";
 import type { FilterGroup } from "@/lib/listSearch";
 
 /** Facturas: folio, cliente, pedidos, fecha, vencimiento, total, saldo y estado; filtros y exportación. */
@@ -44,6 +45,7 @@ export default function InvoicesList({
       label: "Estado",
       options: [
         { value: "draft", label: "Borradores" },
+        { value: "confirmed", label: "Confirmadas (por timbrar)" },
         { value: "stamped", label: "Timbradas" },
         { value: "cancelling", label: "En cancelación" },
         { value: "cancelled", label: "Canceladas" },
@@ -80,15 +82,16 @@ export default function InvoicesList({
       ],
     },
   ];
-  const isNotes = kind === "credit_note";
+  const isNotes = kind !== "invoice";
+  const isAdvance = kind === "advance";
   const exportHref = `${INVOICES_DOWNLOAD_PATH}?kind=export&doc=${kind}&${searchParams.toString()}`;
 
   return (
     <ListLayout>
-      <PageTitle title={isNotes ? "Notas de crédito de cliente" : "Facturas de cliente"} />
+      <PageTitle title={isAdvance ? "Anticipos de cliente" : isNotes ? "Notas de crédito de cliente" : "Facturas de cliente"} />
       <ListToolbar
-        createLabel="Nueva factura"
-        createHref={canCreate && !isNotes ? newInvoiceHref : undefined}
+        createLabel={isAdvance ? "Nuevo anticipo" : "Nueva factura"}
+        createHref={canCreate ? (isAdvance ? newAdvanceHref() : !isNotes ? newInvoiceHref : undefined) : undefined}
         filterGroups={filterGroups}
         searchPlaceholder="Buscar por folio, cliente, RFC, pedido, UUID o producto..."
         actions={
@@ -109,7 +112,7 @@ export default function InvoicesList({
       <ListBody>
         <PendingSwap skeleton={<TableSkeleton rows={10} columns={9} />}>
           {!invoices.length ? (
-            <StateMessage message={isNotes ? "Sin notas de crédito." : "Sin facturas."} />
+            <StateMessage message={isAdvance ? "Sin anticipos." : isNotes ? "Sin notas de crédito." : "Sin facturas."} />
           ) : (
             <div className={TABLE_WRAPPER}>
               <table className="table table-sm">
@@ -161,9 +164,13 @@ export default function InvoicesList({
                       <td className={`whitespace-nowrap ${invoice.overdue ? "text-error font-medium" : ""}`}>
                         {invoice.status === "stamped" ? invoice.dueDate : "-"}
                       </td>
-                      <td className="text-right tabular-nums">{moneyText(invoice.total)}</td>
+                      <td className="text-right tabular-nums">{currencyText(invoice.total, invoice.currency)}</td>
                       <td className="text-right tabular-nums">
-                        {invoice.status === "stamped" && invoice.kind === "invoice" ? moneyText(invoice.balance) : "-"}
+                        {invoice.status === "stamped" && invoice.kind === "invoice"
+                          ? currencyText(invoice.balance, invoice.currency)
+                          : invoice.kind === "advance" && invoice.status === "stamped"
+                            ? `${currencyText(invoice.advance?.available ?? 0, invoice.currency)} por aplicar`
+                            : "-"}
                       </td>
                       <td>
                         <span className={`badge badge-soft badge-sm ${INVOICE_STATUS_BADGE[invoice.status]}`}>{INVOICE_STATUS_LABELS[invoice.status]}</span>

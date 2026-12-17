@@ -1,12 +1,23 @@
 "use client";
 
-import { Ban, CheckCircle2, PackageSearch, RefreshCw, Send, Undo2 } from "lucide-react";
+import { Ban, CheckCircle2, PackageSearch, RefreshCw, Send, Undo2, Wrench } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
-import { confirmSaleOrder, createSaleOrder, fetchSaleClientOptions, fetchSaleProductOptions, saleFlow, updateSaleOrder } from "@/app/actions/sales-actions";
+import {
+  completeSaleServices,
+  confirmSaleOrder,
+  createSaleOrder,
+  fetchSaleClientOptions,
+  fetchSaleProductOptions,
+  saleFlow,
+  updateSaleOrder,
+} from "@/app/actions/sales-actions";
 import FieldBoolean from "@/components/ui/form/FieldBoolean";
+import ConditionalRender from "@/components/ui/ConditionalRender";
+import OrderEmailButton from "@/components/ui/email/OrderEmailButton";
+import { EmailLog } from "@/components/invoices/EmailDialog";
 import FieldDate from "@/components/ui/form/FieldDate";
 import FieldMany2many from "@/components/ui/form/FieldMany2many";
 import FieldMany2one, { type Many2oneOption } from "@/components/ui/form/FieldMany2one";
@@ -46,9 +57,12 @@ import {
   type SaleOperations,
 } from "@/lib/sales/interface";
 import { CFDI_USES, PAYMENT_FORMS, PAYMENT_METHODS } from "@/lib/sat/catalogs";
+import { fetchExchangeRate } from "@/app/actions/currency-actions";
+import FieldSelect from "@/components/ui/form/FieldSelect";
 import { SALE_SHIPMENTS_PATH, saleHref, shipmentHref } from "@/lib/sales/routes";
 import {
   newSaleLine,
+  priceInCurrency,
   saleOrderSchema,
   toSaleOrderInput,
   toSaleOrderValues,
@@ -125,7 +139,11 @@ function LineProduct({
         const set = (field: string, next: unknown) => form.setValue(`${path}.${field}` as "lines.0.productSku", next as string, { shouldDirty: true });
         set("productSku", product?.sku ?? "");
         set("productLabel", product?.name ?? "");
-        set("pricelist", product?.pricelist ?? []);
+        // Precios de lista en la moneda del pedido
+        const currency = (form.getValues("currency") as "MXN" | "USD") ?? "MXN";
+        const rate = (form.getValues("exchangeRate") as number | null) ?? 1;
+        const pricelist = (product?.pricelist ?? []).map((price) => ({ ...price, fixedPrice: priceInCurrency(price, currency, rate), currency }));
+        set("pricelist", pricelist);
         if (!product) return;
         set("taxIds", product.saleTaxIds);
         // Sin cantidad: 1 (así ya aplican los precios desde la primera pieza)
@@ -136,7 +154,7 @@ function LineProduct({
         }
         // Precio propuesto: la lista del cliente (o la primera del producto) para la cantidad capturada
         const listName = (form.getValues("priceList") as string | null) ?? product.pricelist[0]?.name ?? null;
-        const price = priceFor(product.pricelist, listName, quantity) ?? applicablePrices(product.pricelist, quantity)[0] ?? null;
+        const price = priceFor(pricelist, listName, quantity) ?? applicablePrices(pricelist, quantity)[0] ?? null;
         set("priceListName", price?.name ?? null);
         set("unitPrice", price?.fixedPrice ?? null);
       }}
@@ -156,9 +174,23 @@ function LineDescription({ path }: { path: string }) {
 }
 
 /** Disponible en el almacén del pedido (de la búsqueda; los renglones guardados no lo traen). */
-function LineAvailable({ path, products }: { path: string; products: Map<string, ISaleProductOption> }) {
+function LineAvailable({ path, products, services }: { path: string; products: Map<string, ISaleProductOption>; services: Map<string, string | null> }) {
   const { control } = useFormContext<Values>();
-  const [productId, quantity] = useWatch({ control, name: [`${path}.productId` as "lines.0.productId", `${path}.quantity` as "lines.0.quantity"] });
+  const [productId, quantity, lineId] = useWatch({
+    control,
+    name: [`${path}.productId` as "lines.0.productId", `${path}.quantity` as "lines.0.quantity", `${path}.id` as "lines.0.id"],
+  });
+  // Servicio: no tiene existencias; en un pedido muestra si ya se realizó
+  if (productId && (products.get(productId)?.type === "service" || services.has(productId))) {
+    const doneAt = lineId ? services.get(`line:${lineId}`) : null;
+    return (
+      <span className="cell-text">
+        <span className={`badge badge-soft badge-xs ${doneAt ? "badge-success" : "badge-info"}`} title={doneAt ? `Realizado ${doneAt}` : undefined}>
+          {doneAt ? "Servicio realizado" : "Servicio"}
+        </span>
+      </span>
+    );
+  }
   const available = productId ? products.get(productId)?.available : null;
   if (available === null || available === undefined) return <span className="cell-text text-base-content/40 text-right">-</span>;
   const short = quantity !== null && quantity !== undefined && quantity > available;
@@ -270,7 +302,8 @@ function DiscountText({ path }: { path: string }) {
 /** Totales al pie. */
 function Totals({ taxes }: { taxes: ISaleTaxOption[] }) {
   const { control } = useFormContext<Values>();
-  const lines = useWatch({ control, name: "lines" });
+  const [lines, currency] = useWatch({ control, name: ["lines", "currency"] });
+  const money = (value: number) => `${saleMoney(value)}${currency === "USD" ? " USD" : ""}`;
   const sums = (lines ?? []).reduce(
     (acc, line) => {
       const amounts = saleLineAmounts(
@@ -284,11 +317,11 @@ function Totals({ taxes }: { taxes: ISaleTaxOption[] }) {
   return (
     <dl className="ml-auto grid w-full max-w-xs grid-cols-2 gap-x-4 gap-y-1 text-sm">
       <dt className="text-base-content/70">Subtotal</dt>
-      <dd className="text-right tabular-nums">{saleMoney(sums.subtotal)}</dd>
+      <dd className="text-right tabular-nums">{money(sums.subtotal)}</dd>
       <dt className="text-base-content/70">Impuestos</dt>
-      <dd className="text-right tabular-nums">{saleMoney(sums.taxTotal)}</dd>
+      <dd className="text-right tabular-nums">{money(sums.taxTotal)}</dd>
       <dt className="font-semibold">Total</dt>
-      <dd className="text-right font-semibold tabular-nums">{saleMoney(sums.total)}</dd>
+      <dd className="text-right font-semibold tabular-nums">{money(sums.total)}</dd>
     </dl>
   );
 }
@@ -310,6 +343,7 @@ export default function SaleOrderForm({
   defaults = {},
   fieldAccess = {},
   shipments = [],
+  currency = { enabled: false, allowOverride: false },
 }: {
   order?: ISaleOrder;
   warehouses: ISaleWarehouseOption[];
@@ -326,6 +360,8 @@ export default function SaleOrderForm({
   fieldAccess?: FieldAccess;
   // Envíos del pedido (surtido y entrega)
   shipments?: IShipment[];
+  // Multimoneda de la empresa: vender en dólares y si se puede capturar otro tipo de cambio
+  currency?: { enabled: boolean; allowOverride: boolean };
   // Alta: almacén de ventas de la sucursal actual, vendedor (sesión), vigencia y forma de envío predeterminada
   defaults?: { warehouseId?: string; attendedById?: string; validityDays?: number; shippingMethodId?: string | null };
 }) {
@@ -338,13 +374,23 @@ export default function SaleOrderForm({
   const methods = useZodForm(saleOrderSchema, { defaultValues: toSaleOrderValues(order, defaults) });
   const showError = useActionError(methods.setError);
   const editable = isCreate || (canEdit && isSaleQuotation(order.status));
-  const [clientId, clientLabel, warehouseId, shippingMethodId, creditDays] = useWatch({
+  const [clientId, clientLabel, warehouseId, shippingMethodId, creditDays, currencyValue] = useWatch({
     control: methods.control,
-    name: ["clientId", "clientLabel", "warehouseId", "shippingMethodId", "creditDays"],
+    name: ["clientId", "clientLabel", "warehouseId", "shippingMethodId", "creditDays", "currency"],
   });
 
   // Productos y clientes de las búsquedas (mapas estables entre renders)
   const [products] = useState(() => new Map<string, ISaleProductOption>());
+  // Servicios del pedido guardado: por producto y, por renglón, cuándo se realizó
+  const [services] = useState(() => {
+    const map = new Map<string, string | null>();
+    for (const line of order?.lines ?? []) {
+      if (!line.isService) continue;
+      map.set(line.productId, null);
+      map.set(`line:${line.id}`, line.serviceDoneAt ? new Date(line.serviceDoneAt).toLocaleDateString("es-MX") : null);
+    }
+    return map;
+  });
   const [clients] = useState(() => new Map<string, ISaleClientOption>());
   const [client, setClient] = useState<ISaleClientOption | null>(null);
   // Ficha: datos del cliente (direcciones y crédito) para editar
@@ -463,6 +509,19 @@ export default function SaleOrderForm({
     if (res.data) router.push(saleHref(res.data.id, res.data.status));
   };
 
+  const completeServices = async () => {
+    if (!order || guardDirty()) return;
+    const ok = await modalConfirm(`¿Marcar como realizados los servicios pendientes de ${order.folio}? Quedan listos para facturar.`, {
+      title: "Servicios realizados",
+      confirmText: "Marcar realizados",
+    });
+    if (!ok) return;
+    const res = await withLoading(completeSaleServices(order.id), "Guardando...");
+    if (!res.success) return modalError(res.message);
+    await modalSuccess(res.message);
+    router.refresh();
+  };
+
   const status = order?.status;
   const delivered = !!order?.lines?.some((line) => line.deliveredQuantity > 0 || line.invoicedQuantity > 0);
   const isOpen = status === "confirmed" || status === "partial_invoiced";
@@ -471,6 +530,9 @@ export default function SaleOrderForm({
     <>
       {order && (
         <div className="mb-3 flex flex-wrap justify-end gap-2">
+          <ConditionalRender cond={can.email && status !== "cancelled"}>
+            <OrderEmailButton kind="sale" id={order.id} folio={order.folio} isDirty={() => methods.formState.isDirty} />
+          </ConditionalRender>
           {order.expired && editable && (
             <button type="button" className="btn btn-outline btn-warning btn-sm" onClick={() => flow("refresh")}>
               <RefreshCw className="size-4" />
@@ -499,6 +561,12 @@ export default function SaleOrderForm({
             >
               <CheckCircle2 className="size-4" />
               Confirmar pedido
+            </button>
+          )}
+          {isOpen && order.pendingServices > 0 && can.completeServices && (
+            <button type="button" className="btn btn-outline btn-sm" onClick={completeServices}>
+              <Wrench className="size-4" />
+              Servicios realizados ({order.pendingServices})
             </button>
           )}
           {isOpen && order.backorder && can.confirm && (
@@ -571,6 +639,36 @@ export default function SaleOrderForm({
               />
               <FieldText<Values> name="clientReference" label="Referencia del cliente" maxLength={80} hint="Su orden de compra" />
               <PriceListDisplay defaultPriceList={defaultPriceList} />
+              {(currency.enabled || order?.currency === "USD") && (
+                <>
+                  <FieldSelect<Values>
+                    name="currency"
+                    label="Moneda"
+                    options={[
+                      { value: "MXN", label: "MXN · Pesos" },
+                      { value: "USD", label: "USD · Dólares" },
+                    ]}
+                    hint="Al guardar se recalculan los precios de lista en la moneda"
+                    onChange={async (value, form) => {
+                      form.setValue("exchangeRateManual", false);
+                      if (value !== "USD") return form.setValue("exchangeRate", null, { shouldDirty: true });
+                      const res = await fetchExchangeRate((form.getValues("date") as string) || undefined);
+                      form.setValue("exchangeRate", res.data?.rate ?? null, { shouldDirty: true });
+                      if (!res.success) await modalError(res.message);
+                    }}
+                  />
+                  <ConditionalRender cond={currencyValue === "USD"}>
+                    <FieldNumber<Values>
+                      name="exchangeRate"
+                      label="Tipo de cambio"
+                      decimals={4}
+                      readOnly={!currency.allowOverride}
+                      hint={currency.allowOverride ? "El del día; puedes capturar el pactado" : "El del día (DOF)"}
+                      onChange={(_value, form) => form.setValue("exchangeRateManual", true)}
+                    />
+                  </ConditionalRender>
+                </>
+              )}
               <FieldMany2one<Values> name="warehouseId" label="Sale de *" options={warehouseOptions} placeholder="Elige el almacén" />
               <ReadOnlyValue name="salespersonName" label="Vendedor" hint="El asignado al cliente" empty="Sin vendedor asignado" />
               <FieldMany2one<Values> name="attendedById" label="Atendió" options={attendedOptions} allowClear placeholder="Quién atiende la venta" />
@@ -640,7 +738,7 @@ export default function SaleOrderForm({
                   label: "Disponible",
                   className: "w-24 text-right",
                   optional: true,
-                  render: (path) => <LineAvailable path={path} products={products} />,
+                  render: (path) => <LineAvailable path={path} products={products} services={services} />,
                 },
                 { key: "quantity", label: "Cantidad *", className: "w-28", render: (path) => <LineQuantity path={path} /> },
                 { key: "priceList", label: "Lista", className: "min-w-36", render: (path) => <LinePriceList path={path} /> },
@@ -782,6 +880,7 @@ export default function SaleOrderForm({
           </div>
         </FormFields>
       </FormLayout>
+      {order && <EmailLog emails={order.emails ?? []} />}
     </>
   );
 }

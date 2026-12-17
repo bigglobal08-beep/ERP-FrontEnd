@@ -6,7 +6,7 @@ import type { IMenuItem } from "@/lib/menu/interface";
 import ConditionalRender from "../ConditionalRender";
 import NavMenuItems from "./NavMenuItems";
 
-// footer: accesos fijos al pie (el admin pone Perfil y Configuración; la empresa, nada)
+// footer: accesos fijos al pie (el admin pone Perfil y Configuración; la empresa, Configuración)
 export default function SidebarNav({
   menu,
   footer,

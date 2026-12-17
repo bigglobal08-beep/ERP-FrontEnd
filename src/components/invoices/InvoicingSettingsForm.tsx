@@ -2,8 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { saveInvoicingSettings, sendTestEmail } from "@/app/actions/invoices-actions";
-import { modalError, modalPrompt, modalSuccess, withLoading } from "@/components/ui/modal/modal";
+import { saveInvoicingSettings } from "@/app/actions/invoices-actions";
+import { modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import { GLOBAL_PERIODICITY_LABELS, type GlobalPeriodicity, type IInvoicingSettings } from "@/lib/invoices/interface";
 
 type Kind = "invoice" | "creditNote" | "payment";
@@ -24,15 +24,9 @@ export default function InvoicingSettingsForm({ settings, canEdit }: { settings:
   );
   const [globalEnabled, setGlobalEnabled] = useState(settings.globalInvoice.enabled);
   const [periodicity, setPeriodicity] = useState<GlobalPeriodicity>(settings.globalInvoice.periodicity);
-  const [email, setEmail] = useState(() => ({
-    ...settings.email,
-    user: settings.email.user ?? "",
-    replyTo: settings.email.replyTo ?? "",
-    bcc: settings.email.bcc ?? "",
-    password: "",
-    port: String(settings.email.port),
-  }));
-  const setMail = (patch: Partial<typeof email>) => setEmail((current) => ({ ...current, ...patch }));
+  const [tolerance, setTolerance] = useState(String(settings.supplierTolerance ?? 1));
+  const [authorization, setAuthorization] = useState(settings.supplierPaymentAuthorization ?? true);
+  const [requireXml, setRequireXml] = useState(settings.supplierRequireXml ?? true);
   const [error, setError] = useState("");
   const set = (branchId: string, key: Kind, value: string) =>
     setRows((current) =>
@@ -60,19 +54,9 @@ export default function InvoicingSettingsForm({ settings, canEdit }: { settings:
           payment: row.payment || null,
         })),
         globalInvoice: { enabled: globalEnabled, periodicity },
-        email: {
-          enabled: email.enabled,
-          host: email.host.trim(),
-          port: Number(email.port) || 587,
-          secure: email.secure,
-          user: email.user.trim() || null,
-          password: email.password || null,
-          fromName: email.fromName.trim(),
-          fromEmail: email.fromEmail.trim(),
-          replyTo: email.replyTo.trim() || null,
-          bcc: email.bcc.trim() || null,
-          autoSend: email.autoSend,
-        },
+        supplierTolerance: Math.max(Number(tolerance) || 0, 0),
+        supplierPaymentAuthorization: authorization,
+        supplierRequireXml: requireXml,
       }),
       "Guardando...",
     );
@@ -81,21 +65,13 @@ export default function InvoicingSettingsForm({ settings, canEdit }: { settings:
     router.refresh();
   };
 
-  const testEmail = async () => {
-    const to = await modalPrompt("¿A qué correo mando la prueba?", { label: "Correo", maxLength: 200 });
-    if (!to) return;
-    const res = await withLoading(sendTestEmail(to.trim()), "Enviando prueba...");
-    if (!res.success) return modalError(res.message);
-    await modalSuccess(res.message);
-  };
-
   return (
     <div className="flex flex-col gap-4">
       <section className="flex flex-col gap-2">
         <h2 className="font-semibold">Series por sucursal</h2>
         <p className="text-base-content/70 text-sm">
           Letras mayúsculas y números, sin repetirse. Vacía usa la de fábrica. Si cambias una serie, sus folios empiezan en 1; los documentos anteriores
-          conservan los suyos. La cuenta de SW, el emisor y el CSD están en Mi empresa › Facturación.
+          conservan los suyos. La cuenta de SW, el emisor y el CSD están en Ajustes › Timbrado fiscal.
         </p>
         <div className="overflow-x-auto">
           <table className="table table-sm">
@@ -171,134 +147,46 @@ export default function InvoicingSettingsForm({ settings, canEdit }: { settings:
         </div>
       </section>
       <section className="flex flex-col gap-2">
-        <h2 className="font-semibold">Correo</h2>
-        <p className="text-base-content/70 text-sm">
-          Cuenta de correo (SMTP) de la empresa para mandar facturas, notas de crédito y complementos de pago (PDF y XML) a los correos del cliente. Pídela a
-          quien administra tu correo (Google Workspace, Microsoft 365 o tu hosting). La contraseña se guarda cifrada y no se vuelve a mostrar.
-        </p>
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            className="toggle toggle-sm"
-            disabled={!canEdit}
-            checked={email.enabled}
-            onChange={(event) => setMail({ enabled: event.target.checked })}
-          />
-          Mandar documentos por correo
-        </label>
-        {email.enabled && (
-          <div className="grid gap-3 md:grid-cols-4">
-            <label className="flex flex-col gap-1 text-sm md:col-span-2">
-              <span className="font-medium">Servidor SMTP *</span>
-              <input
-                className="input input-sm w-full"
-                disabled={!canEdit}
-                placeholder="smtp.gmail.com"
-                value={email.host}
-                onChange={(event) => setMail({ host: event.target.value })}
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="font-medium">Puerto</span>
-              <input
-                type="number"
-                className="input input-sm w-full"
-                disabled={!canEdit}
-                value={email.port}
-                onChange={(event) => setMail({ port: event.target.value, secure: event.target.value === "465" })}
-              />
-            </label>
-            <label className="flex items-end gap-2 pb-2 text-sm">
-              <input
-                type="checkbox"
-                className="checkbox checkbox-sm"
-                disabled={!canEdit}
-                checked={email.secure}
-                onChange={(event) => setMail({ secure: event.target.checked })}
-              />
-              TLS directo (puerto 465)
-            </label>
-            <label className="flex flex-col gap-1 text-sm md:col-span-2">
-              <span className="font-medium">Usuario</span>
-              <input
-                className="input input-sm w-full"
-                disabled={!canEdit}
-                autoComplete="off"
-                value={email.user}
-                onChange={(event) => setMail({ user: event.target.value })}
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-sm md:col-span-2">
-              <span className="font-medium">Contraseña{email.hasPassword ? " (guardada; escribe para cambiarla)" : ""}</span>
-              <input
-                type="password"
-                className="input input-sm w-full"
-                disabled={!canEdit}
-                autoComplete="new-password"
-                value={email.password}
-                onChange={(event) => setMail({ password: event.target.value })}
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-sm md:col-span-2">
-              <span className="font-medium">Nombre del remitente *</span>
-              <input
-                className="input input-sm w-full"
-                disabled={!canEdit}
-                placeholder="Facturación Mi Empresa"
-                value={email.fromName}
-                onChange={(event) => setMail({ fromName: event.target.value })}
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-sm md:col-span-2">
-              <span className="font-medium">Correo remitente *</span>
-              <input
-                className="input input-sm w-full"
-                disabled={!canEdit}
-                placeholder="facturas@miempresa.com"
-                value={email.fromEmail}
-                onChange={(event) => setMail({ fromEmail: event.target.value })}
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-sm md:col-span-2">
-              <span className="font-medium">Responder a</span>
-              <input
-                className="input input-sm w-full"
-                disabled={!canEdit}
-                placeholder="cobranza@miempresa.com"
-                value={email.replyTo}
-                onChange={(event) => setMail({ replyTo: event.target.value })}
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-sm md:col-span-2">
-              <span className="font-medium">Copia oculta de todo</span>
-              <input
-                className="input input-sm w-full"
-                disabled={!canEdit}
-                placeholder="buzon-facturas@miempresa.com"
-                value={email.bcc}
-                onChange={(event) => setMail({ bcc: event.target.value })}
-              />
-            </label>
-            <label className="flex items-center gap-2 text-sm md:col-span-4">
-              <input
-                type="checkbox"
-                className="checkbox checkbox-sm"
-                disabled={!canEdit}
-                checked={email.autoSend}
-                onChange={(event) => setMail({ autoSend: event.target.checked })}
-              />
-              Mandar automáticamente al timbrar (facturas, notas de crédito y complementos; no la factura global)
-            </label>
-            {canEdit && settings.email.enabled && (
-              <div className="md:col-span-4">
-                <button type="button" className="btn btn-ghost btn-sm" onClick={testEmail}>
-                  Probar correo (con lo guardado)
-                </button>
-              </div>
-            )}
-          </div>
-        )}
+        <h2 className="font-semibold">Proveedores (cuentas por pagar)</h2>
+        <div className="flex flex-wrap items-end gap-4">
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="font-medium">Diferencia aceptada contra las órdenes</span>
+            <input
+              type="number"
+              className="input input-sm w-40 text-right"
+              min={0}
+              step="any"
+              disabled={!canEdit}
+              value={tolerance}
+              onChange={(event) => setTolerance(event.target.value)}
+            />
+            <span className="text-base-content/60 text-xs">
+              En la moneda de la factura. Si se rebasa, solo quien tenga «Registrar con diferencia» puede registrarla.
+            </span>
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="toggle toggle-sm"
+              disabled={!canEdit}
+              checked={authorization}
+              onChange={(event) => setAuthorization(event.target.checked)}
+            />
+            Los pagos a proveedores se autorizan antes de pagarlos (programar → autorizar → pagar)
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="toggle toggle-sm"
+              disabled={!canEdit}
+              checked={requireXml}
+              onChange={(event) => setRequireXml(event.target.checked)}
+            />
+            Pedir el XML del proveedor para confirmar sus facturas (las capturadas desde órdenes; no aplica a proveedores extranjeros)
+          </label>
+        </div>
       </section>
+
       {error && <p className="text-error text-sm">{error}</p>}
       {canEdit && (
         <div className="flex justify-end">

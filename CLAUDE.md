@@ -17,6 +17,7 @@ La forma de programar sigue la del proyecto `front-checador-next`, en especial e
 - **No hagas commits ni push.** El desarrollador los hace. Al terminar, di qué archivos cambiaste.
 - **No toques servidores, DNS, túnel ni bases de datos.** Es un proyecto real en producción con servidor compartido. Si algo se necesita ahí, entrégalo como lista.
 - **Revisión permitida:** `npm run typecheck` y `npx eslint <archivos cambiados>`.
+- **Pruebas de integración:** las ejecuta el desarrollador. No iniciarlas ni reintentarlas fuera del sandbox salvo petición explícita del usuario; entregar los casos pendientes de validación.
 - **No escribas credenciales** en archivos, código ni entregables. No leas ni muestres `.env`.
 - **Solo lectura contra staging**, salvo autorización del desarrollador.
 - **No inventes campos del backend.** Revisa `ERP-Backend` (rutas, validadores e interfaces). Si un dato no existe, usa un valor por defecto seguro y dilo.

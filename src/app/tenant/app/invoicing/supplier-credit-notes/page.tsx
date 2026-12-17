@@ -1,12 +1,7 @@
-import PageTitle from "@/components/ui/PageTitle";
-import StateMessage from "@/components/ui/StateMessage";
+import SupplierInvoicesPage from "@/components/payables/SupplierInvoicesPage";
+import type { RawSearchParams } from "@/lib/listParams";
 
-// Notas de crédito de proveedor: próximamente (cuentas por pagar; requerirá Compras).
-export default function PageSupplierCreditNotes() {
-  return (
-    <>
-      <PageTitle title="Notas de crédito de proveedor" />
-      <StateMessage message="Próximamente: Registrar las notas de crédito que te emiten tus proveedores (devoluciones y descuentos) y restarlas del saldo de su factura." />
-    </>
-  );
+// Notas de crédito de proveedor: lista, ?id= la ficha y ?view_type=form subir el XML.
+export default function PageSupplierCreditNotes({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
+  return <SupplierInvoicesPage kind="credit_note" searchParams={searchParams} />;
 }

@@ -1,0 +1,2 @@
+# Todo el texto del repo con saltos LF, aunque se edite en Windows (evita diffs de archivo completo).
+* text=auto eol=lf

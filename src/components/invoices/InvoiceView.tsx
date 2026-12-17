@@ -1,10 +1,10 @@
 "use client";
 
-import { Ban, Mail, FileCode2, FileMinus, FileText, Pencil, RefreshCw, Replace, Stamp, Trash2 } from "lucide-react";
+import { Ban, CheckCircle2, Mail, FileCode2, FileMinus, FileText, Pencil, RefreshCw, Replace, Stamp, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { cancelInvoice, deleteInvoice, refreshCancellation, stampInvoice, substituteInvoice } from "@/app/actions/invoices-actions";
+import { cancelInvoice, confirmInvoice, deleteInvoice, refreshCancellation, stampInvoice, substituteInvoice } from "@/app/actions/invoices-actions";
 import FormDialog from "@/components/ui/modal/FormDialog";
 import { modalConfirm, modalError, modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import {
@@ -14,12 +14,12 @@ import {
   INVOICE_PAYMENT_LABELS,
   INVOICE_STATUS_BADGE,
   INVOICE_STATUS_LABELS,
-  moneyText,
   type IInvoice,
   type InvoiceOperations,
 } from "@/lib/invoices/interface";
-import { CREDIT_NOTES_PATH, INVOICES_DOWNLOAD_PATH, INVOICES_PATH, invoiceHref, newPaymentHref, PAYMENTS_PATH } from "@/lib/invoices/routes";
+import { ADVANCES_PATH, CREDIT_NOTES_PATH, INVOICES_DOWNLOAD_PATH, INVOICES_PATH, invoiceHref, newPaymentHref, PAYMENTS_PATH } from "@/lib/invoices/routes";
 import { SALE_RETURNS_PATH } from "@/lib/sales/routes";
+import { currencyText, rateText } from "@/lib/currency";
 import CreditNoteDialog from "./CreditNoteDialog";
 import { EmailDialog, EmailLog } from "./EmailDialog";
 import { SALE_ORDERS_PATH } from "@/lib/sales/routes";
@@ -43,12 +43,18 @@ function CancelDialog({ invoice, defaults, onClose }: { invoice: IInvoice; defau
   const [substitution, setSubstitution] = useState(defaults?.substitution ?? "");
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
+  // Confirmada sin timbrar: se cancela en el ERP (el folio queda usado), sin ir al SAT
+  const unstamped = invoice.status === "confirmed";
   const submit = async () => {
     setError("");
-    if (motive === "01" && substitution.trim().length !== 36) return setError("Motivo 01: escribe el UUID de la factura que la sustituye.");
+    if (!unstamped && motive === "01" && substitution.trim().length !== 36) return setError("Motivo 01: escribe el UUID de la factura que la sustituye.");
     if (reason.trim().length < 3) return setError("Escribe el motivo.");
     const res = await withLoading(
-      cancelInvoice(invoice.kind, invoice.id, { motive, substitution: motive === "01" ? substitution.trim() : null, reason: reason.trim() }),
+      cancelInvoice(invoice.kind, invoice.id, {
+        motive: unstamped ? "02" : motive,
+        substitution: !unstamped && motive === "01" ? substitution.trim() : null,
+        reason: reason.trim(),
+      }),
       "Cancelando...",
     );
     if (!res.success) return setError(res.message);
@@ -59,10 +65,13 @@ function CancelDialog({ invoice, defaults, onClose }: { invoice: IInvoice; defau
   return (
     <FormDialog title={`Cancelar ${invoice.kind === "credit_note" ? "nota de crédito" : "factura"} ${invoice.folio}`} onClose={onClose}>
       <div className="mb-3 flex flex-col gap-3">
+        {unstamped && (
+          <p className="text-base-content/70 text-sm">Aún no está timbrada: se cancela solo en el sistema y su folio queda usado (no se reutiliza).</p>
+        )}
         {invoice.stamp?.provider === "sw-sapien" && (
           <p className="text-base-content/70 text-sm">Se solicita la cancelación al SAT con SW sapien; según el monto, el cliente puede tener que aceptarla.</p>
         )}
-        <label className="flex flex-col gap-1 text-sm">
+        <label className={`flex flex-col gap-1 text-sm ${unstamped ? "hidden" : ""}`}>
           <span className="font-medium">Motivo del SAT *</span>
           <select className="select select-sm w-full" value={motive} onChange={(event) => setMotive(event.target.value)}>
             {CANCEL_MOTIVES.map((item) => (
@@ -72,7 +81,7 @@ function CancelDialog({ invoice, defaults, onClose }: { invoice: IInvoice; defau
             ))}
           </select>
         </label>
-        {motive === "01" && (
+        {!unstamped && motive === "01" && (
           <label className="flex flex-col gap-1 text-sm">
             <span className="font-medium">UUID de la factura que la sustituye *</span>
             <input className="input input-sm w-full font-mono" maxLength={36} value={substitution} onChange={(event) => setSubstitution(event.target.value)} />
@@ -154,12 +163,28 @@ export default function InvoiceView({ invoice, can }: { invoice: IInvoice; can: 
   const [crediting, setCrediting] = useState(false);
   const [substitutingGlobal, setSubstitutingGlobal] = useState(false);
   const [mailing, setMailing] = useState(false);
+  // Importes en la moneda de la factura (USD con su sufijo)
+  const money = (value: number) => currencyText(value, invoice.currency);
   const isDraft = invoice.status === "draft";
   const isNote = invoice.kind === "credit_note";
-  const label = isNote ? "nota de crédito" : "factura";
+  const isAdvance = invoice.kind === "advance";
+  // Lo propio de las facturas (editar, notas, cobros, sustituir) no aplica a notas ni anticipos
+  const notInvoice = isNote || isAdvance;
+  const label = isNote ? "nota de crédito" : isAdvance ? "anticipo" : "factura";
 
+  const confirm = async () => {
+    if (!(await modalConfirm(`¿Confirmar ${isAdvance ? "el" : "la"} ${label} por ${money(invoice.total)}? Toma su folio y ya no se edita; se timbra después.`)))
+      return;
+    const res = await withLoading(confirmInvoice(invoice.kind, invoice.id), "Confirmando...");
+    if (!res.success) return modalError(res.message);
+    await modalSuccess(res.message);
+    router.refresh();
+  };
   const stamp = async () => {
-    if (!(await modalConfirm(`¿Timbrar la ${label} por ${moneyText(invoice.total)}? Se le asigna folio y ya no se edita.`))) return;
+    const question = isDraft
+      ? `¿Timbrar ${isAdvance ? "el" : "la"} ${label} por ${money(invoice.total)}? Se confirma con su folio y ya no se edita.`
+      : `¿Timbrar ${isAdvance ? "el" : "la"} ${label} ${invoice.folio} por ${money(invoice.total)}?`;
+    if (!(await modalConfirm(question))) return;
     const res = await withLoading(stampInvoice(invoice.kind, invoice.id), "Timbrando...");
     if (!res.success) return modalError(res.message);
     await modalSuccess(res.message);
@@ -182,7 +207,7 @@ export default function InvoiceView({ invoice, can }: { invoice: IInvoice; can: 
     if (!(await modalConfirm(`¿Borrar el borrador de la ${label}?`))) return;
     const res = await withLoading(deleteInvoice(invoice.kind, invoice.id), "Borrando...");
     if (!res.success) return modalError(res.message);
-    router.push(isNote ? CREDIT_NOTES_PATH : INVOICES_PATH);
+    router.push(isNote ? CREDIT_NOTES_PATH : isAdvance ? ADVANCES_PATH : INVOICES_PATH);
   };
 
   return (
@@ -193,6 +218,26 @@ export default function InvoiceView({ invoice, can }: { invoice: IInvoice; can: 
           defaults={invoice.substitutedBy?.uuid ? { motive: "01", substitution: invoice.substitutedBy.uuid } : undefined}
           onClose={() => setCancelling(false)}
         />
+      )}
+      {isAdvance && invoice.advance && (
+        <div role="alert" className="alert alert-info alert-soft text-sm">
+          Anticipo recibido el {invoice.advance.paidAt.slice(0, 10)}
+          {invoice.advance.orderFolio ? ` para el pedido ${invoice.advance.orderFolio}` : ""}.{" "}
+          {isDraft
+            ? "Timbralo para que quede como saldo a favor del cliente."
+            : `Por aplicar ${money(invoice.advance.available)} · aplicado ${money(invoice.advance.applied)}. Se aplica al capturar la factura de la venta (sección Anticipos).`}
+        </div>
+      )}
+      {invoice.kind === "invoice" && invoice.advances?.length > 0 && (
+        <div role="alert" className="alert alert-info alert-soft text-sm">
+          Anticipos aplicados (relación 07):{" "}
+          {invoice.advances.map((item) => (
+            <Link key={item.advanceId} href={invoiceHref(item.advanceId, "advance")} className="link mr-2 font-mono">
+              {item.folio} ({money(item.amount)})
+            </Link>
+          ))}
+          {isDraft ? "Al timbrar se emiten sus notas de aplicación (forma 30)." : ""}
+        </div>
       )}
       {!isNote && invoice.related?.relationType === "04" && (
         <div role="alert" className="alert alert-info alert-soft text-sm">
@@ -241,6 +286,11 @@ export default function InvoiceView({ invoice, can }: { invoice: IInvoice; can: 
             {invoice.related.folio}
           </Link>{" "}
           · UUID relacionado {invoice.related.uuid}
+          {invoice.advanceId && (
+            <Link href={invoiceHref(invoice.advanceId, "advance")} className="link ml-2">
+              ver anticipo
+            </Link>
+          )}
           {invoice.returnIds.map((id) => (
             <Link key={id} href={`${SALE_RETURNS_PATH}?id=${encodeURIComponent(id)}`} className="link ml-2">
               ver devolución
@@ -249,7 +299,7 @@ export default function InvoiceView({ invoice, can }: { invoice: IInvoice; can: 
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        {isDraft && can.update && !isNote && !invoice.global && (
+        {isDraft && can.update && !notInvoice && !invoice.global && (
           <Link href={`${INVOICES_PATH}?id=${encodeURIComponent(invoice.id)}&view_type=form`} className="btn btn-sm">
             <Pencil className="size-4" />
             Editar
@@ -261,30 +311,36 @@ export default function InvoiceView({ invoice, can }: { invoice: IInvoice; can: 
             Borrar
           </button>
         )}
-        {isDraft && can.stamp && (
+        {isDraft && can.confirm && (
+          <button type="button" className="btn btn-sm" onClick={confirm}>
+            <CheckCircle2 className="size-4" />
+            Confirmar
+          </button>
+        )}
+        {((isDraft && can.confirm) || invoice.status === "confirmed") && can.stamp && (
           <button type="button" className="btn btn-primary btn-sm" onClick={stamp}>
             <Stamp className="size-4" />
             Timbrar
           </button>
         )}
-        {invoice.status === "stamped" && !isNote && can.creditNote && (invoice.balance > 0 || !!invoice.global) && (
+        {invoice.status === "stamped" && !notInvoice && can.creditNote && (invoice.balance > 0 || !!invoice.global) && (
           <button type="button" className="btn btn-sm" onClick={() => setCrediting(true)}>
             <FileMinus className="size-4" />
             Nota de crédito
           </button>
         )}
-        {invoice.status === "stamped" && !isNote && can.payment && invoice.balance > 0 && (
+        {invoice.status === "stamped" && !notInvoice && can.payment && invoice.balance > 0 && (
           <Link href={newPaymentHref(invoice.client.id, invoice.id)} className="btn btn-sm">
             Registrar pago
           </Link>
         )}
-        {invoice.status === "stamped" && !isNote && invoice.balance + 0.005 < invoice.total && (
+        {invoice.status === "stamped" && !notInvoice && invoice.balance + 0.005 < invoice.total && (
           <Link href={`${PAYMENTS_PATH}?invoiceId=${invoice.id}`} className="btn btn-ghost btn-sm">
             Ver pagos
           </Link>
         )}
         {invoice.status === "stamped" &&
-          !isNote &&
+          !notInvoice &&
           can.cancel &&
           can.create &&
           !invoice.substitutedBy &&
@@ -300,7 +356,7 @@ export default function InvoiceView({ invoice, can }: { invoice: IInvoice; can: 
             Consultar estatus en el SAT
           </button>
         )}
-        {invoice.status === "stamped" && can.cancel && (
+        {(invoice.status === "stamped" || invoice.status === "confirmed") && can.cancel && (
           <button type="button" className="btn btn-ghost btn-sm text-error" onClick={() => setCancelling(true)}>
             <Ban className="size-4" />
             Cancelar
@@ -366,6 +422,10 @@ export default function InvoiceView({ invoice, can }: { invoice: IInvoice; can: 
           </dd>
         </div>
         <div>
+          <dt className="text-base-content/60">Moneda</dt>
+          <dd>{invoice.currency === "MXN" ? "MXN" : `${invoice.currency} · tipo de cambio ${rateText(invoice.exchangeRate)}`}</dd>
+        </div>
+        <div>
           <dt className="text-base-content/60">Uso del CFDI</dt>
           <dd>{invoice.cfdiUse}</dd>
         </div>
@@ -386,11 +446,11 @@ export default function InvoiceView({ invoice, can }: { invoice: IInvoice; can: 
             )}
           </dd>
         </div>
-        {invoice.status === "stamped" && !isNote && (
+        {invoice.status === "stamped" && !notInvoice && (
           <div>
             <dt className="text-base-content/60">Saldo</dt>
             <dd className={invoice.overdue ? "text-error font-medium" : ""}>
-              {moneyText(invoice.balance)} · {invoice.overdue ? "Vencida" : INVOICE_PAYMENT_LABELS[invoice.paymentStatus]}
+              {money(invoice.balance)} · {invoice.overdue ? "Vencida" : INVOICE_PAYMENT_LABELS[invoice.paymentStatus]}
             </dd>
           </div>
         )}
@@ -429,19 +489,19 @@ export default function InvoiceView({ invoice, can }: { invoice: IInvoice; can: 
                 <td className="text-xs">
                   {line.satUnitKey} · {line.unitName}
                 </td>
-                <td className="text-right tabular-nums">{moneyText(line.unitPrice)}</td>
-                <td className="text-right tabular-nums">{line.discountAmount ? moneyText(line.discountAmount) : "-"}</td>
+                <td className="text-right tabular-nums">{money(line.unitPrice)}</td>
+                <td className="text-right tabular-nums">{line.discountAmount ? money(line.discountAmount) : "-"}</td>
                 <td className="text-xs">
                   {(line.taxes ?? []).length
                     ? line.taxes.map((tax) => (
                         <div key={tax.label} className={tax.kind === "withholding" ? "text-error" : ""}>
                           {tax.label}
-                          {tax.factorType !== "Exento" ? ` ${tax.kind === "withholding" ? "−" : ""}${moneyText(tax.amount)}` : ""}
+                          {tax.factorType !== "Exento" ? ` ${tax.kind === "withholding" ? "−" : ""}${money(tax.amount)}` : ""}
                         </div>
                       ))
                     : "Sin impuestos"}
                 </td>
-                <td className="text-right tabular-nums">{moneyText(line.amount)}</td>
+                <td className="text-right tabular-nums">{money(line.amount)}</td>
               </tr>
             ))}
           </tbody>
@@ -450,25 +510,25 @@ export default function InvoiceView({ invoice, can }: { invoice: IInvoice; can: 
               <td colSpan={9} className="text-right">
                 Subtotal
               </td>
-              <td className="text-right tabular-nums">{moneyText(invoice.subtotal)}</td>
+              <td className="text-right tabular-nums">{money(invoice.subtotal)}</td>
             </tr>
             {invoice.discountTotal > 0 && (
               <tr>
                 <td colSpan={9} className="text-right">
                   Descuento
                 </td>
-                <td className="text-right tabular-nums">−{moneyText(invoice.discountTotal)}</td>
+                <td className="text-right tabular-nums">−{money(invoice.discountTotal)}</td>
               </tr>
             )}
             {(invoice.taxSummary ?? []).map((tax) => (
               <tr key={`${tax.kind}-${tax.label}`}>
                 <td colSpan={9} className="text-right">
                   {tax.label}
-                  {tax.label.includes("exento") ? ` (base ${moneyText(tax.base)})` : ""}
+                  {tax.label.includes("exento") ? ` (base ${money(tax.base)})` : ""}
                 </td>
                 <td className={`text-right tabular-nums ${tax.kind === "withholding" ? "text-error" : ""}`}>
                   {tax.kind === "withholding" ? "−" : ""}
-                  {moneyText(tax.amount)}
+                  {money(tax.amount)}
                 </td>
               </tr>
             ))}
@@ -476,7 +536,7 @@ export default function InvoiceView({ invoice, can }: { invoice: IInvoice; can: 
               <td colSpan={9} className="text-right">
                 Total
               </td>
-              <td className="text-right tabular-nums">{moneyText(invoice.total)}</td>
+              <td className="text-right tabular-nums">{money(invoice.total)}</td>
             </tr>
           </tfoot>
         </table>
@@ -489,7 +549,7 @@ export default function InvoiceView({ invoice, can }: { invoice: IInvoice; can: 
             <Link key={note.id} href={invoiceHref(note.id, "credit_note")} className="flex items-center gap-1">
               <span className="link font-mono">{note.folio ?? "(borrador)"}</span>
               <span className="text-base-content/60">
-                {note.reason ? CREDIT_REASON_LABELS[note.reason] : ""} · {moneyText(note.total)}
+                {note.reason ? CREDIT_REASON_LABELS[note.reason] : ""} · {money(note.total)}
               </span>
               <span className={`badge badge-soft badge-xs ${INVOICE_STATUS_BADGE[note.status]}`}>{INVOICE_STATUS_LABELS[note.status]}</span>
             </Link>

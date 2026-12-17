@@ -63,10 +63,8 @@ export default function TopBarNav({
             className="menu menu-sm dropdown-content bg-base-100 rounded-box z-10 mt-3 w-56 p-2 shadow"
           >
             <NavMenuItems items={menu} />
-            <ConditionalRender cond={context === "admin"}>
-              <hr className="my-2 border border-base-200" />
-              <NavItem label="Configuración" route="/app/settings" />
-            </ConditionalRender>
+            <hr className="my-2 border border-base-200" />
+            <NavItem label={context === "tenant" ? "Ajustes" : "Configuración"} route="/app/settings" />
           </ul>
         </div>
         <ConditionalRender cond={!!companyName}>

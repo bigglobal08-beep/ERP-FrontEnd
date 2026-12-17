@@ -1,3 +1,4 @@
+import { Settings } from "lucide-react";
 import type { ReactNode } from "react";
 import EmployeePasswordPrompt from "@/components/employeeSelf/EmployeePasswordPrompt";
 import TemporaryPasswordCard from "@/components/login/TemporaryPasswordCard";
@@ -65,7 +66,10 @@ export default async function TenantShell({ children }: { children: ReactNode })
 
   return (
     <div className="flex-1 flex min-h-0 w-min-0 overflow-hidden">
-      <SidebarNav menu={menu} />
+      <SidebarNav
+        menu={menu}
+        footer={<NavItem label="Ajustes" route="/app/settings" icon={<Settings className="size-4" aria-hidden="true" />} />}
+      />
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
         <TopBarNav
           name={user.name}

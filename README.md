@@ -2,6 +2,64 @@
 
 Front del ERP multiempresa: panel del administrador (`admin.<BASE_DOMAIN>`) y app de cada empresa (`<slug>.<BASE_DOMAIN>`). Las reglas de trabajo, el stack y los patrones están en [CLAUDE.md](CLAUDE.md).
 
+## Estado actual y pendientes
+
+Actualizado: **17/12/2026**.
+
+**Criterio de lectura:** este resumen reúne el estado vigente al cierre del 17/12/2026. Las entradas de la bitácora conservan el historial; sus listas antiguas pueden mencionar como pendientes funciones implementadas después. Implementado no significa validado en navegador, con servicios reales o desplegado.
+
+### Progreso de esta sesión
+
+- [x] **Ajustes por empresa**: acceso fijo al pie del menú y en móvil, independiente de los módulos contratados. Ruta `/app/settings`; «Configuración» se conserva para las opciones de los módulos.
+- [x] **Ajustes → Correo** (`/app/settings/email`): SMTP general del tenant, fuera de Configuración de Facturación. Solo el dueño consulta, guarda y prueba la cuenta. Se conserva la contraseña cifrada y el almacenamiento existente; no requiere migración.
+- [x] **Ajustes → Timbrado fiscal** (`/app/settings/billing`): tarjeta propia y formulario trasladado del perfil, exclusivo del dueño. Conserva proveedor, ambiente, emisor, CSD y acciones de prueba/consulta/cancelación de CFDI. No requiere contratar un módulo adicional ni volver a capturar credenciales.
+- [x] **Correo de Compras y Ventas**: botón en cotizaciones y órdenes guardadas, destinatarios sugeridos del contacto principal y correo general, copias, mensaje y PDF comercial. Usa el SMTP del tenant, exige guardar los cambios y no permite documentos cancelados.
+- [x] **Permisos y trazabilidad**: operación `email` en Compras/Ventas con base Editar, alcance por sucursal y restricción de PDF si Ventas oculta precios o descuentos. Historial de los últimos 50 resultados SMTP por documento, con fecha, usuario, destinatarios y error si corresponde.
+- [x] **Diálogo de correo compartido** con Facturación. Enviar correo no cambia el estado de la orden; «Marcar como enviada» sigue siendo otra acción. El envío manual no depende del envío automático al timbrar.
+- [x] **Comité — moneda y tipo de cambio** en Configuración de Facturación (antes en Ventas); su edición usa el permiso `invoicing-settings`. Token de Banxico **por empresa** (decidido). Textos: «Vender y facturar también en dólares» y «Guardar configuración de moneda».
+- [x] **Comité — Confirmar antes de timbrar** en facturas (y global), notas de crédito y anticipos de cliente: borrador → **confirmada** (toma folio, ya no se edita, `confirmedAt/By`) → timbrada con el mismo folio. Cancelar una confirmada no va al SAT y el folio queda usado. Operación nueva `confirm`; timbrar un borrador exige `confirm` y `stamp`. En proveedores, «Registrar» pasa a «Confirmar».
+- [x] **Comité — facturas de proveedor desde la orden de compra**: botones «Crear factura» (sin XML, con lo recibido sin facturar, precios e impuestos de la orden) y «Subir XML del proveedor», en la orden y en la lista (varias órdenes del mismo proveedor y moneda). El XML se adjunta después (`POST /:id/xml`); configuración `supplierRequireXml` (por defecto sí; no aplica a extranjeros).
+- [x] **Saltos de línea**: `* text=auto eol=lf` en `.gitattributes` de ambos repos; los archivos modificados se regresaron a LF.
+
+### Validación registrada
+
+- Pasaron `npm run typecheck` en ambos repositorios y ESLint de los archivos modificados del frontend.
+- No se enviaron correos reales ni se verificaron visualmente estas pantallas durante la implementación.
+- Hubo una ejecución anterior de `tenant-email-settings.test.ts` e `invoices.test.ts` (18 pruebas aprobadas), previa al traslado de Timbrado fiscal y al correo de órdenes. Ese resultado **no valida los últimos cambios**.
+- **Las pruebas de integración las ejecuta el desarrollador.** El agente no debe iniciarlas, tampoco fuera del sandbox; su revisión queda en tipos y ESLint, salvo petición explícita posterior.
+- Cambios locales sin commits ni push. No se realizó despliegue ni se modificaron servidores o bases reales.
+
+### Pendientes inmediatos de validación (desarrollador)
+
+- [ ] **Ajustes y acceso:** revisar menú de escritorio/móvil, tarjetas y rutas directas; dueño con acceso y usuario/empleado sin acceso a la administración de SMTP y timbrado. Confirmar que funcionan sin módulos contratados y que el perfil ya no muestra timbrado.
+- [ ] **SMTP existente:** comprobar que aparece la cuenta guardada y que guardar sin contraseña nueva conserva la actual. Probar conexión/envío con la cuenta real y el aviso al desactivar SMTP o usar credenciales incorrectas.
+- [ ] **Compra al proveedor y venta al cliente:** enviar cotización y orden confirmada, editar destinatarios y copias, agregar mensaje y reenviar; verificar Responder a, copia oculta e historial de éxito/error. Revisar que el estado se conserve.
+- [ ] **PDF comercial adjunto:** revisar datos, importes, moneda, descuentos, impuestos, notas, acentos, textos largos y varias páginas.
+- [ ] **Bloqueos:** probar cambios sin guardar, orden cancelada, permiso `email` denegado, otra sucursal/empresa y precios o descuentos ocultos en Ventas. Revisar la asignación de la nueva operación en Usuarios → Permisos.
+- [ ] **Regresión de Facturación:** correo de facturas, notas y complementos desde el diálogo compartido; guardar/probar proveedor y cargar CSD desde la nueva ubicación, usando el ambiente de pruebas para timbrar.
+- [ ] **Servicios, USD, anticipos y proveedores:** validar los cambios anteriores con XML reales y los flujos de facturas/notas de proveedor, programación → autorización → pago, complemento de proveedor y cuentas por pagar. Siguen pendientes de validación; no son funcionalidades por comenzar.
+- [ ] Revisar las rutas del menú y permisos de `supplier-invoices`, `supplier-credit-notes`, `supplier-payments`, `payables`, `customer-advances` y `statements` bajo `/app/invoicing/`.
+- [ ] **Confirmar y factura de proveedor sin XML:** correr `invoices.test.ts` (caso «confirmar…») y `supplier-invoicing.test.ts` (ya pasó tras corregir el orden de las órdenes); asignar la operación «Confirmar» en facturas, notas y anticipos de cliente; probar en navegador confirmar → timbrar, cancelar confirmada, «Crear factura» desde la OC y adjuntar el XML.
+
+### Pendientes de producto y decisiones
+
+- [ ] Decidir con el comité si una factura confirmada (sin timbrar) puede regresar a borrador con el mismo folio; hoy solo se cancela.
+- [ ] Mostrar las retenciones del cliente en los renglones nuevos del pedido antes de guardar.
+- [ ] Definir con el comité los permisos por campo pendientes; decidir el tratamiento del saldo de facturas con cancelación solicitada.
+- [ ] **Siguiente: Flota** (vehículos, choferes y remolques) y después **Carta Porte**. Antes de programar, definir por colección: plantilla/búsqueda avanzada, estados de flujo con fechas para KPI, permisos de vista y flujo, campos del SAT y políticas configurables. Evidencia de entrega y KPI siguen en la planificación.
+- [ ] Cerrar el manual de usuario de Facturación; marca de agua para CFDI de pruebas, personalización de PDFs y folio inicial por serie.
+- [ ] Pendientes heredados por revisar: sesión expirada/errores cuando la API no responde, cierre de sesiones al cambiar contraseña, «Olvidé mi contraseña», filtros favoritos, compras por empaque/unidad de compra y kardex avanzado. No se trabajaron en esta sesión.
+- [ ] Cobro del ERP a las empresas con Stripe: definir primero el modelo comercial. Es distinto del timbrado fiscal del tenant.
+
+### Archivos de referencia para retomar
+
+- Navegación: `src/components/ui/navigation/TenantShell.tsx` y `TopBarNav.tsx`.
+- Ajustes: `src/app/tenant/app/settings/`, `src/components/settings/TenantEmailSettingsForm.tsx`, `src/app/actions/tenantSettings-actions.ts` y `tenantBilling-actions.ts`.
+- Correo compartido: `src/components/ui/email/DocumentEmailDialog.tsx` y `OrderEmailButton.tsx`; `src/components/invoices/EmailDialog.tsx` conserva la adaptación fiscal y la bitácora.
+- Órdenes: formularios/páginas en `src/components/purchases/` y `src/components/sales/`; acciones `purchases-actions.ts` y `sales-actions.ts`; interfaces en `src/lib/purchases/` y `src/lib/sales/`.
+
+---
+
 ## Bitácora de cambios y pendientes
 
 ### 03/12/2026
@@ -528,6 +586,62 @@ Módulo `sale-sale`. En el admin, hijos `/app/sales/quotations`, `/app/sales/ord
 - [ ] En el pedido, mostrar la retención del cliente en los renglones nuevos antes de guardar (hoy aparece al guardar).
 - [ ] Siguiente del plan: ¿servicios en Ventas?, multimoneda (USD), anticipos, saldo a favor y estado de cuenta.
 - [ ] Manual de usuario de Facturación; menores (marca de agua en pruebas, personalización de PDFs).
+
+### 17/12/2026: servicios, multimoneda, anticipos, estado de cuenta y Proveedores (cuentas por pagar)
+
+- **Servicios**: grupo Servicios en Configuración de Ventas; etiqueta de servicio en el pedido y botón "Servicios realizados (n)".
+- **Multimoneda**: `CurrencySettings.tsx` en Configuración de Ventas (fuente manual o Banxico, sincronizar, capturar "Pesos por dólar («Para pagos»)"); moneda y tipo de cambio en pedidos, productos, facturas y cobros (`lib/currency.ts`).
+- **Anticipos y estado de cuenta**: `AdvanceForm.tsx`, `StatementPage.tsx`, páginas `customer-advances` y `statements`; saldo a favor en cuentas por cobrar; en el cobro, el sobrante se registra como anticipo.
+- **Proveedores (cuentas por pagar)** (`components/payables/`, `lib/payables/`, `app/actions/payables-actions.ts`):
+  - **Facturas y notas de proveedor** (`SupplierInvoicesPage`, `SupplierInvoiceUpload`, `SupplierInvoiceView`): subir el XML (vista previa del emisor y total), borrador para elegir órdenes de compra y cantidades por renglón o marcar como gasto con categoría; diferencia contra las órdenes; registrar, cancelar, estatus SAT, descargar XML; pagos y notas de la factura.
+  - **Pagos a proveedores** (`SupplierPaymentsPage`, `SupplierPaymentForm`, `SupplierPaymentView`): programar (facturas con saldo libre y pronto pago sugerido), autorizar o quitar autorización, pagar (día, referencia, cuenta, tipo de cambio), cancelar y subir el complemento del proveedor.
+  - **Cuentas por pagar** (`PayablesPage`): saldo por proveedor, antigüedad y programado.
+  - **Compras**: casillas en la lista de órdenes y botón **Facturar (subir XML del proveedor)** con las órdenes elegidas (mismo proveedor y moneda).
+  - **Configuración de Facturación**: sección "Proveedores" (diferencia aceptada y si los pagos se autorizan). La página ya no exige Ventas.
+  - Descargas en `app/tenant/app/invoicing/download` (`kind=supplier-xml` y `supplier-rep`).
+
+**Pendientes (siguiente sesión)**
+- [ ] Revisar en el menú las rutas `/app/invoicing/supplier-invoices`, `supplier-credit-notes`, `supplier-payments`, `payables`, `customer-advances` y `statements`; otorgar los permisos nuevos.
+- [ ] Probar en el navegador el flujo de proveedores con XML reales.
+- [ ] **Flota** y **Carta Porte**; manual de usuario de Facturación; menores (marca de agua, personalización de PDFs).
+
+### 17/12/2026: Configuración general de cada empresa y correo SMTP
+
+- Acceso fijo **Configuración** al pie del menú de empresa y en el menú móvil, sin módulo contratable.
+- **Configuración → Correo** (`/app/settings/email`): SMTP, remitente, copias, envío automático y prueba de correo. Solo el dueño puede consultar, guardar y probar; el backend lo valida sin exigir módulos.
+- Se retira el formulario de correo de Configuración de Facturación. La API usa `GET/PATCH /tenant/settings/email` y `POST /tenant/settings/email/test`.
+- Se conserva el almacenamiento existente y la contraseña cifrada: no requiere migración. Facturación continúa usando el mismo correo.
+
+### 17/12/2026: Timbrado fiscal en Configuración de la empresa
+
+- Se mueve la configuración del proveedor de timbres del perfil a **Configuración → Timbrado fiscal** (`/app/settings/billing`), con tarjeta propia junto a Correo y sin exigir módulos contratados.
+- Conserva la restricción al dueño en la página y en la API, así como las acciones existentes: guardar, probar conexión, cargar CSD, timbrar prueba, consultar y cancelar CFDI.
+- Las acciones revalidan la nueva página. Se conserva la configuración existente sin migración; el perfil queda para los datos personales y la contraseña.
+- Pruebas de integración a cargo del desarrollador.
+
+### 17/12/2026: Ajustes generales de la empresa
+
+- El acceso fijo del tenant y el título de `/app/settings` ahora dicen **Ajustes**, también en móvil. Sus tarjetas son **Correo** y **Timbrado fiscal**.
+- Se actualizan las referencias a **Ajustes → Correo** y **Ajustes → Timbrado fiscal**. Las rutas se conservan; las configuraciones de los módulos mantienen su nombre.
+
+### 17/12/2026: Correo de cotizaciones y órdenes de compra/venta
+
+- Botón **Enviar por correo** en las fichas guardadas de Compras y Ventas (salvo canceladas); exige guardar los cambios primero.
+- Diálogo compartido con Facturación: propone el contacto principal y el correo general del proveedor/cliente; permite destinatarios, copias y mensaje. Pide confirmación y adjunta el PDF comercial generado con la orden guardada.
+- API: `GET/POST /tenant/purchases/orders/:id/email` y `GET/POST /tenant/sales/orders/:id/email`. Usa el SMTP de **Ajustes → Correo**, incluidas las copias ocultas y Responder a.
+- Operación **Enviar por correo** (`email`) en los permisos de Compras y Ventas, con base Editar. Valida sesión, módulos y sucursales; Ventas impide enviar si precios o descuentos están ocultos.
+- Conserva el estado del documento: **Marcar como enviada** sigue siendo una acción aparte. El envío manual no depende de "enviar automáticamente al timbrar".
+- Guarda los últimos 50 resultados de SMTP (correctos o fallidos) en `emails`, con destinatarios, fecha y usuario. Las fichas muestran **Envíos por correo**. No exige migración.
+- **Validación manual/integración a cargo del desarrollador:** enviar compra al proveedor y venta al cliente, revisar PDF (acentos, textos largos y varias páginas), destinatarios propuestos, copias, SMTP desactivado o con error, historial, reenvío, bloqueo sin permisos/sucursal y órdenes canceladas. Comprobar también correo de facturas tras compartir el diálogo. No se enviaron correos reales durante la implementación.
+
+### 17/12/2026 (tarde): cambios del comité — Confirmar antes de timbrar, moneda en Facturación y facturas de proveedor desde la OC
+
+- **Confirmar**: estado «Confirmada» (badge info) y filtro «Confirmadas (por timbrar)» en facturas. En la ficha (`InvoiceView`): botón **Confirmar** (borrador → folio), **Timbrar** también para confirmadas, y **Cancelar** de una confirmada solo con motivo (sin SAT). Acción `confirmInvoice`; `InvoiceOperations.confirm`.
+- **Moneda y tipo de cambio**: `CurrencySettings` se movió a `components/invoices/` y se muestra en Configuración de Facturación (ya no en Ventas). Textos «Vender y facturar también en dólares» y «Guardar configuración de moneda». La página de Configuración de Facturación ya no exige Ventas.
+- **Factura de proveedor desde la OC**: `components/payables/CreateSupplierInvoiceButton.tsx` («Crear factura», sin XML). En la orden: «Crear factura», «Subir XML del proveedor» y «Facturas del proveedor». En la lista de órdenes, con selección: los mismos dos botones (avisa si mezclas proveedores o monedas).
+- **Factura sin XML** (`SupplierInvoiceView`): aviso, botón «Adjuntar XML del proveedor», conceptos de las órdenes y marca «Sin XML» en la lista. En proveedores, «Registrar» pasa a «Confirmar».
+- **Configuración de Facturación → Proveedores**: interruptor «Pedir el XML del proveedor para confirmar sus facturas».
+- **`.gitattributes`** nuevo: `* text=auto eol=lf`.
 
 ---
 

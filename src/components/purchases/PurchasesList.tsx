@@ -1,16 +1,22 @@
 "use client";
 
+import { FileUp } from "lucide-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
 import ListLayout, { ListBody, STICKY_HEAD, TABLE_WRAPPER } from "@/components/ui/list/ListLayout";
 import ListToolbar from "@/components/ui/list/ListToolbar";
 import Pagination from "@/components/ui/list/Pagination";
 import SortableHeader from "@/components/ui/list/SortableHeader";
 import { PendingSwap } from "@/components/ui/navigation/PendingNavigation";
+import CreateSupplierInvoiceButton from "@/components/payables/CreateSupplierInvoiceButton";
+import SelectionBar from "@/components/ui/list/SelectionBar";
+import useListSelection from "@/components/ui/list/useListSelection";
 import PageTitle from "@/components/ui/PageTitle";
 import { TableSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StateMessage from "@/components/ui/StateMessage";
 import { listHref } from "@/lib/listParams";
+import { uploadSupplierInvoiceHref } from "@/lib/payables/routes";
 import type { FilterGroup } from "@/lib/listSearch";
 import { deliveryCounter, PURCHASE_STATUS_BADGE, PURCHASE_STATUS_LABELS, purchaseMoney, type IPurchaseOrder } from "@/lib/purchases/interface";
 import PurchasesActions from "./PurchasesActions";
@@ -29,6 +35,7 @@ export default function PurchasesList({
   branchFilter,
   buyers,
   canCreate,
+  canInvoice = false,
 }: {
   view: PurchaseView;
   orders: IPurchaseOrder[];
@@ -41,11 +48,40 @@ export default function PurchasesList({
   buyers: { id: string; name: string }[];
   // Crear cotizaciones (permiso y acción de la vista)
   canCreate: boolean;
+  // Subir la factura del proveedor de varias órdenes elegidas (Facturación → Facturas de proveedor)
+  canInvoice?: boolean;
 }) {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const path = purchasePath(view);
   const detailHref = (id: string) => listHref(path, searchParams, { id });
   const isOrders = view === "orders";
+  // Selección para facturar: solo órdenes confirmadas con algo sin facturar
+  const selectable = isOrders && canInvoice;
+  const billable = (order: IPurchaseOrder) => ["confirmed", "partial", "done"].includes(order.status) && order.billingStatus !== "full";
+  const selection = useListSelection(
+    selectable ? orders.filter(billable).map((order) => order.id) : [],
+    selectable ? orders.filter(billable).length : 0,
+    searchParams.toString(),
+  );
+  const [invoiceError, setInvoiceError] = useState("");
+  const chosen = orders.filter((order) => selection.isSelected(order.id));
+  // Una factura es de un solo proveedor y una moneda
+  const chosenProblem =
+    new Set(chosen.map((order) => order.supplier.id)).size > 1
+      ? "Elige órdenes de un solo proveedor."
+      : new Set(chosen.map((order) => order.currency)).size > 1
+        ? "Elige órdenes de la misma moneda."
+        : "";
+  const invoiceSelected = () => {
+    if (chosenProblem) return setInvoiceError(chosenProblem);
+    router.push(
+      uploadSupplierInvoiceHref(
+        "invoice",
+        chosen.map((order) => order.id),
+      ),
+    );
+  };
 
   return (
     <ListLayout>
@@ -58,6 +94,25 @@ export default function PurchasesList({
         actions={<PurchasesActions view={view} canImport={canCreate} />}
       />
       <ListBody>
+        {selectable && !!selection.ids.length && (
+          <div className="flex flex-wrap items-center gap-2">
+            <SelectionBar selection={selection} noun="órdenes" />
+            {chosenProblem ? (
+              <span className="text-warning mb-2 text-sm">{chosenProblem}</span>
+            ) : (
+              <CreateSupplierInvoiceButton
+                orderIds={chosen.map((order) => order.id)}
+                folios={chosen.map((order) => order.folio)}
+                className="btn btn-primary btn-xs mb-2"
+                onError={setInvoiceError}
+              />
+            )}
+            <button type="button" className="btn btn-xs mb-2" onClick={invoiceSelected}>
+              <FileUp className="size-3.5" /> Subir XML del proveedor
+            </button>
+            {invoiceError && <span className="text-error mb-2 text-sm">{invoiceError}</span>}
+          </div>
+        )}
         <PendingSwap skeleton={<TableSkeleton rows={10} columns={isOrders ? 11 : 9} />}>
           {!orders.length ? (
             <StateMessage message={isOrders ? "Sin órdenes de compra." : "Sin cotizaciones."} />
@@ -66,6 +121,20 @@ export default function PurchasesList({
               <table className="table table-sm">
                 <thead className={STICKY_HEAD}>
                   <tr>
+                    {selectable && (
+                      <th className="w-8">
+                        <input
+                          type="checkbox"
+                          className="checkbox checkbox-sm"
+                          aria-label="Seleccionar las órdenes por facturar de la página"
+                          checked={selection.allOnPage}
+                          ref={(input) => {
+                            if (input) input.indeterminate = selection.someOnPage;
+                          }}
+                          onChange={selection.togglePage}
+                        />
+                      </th>
+                    )}
                     <SortableHeader field="folio" label="Folio" />
                     <SortableHeader field="supplier" label="Proveedor" />
                     <th>Referencia</th>
@@ -81,7 +150,23 @@ export default function PurchasesList({
                 </thead>
                 <tbody>
                   {orders.map((order) => (
-                    <tr key={order.id} className="hover:bg-base-200">
+                    <tr key={order.id} className={`hover:bg-base-200 ${selection.isSelected(order.id) ? "bg-base-200" : ""}`}>
+                      {selectable && (
+                        <td>
+                          {billable(order) && (
+                            <input
+                              type="checkbox"
+                              className="checkbox checkbox-sm"
+                              aria-label={`Seleccionar ${order.folio}`}
+                              checked={selection.isSelected(order.id)}
+                              onChange={() => {
+                                setInvoiceError("");
+                                selection.toggle(order.id);
+                              }}
+                            />
+                          )}
+                        </td>
+                      )}
                       <td className="whitespace-nowrap">
                         <Link href={detailHref(order.id)} className="link link-hover font-mono text-sm">
                           {order.folio}

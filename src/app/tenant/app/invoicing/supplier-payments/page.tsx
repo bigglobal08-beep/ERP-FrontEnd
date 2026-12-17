@@ -1,12 +1,7 @@
-import PageTitle from "@/components/ui/PageTitle";
-import StateMessage from "@/components/ui/StateMessage";
+import SupplierPaymentsPage from "@/components/payables/SupplierPaymentsPage";
+import type { RawSearchParams } from "@/lib/listParams";
 
-// Pagos a proveedor: próximamente (cuentas por pagar; requerirá Compras).
-export default function PageSupplierPayments() {
-  return (
-    <>
-      <PageTitle title="Pagos a proveedor" />
-      <StateMessage message="Próximamente: Registrar lo que pagas a tus proveedores, aplicarlo a sus facturas y recibir sus complementos de pago." />
-    </>
-  );
+// Pagos a proveedores: lista, ?id= la ficha y ?view_type=form programar (o cambiar con &id=).
+export default function PageSupplierPayments({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
+  return <SupplierPaymentsPage searchParams={searchParams} />;
 }

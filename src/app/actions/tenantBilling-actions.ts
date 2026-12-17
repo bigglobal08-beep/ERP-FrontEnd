@@ -11,10 +11,10 @@ import type {
   SaveBillingInput,
 } from "@/lib/swSapien/interface";
 
-// Configuración de facturación de la empresa desde el perfil de su dueño. La empresa sale de la sesión del
+// Configuración de facturación de la empresa desde Ajustes › Timbrado fiscal. La empresa sale de la sesión del
 // host (cookie de empresa en apiRequest), nunca de un dato del navegador. Solo el dueño: el back lo valida
 // Ruta real en disco: el proxy reescribe /app hacia /tenant/app
-const revalidate = { path: "/tenant/app/profile", type: "page" } as const;
+const revalidate = { path: "/tenant/app/settings/billing", type: "page" } as const;
 
 export async function fetchTenantBilling() {
   return runAction(() => apiRequest<ISwSapienSettings | null>("GET", "/tenant/settings/billing"));

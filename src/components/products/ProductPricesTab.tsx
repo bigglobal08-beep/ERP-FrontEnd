@@ -3,6 +3,7 @@
 import { useWatch } from "react-hook-form";
 import FieldNumber from "@/components/ui/form/FieldNumber";
 import FieldOne2many from "@/components/ui/form/FieldOne2many";
+import FieldSelect from "@/components/ui/form/FieldSelect";
 import FieldText from "@/components/ui/form/FieldText";
 import { priceWithTaxes, type ITax } from "@/lib/taxes/interface";
 import type { IUom } from "@/lib/uoms/interface";
@@ -24,7 +25,9 @@ export default function ProductPricesTab({ uoms, taxes }: { uoms: IUom[]; taxes:
   const saleTaxes = taxes.filter((tax) => (saleTaxIds ?? []).includes(tax.id));
   const withTaxes = (index: number) => {
     const price = pricelist?.[index]?.fixedPrice;
-    return typeof price === "number" ? money.format(priceWithTaxes(price, saleTaxes)) : "-";
+    if (typeof price !== "number") return "-";
+    const currency = pricelist?.[index]?.currency ?? "MXN";
+    return `${money.format(priceWithTaxes(price, saleTaxes))}${currency === "MXN" ? "" : ` ${currency}`}`;
   };
   const base = uoms.find((uom) => uom.id === baseUomId);
   const baseAbbr = base?.abbreviation ?? "unidades base";
@@ -38,7 +41,7 @@ export default function ProductPricesTab({ uoms, taxes }: { uoms: IUom[]; taxes:
       addLabel="Agregar precio"
       emptyText="Sin precios de venta."
       max={50}
-      newRow={() => ({ id: "", name: "", fixedPrice: null, minQty: 0 })}
+      newRow={() => ({ id: "", name: "", fixedPrice: null, minQty: 0, currency: "MXN" as const })}
       columns={[
         {
           key: "name",
@@ -59,9 +62,23 @@ export default function ProductPricesTab({ uoms, taxes }: { uoms: IUom[]; taxes:
         },
         {
           key: "fixedPrice",
-          label: "Precio fijo (MXN)",
+          label: "Precio fijo",
           className: "min-w-36",
           render: (path) => <FieldNumber<Values> name={`${path}.fixedPrice` as "pricelist.0.fixedPrice"} widget="monetary" currency="MXN" />,
+        },
+        {
+          key: "currency",
+          label: "Moneda",
+          className: "min-w-28",
+          render: (path) => (
+            <FieldSelect<Values>
+              name={`${path}.currency` as "pricelist.0.currency"}
+              options={[
+                { value: "MXN", label: "MXN" },
+                { value: "USD", label: "USD" },
+              ]}
+            />
+          ),
         },
         {
           key: "withTaxes",

@@ -59,6 +59,8 @@ export interface IProductPrice {
   name: string;
   fixedPrice: number;
   minQty: number;
+  // Moneda del precio (MXN por omisión); en un pedido en otra moneda se convierte con su tipo de cambio
+  currency?: "MXN" | "USD";
 }
 
 // Empaque del producto (Caja = 25 piezas): contenido en unidades base. id vacío = renglón nuevo
