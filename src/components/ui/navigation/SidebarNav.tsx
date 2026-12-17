@@ -29,7 +29,7 @@ export default function SidebarNav({
     <aside
       data-collapsed={collapsed}
       onClickCapture={expandOnGroupClick}
-      className={`${collapsed ? "w-16" : "w-52"} shrink-0 border-r border-base-200 md:flex flex-col min-h-0 hidden overflow-x-hidden transition-[width] duration-200`}
+      className={`${collapsed ? "w-16" : "w-64"} shrink-0 border-r border-base-200 md:flex flex-col min-h-0 hidden overflow-x-hidden transition-[width] duration-200`}
     >
       <div
         className={`h-16 shrink-0 flex items-center border-b border-base-200 px-3 ${collapsed ? "justify-center" : "justify-between"}`}

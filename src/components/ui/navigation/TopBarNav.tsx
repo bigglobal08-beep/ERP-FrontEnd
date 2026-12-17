@@ -60,7 +60,7 @@ export default function TopBarNav({
           </div>
           <ul
             tabIndex={-1}
-            className="menu menu-sm dropdown-content bg-base-100 rounded-box z-10 mt-3 w-56 p-2 shadow"
+            className="menu menu-sm dropdown-content bg-base-100 rounded-box z-10 mt-3 w-64 p-2 shadow"
           >
             <NavMenuItems items={menu} />
             <hr className="my-2 border border-base-200" />

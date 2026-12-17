@@ -20,6 +20,8 @@ Actualizado: **17/12/2026**.
 - [x] **Comité — Confirmar antes de timbrar** en facturas (y global), notas de crédito y anticipos de cliente: borrador → **confirmada** (toma folio, ya no se edita, `confirmedAt/By`) → timbrada con el mismo folio. Cancelar una confirmada no va al SAT y el folio queda usado. Operación nueva `confirm`; timbrar un borrador exige `confirm` y `stamp`. En proveedores, «Registrar» pasa a «Confirmar».
 - [x] **Comité — facturas de proveedor desde la orden de compra**: botones «Crear factura» (sin XML, con lo recibido sin facturar, precios e impuestos de la orden) y «Subir XML del proveedor», en la orden y en la lista (varias órdenes del mismo proveedor y moneda). El XML se adjunta después (`POST /:id/xml`); configuración `supplierRequireXml` (por defecto sí; no aplica a extranjeros).
 - [x] **Saltos de línea**: `* text=auto eol=lf` en `.gitattributes` de ambos repos; los archivos modificados se regresaron a LF.
+- [x] **Flota (primera fase)**: módulo contratable `fleet` con Vehículos, Remolques y Choferes (flota compartida; cada registro indica su sucursal). Campos de Carta Porte (configuración vehicular, peso bruto, permiso SCT, seguros, arrendador, subtipo de remolque, RFC y licencia del chofer), aviso «Listo para la Carta Porte» o lo que falta, vencimientos con semáforo, estados (taller / suspendido / baja con motivo, con fecha para KPI), plantilla Excel, acciones en lote y Configuración de Flota (días de aviso, bloquear o solo avisar con documentos vencidos, código automático con prefijo). Mantenimiento y combustible quedan para la segunda fase.
+- [x] **Menú**: íconos por defecto de lucide-react por módulo y por ruta (lo capturado en «Clase del ícono» del admin sigue mandando); menú lateral de 208 a 256 px y títulos largos en dos líneas.
 
 ### Validación registrada
 
@@ -40,13 +42,20 @@ Actualizado: **17/12/2026**.
 - [ ] **Servicios, USD, anticipos y proveedores:** validar los cambios anteriores con XML reales y los flujos de facturas/notas de proveedor, programación → autorización → pago, complemento de proveedor y cuentas por pagar. Siguen pendientes de validación; no son funcionalidades por comenzar.
 - [ ] Revisar las rutas del menú y permisos de `supplier-invoices`, `supplier-credit-notes`, `supplier-payments`, `payables`, `customer-advances` y `statements` bajo `/app/invoicing/`.
 - [ ] **Confirmar y factura de proveedor sin XML:** correr `invoices.test.ts` (caso «confirmar…») y `supplier-invoicing.test.ts` (ya pasó tras corregir el orden de las órdenes); asignar la operación «Confirmar» en facturas, notas y anticipos de cliente; probar en navegador confirmar → timbrar, cancelar confirmada, «Crear factura» desde la OC y adjuntar el XML.
+- [ ] **Mañana — pruebas de Flota:**
+  1. En el admin, dar de alta el módulo `fleet` con sus rutas (`/app/fleet/vehicles`, `/app/fleet/trailers`, `/app/fleet/drivers`, `/app/fleet/settings`), asignarlo a la empresa y otorgar los permisos `fleet-vehicles`, `fleet-drivers` y `fleet-settings` (acciones Mandar a taller, Suspender, Dar de baja, Importar).
+  2. Correr `tests/integration/fleet.test.ts`.
+  3. En navegador: alta de chofer, remolque y vehículo (código automático, placa sin guiones, C2 sin remolque, arrendado pide arrendador), aviso de Carta Porte, vencimientos (vence pronto / vencido según los días de aviso), taller / suspender / baja / reactivar, filtros y orden, exportar e importar la plantilla, acciones en lote y Configuración de Flota.
+  4. Revisar el menú: íconos y ancho, en escritorio y celular.
 
 ### Pendientes de producto y decisiones
 
 - [ ] Decidir con el comité si una factura confirmada (sin timbrar) puede regresar a borrador con el mismo folio; hoy solo se cancela.
 - [ ] Mostrar las retenciones del cliente en los renglones nuevos del pedido antes de guardar.
 - [ ] Definir con el comité los permisos por campo pendientes; decidir el tratamiento del saldo de facturas con cancelación solicitada.
-- [ ] **Siguiente: Flota** (vehículos, choferes y remolques) y después **Carta Porte**. Antes de programar, definir por colección: plantilla/búsqueda avanzada, estados de flujo con fechas para KPI, permisos de vista y flujo, campos del SAT y políticas configurables. Evidencia de entrega y KPI siguen en la planificación.
+- [ ] **Siguiente: Carta Porte** (usa Flota). Antes de programar, definir sus políticas y propiedades como en Flota. Evidencia de entrega y KPI siguen en la planificación.
+- [ ] **Propuesta por aprobar: «Apariencia»** en Ajustes de la empresa (solo dueño): 6–8 plantillas al estilo Bootswatch hechas como temas de daisyUI, cada una en claro y oscuro (el usuario conserva su interruptor), con vista previa; opcional, color de marca validando contraste. Revisar antes pantallas con colores fijos.
+- [ ] Confirmar el catálogo de **tipos de licencia federal** (A–F) que se usa en Choferes; los demás catálogos se tomaron de los catálogos de Carta Porte.
 - [ ] Cerrar el manual de usuario de Facturación; marca de agua para CFDI de pruebas, personalización de PDFs y folio inicial por serie.
 - [ ] Pendientes heredados por revisar: sesión expirada/errores cuando la API no responde, cierre de sesiones al cambiar contraseña, «Olvidé mi contraseña», filtros favoritos, compras por empaque/unidad de compra y kardex avanzado. No se trabajaron en esta sesión.
 - [ ] Cobro del ERP a las empresas con Stripe: definir primero el modelo comercial. Es distinto del timbrado fiscal del tenant.
@@ -642,6 +651,13 @@ Módulo `sale-sale`. En el admin, hijos `/app/sales/quotations`, `/app/sales/ord
 - **Factura sin XML** (`SupplierInvoiceView`): aviso, botón «Adjuntar XML del proveedor», conceptos de las órdenes y marca «Sin XML» en la lista. En proveedores, «Registrar» pasa a «Confirmar».
 - **Configuración de Facturación → Proveedores**: interruptor «Pedir el XML del proveedor para confirmar sus facturas».
 - **`.gitattributes`** nuevo: `* text=auto eol=lf`.
+
+### 17/12/2026 (noche): Flota y menú
+
+- **Flota** (`components/fleet/`, `lib/fleet/`, `schemas/fleet.schema.ts`, `app/actions/fleet-actions.ts`, páginas en `app/tenant/app/fleet/`):
+  - `FleetPage` (lista, ficha y alta por colección), `FleetList` (buscador, filtros de sucursal/estado/vencimientos/propiedad/configuración/tipo, orden, columna Carta Porte, selección con baja, reactivar y cambiar de sucursal, exportar e importar), `FleetForm` (vehículo, remolque y chofer con FormLayout; botones de taller/suspender/baja/reactivar, aviso de Carta Porte y vencimientos) y `FleetSettingsForm`.
+  - Descargas de plantilla y exportación en `app/tenant/app/fleet/download/route.ts`.
+- **Menú**: `MenuIcon` pone íconos de lucide-react por módulo (`MODULE_ICONS`) y por ruta (`ROUTE_ICONS`) cuando el admin no capturó la «Clase del ícono»; `SidebarNav` de `w-52` a `w-64`, desplegable móvil a `w-64` y títulos con `whitespace-normal`.
 
 ---
 

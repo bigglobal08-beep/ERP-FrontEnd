@@ -25,7 +25,7 @@ export function NavItem({ label, icon, route = "#" }: NavItemProps) {
         className={`font-semibold in-data-[collapsed=true]:justify-center ${isActive ? "menu-active" : ""}`}
       >
         {icon}
-        <span className="min-w-0 break-words in-data-[collapsed=true]:hidden">{label}</span>
+        <span className="min-w-0 break-words whitespace-normal leading-tight in-data-[collapsed=true]:hidden">{label}</span>
       </Link>
     </li>
   );
