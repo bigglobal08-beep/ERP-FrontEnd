@@ -1,3 +1,4 @@
+import type { IDocumentEmail } from "@/lib/invoices/interface";
 // Compras (módulo contratable purchases; requiere Inventario y Proveedores). Cotización y orden de compra son el
 // mismo documento en distintos estados: dos vistas (Cotizaciones y Órdenes de compra).
 import type { IStatusChange } from "@/lib/inventory/interface";
@@ -56,6 +57,7 @@ export interface IPurchaseLine {
 }
 
 export interface IPurchaseOrder {
+  emails?: IDocumentEmail[];
   id: string;
   folio: string;
   branchId: string;
@@ -160,6 +162,7 @@ export interface IPurchaseTaxOption {
 
 /** Acciones de Usuarios › Permisos de Compras (el back también las exige). */
 export interface PurchaseOperations {
+  email: boolean;
   createQuotation: boolean;
   send: boolean;
   confirm: boolean;
@@ -170,6 +173,8 @@ export interface PurchaseOperations {
   createReturn: boolean;
   closeShortage: boolean;
   inspect: boolean;
+  // Subir la factura del proveedor de la orden (Facturación → Facturas de proveedor)
+  invoice?: boolean;
 }
 
 /** Recepción o devolución de una orden (GET /orders/:id/documents). */

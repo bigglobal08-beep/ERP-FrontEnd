@@ -8,7 +8,7 @@ import { TableSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StateMessage from "@/components/ui/StateMessage";
 import { branchFilterGroup } from "@/lib/inventory/routes";
 import { moneyText } from "@/lib/invoices/interface";
-import { INVOICES_PATH, INVOICES_REQUIRED_MODULES, newPaymentHref, PAYMENTS_PERMISSION } from "@/lib/invoices/routes";
+import { INVOICES_PATH, INVOICES_REQUIRED_MODULES, newPaymentHref, PAYMENTS_PERMISSION, statementHref } from "@/lib/invoices/routes";
 import { allValues, parseListParams, type RawSearchParams } from "@/lib/listParams";
 import type { FilterGroup } from "@/lib/listSearch";
 import { canOperate, moduleAccess } from "@/lib/tenantAuth/access";
@@ -95,7 +95,11 @@ export default async function ReceivablesPage({ searchParams }: { searchParams: 
                           </div>
                         </td>
                         <td className="text-right tabular-nums">{row.invoices}</td>
-                        <td className="text-right font-semibold tabular-nums">{moneyText(row.balance)}</td>
+                        <td className="text-right font-semibold tabular-nums">
+                          {moneyText(row.balance)}
+                          {row.balanceUsd > 0 && <div className="text-base-content/60 text-xs font-normal">incluye {moneyText(row.balanceUsd)} USD</div>}
+                          {row.advanceAvailable > 0 && <div className="text-success text-xs font-normal">a favor {moneyText(row.advanceAvailable)}</div>}
+                        </td>
                         {cell(row.current)}
                         {cell(row.d30, true)}
                         {cell(row.d60, true)}
@@ -104,7 +108,10 @@ export default async function ReceivablesPage({ searchParams }: { searchParams: 
                         <td className={`text-right tabular-nums ${row.creditLimit !== null && row.balance > row.creditLimit ? "text-error" : ""}`}>
                           {row.creditLimit !== null ? moneyText(row.creditLimit) : "-"}
                         </td>
-                        <td className="text-right">
+                        <td className="text-right whitespace-nowrap">
+                          <Link href={statementHref(row.clientId)} className="btn btn-ghost btn-xs">
+                            Estado de cuenta
+                          </Link>
                           {canRegister && (
                             <Link href={newPaymentHref(row.clientId)} className="btn btn-ghost btn-xs">
                               Cobrar
@@ -118,7 +125,10 @@ export default async function ReceivablesPage({ searchParams }: { searchParams: 
                     <tr className="font-semibold">
                       <td>Total</td>
                       <td />
-                      <td className="text-right tabular-nums">{moneyText(totals.balance)}</td>
+                      <td className="text-right tabular-nums">
+                        {moneyText(totals.balance)}
+                        {totals.advanceAvailable > 0 && <div className="text-success text-xs font-normal">a favor {moneyText(totals.advanceAvailable)}</div>}
+                      </td>
                       <td className="text-right tabular-nums">{moneyText(totals.current)}</td>
                       <td className="text-right tabular-nums">{moneyText(totals.d30)}</td>
                       <td className="text-right tabular-nums">{moneyText(totals.d60)}</td>

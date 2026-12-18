@@ -19,6 +19,7 @@ import { branchFilterGroup } from "@/lib/inventory/routes";
 import { listHref, parseListOrder, parseListParams, type RawSearchParams } from "@/lib/listParams";
 import { PURCHASE_STATUS_LABELS, PURCHASE_STEPS, type PurchaseOperations } from "@/lib/purchases/interface";
 import { parsePurchaseFilters, purchasePath, PURCHASES_PERMISSION, PURCHASES_REQUIRED_MODULES, type PurchaseView } from "@/lib/purchases/routes";
+import { PAYABLES_REQUIRED_MODULES, SUPPLIER_INVOICES_PERMISSION } from "@/lib/payables/routes";
 import { canOperate, moduleAccess } from "@/lib/tenantAuth/access";
 import { getCurrentTenantUser } from "@/lib/tenantSession";
 import PurchaseOrderForm from "./PurchaseOrderForm";
@@ -50,6 +51,7 @@ export default async function PurchasesPage({ view, searchParams }: { view: Purc
   if (!access.read) return <StateMessage variant="forbidden" message="No tienes permiso para ver las compras." />;
   // Acciones de Usuarios › Permisos: sin ellas no se ven sus botones
   const can: PurchaseOperations = {
+    email: canOperate(access, "email", "update"),
     createQuotation: canOperate(access, "createQuotation", "create"),
     send: canOperate(access, "send", "update"),
     confirm: canOperate(access, "confirm", "update"),
@@ -59,6 +61,8 @@ export default async function PurchasesPage({ view, searchParams }: { view: Purc
     createReturn: canOperate(access, "createReturn", "update"),
     closeShortage: canOperate(access, "closeShortage", "update"),
     inspect: canOperate(access, "inspect", "update"),
+    invoice:
+      PAYABLES_REQUIRED_MODULES.every((key) => modules.some((module) => module.key === key)) && !!moduleAccess(user, SUPPLIER_INVOICES_PERMISSION).create,
   };
   const { id, page, limit } = parseListParams(params);
   const filters = parsePurchaseFilters(params, view, currentBranchId, user.id);
@@ -127,6 +131,7 @@ export default async function PurchasesPage({ view, searchParams }: { view: Purc
         branchFilter={branchFilterGroup(branches, currentBranchId)}
         buyers={buyers.data ?? []}
         canCreate={can.createQuotation}
+        canInvoice={!!can.invoice}
       />
     </PendingNavigationRoot>
   );

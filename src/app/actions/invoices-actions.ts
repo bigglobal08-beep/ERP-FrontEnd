@@ -2,7 +2,10 @@
 
 import { apiRequest, pathId, runAction } from "@/lib/api";
 import type {
+  AdvanceInput,
   CreditNoteInput,
+  IAvailableAdvance,
+  IClientStatement,
   EmailTarget,
   GlobalInvoiceInput,
   GlobalPeriodicity,
@@ -25,8 +28,9 @@ const revalidate = { path: "/tenant/app", type: "layout" } as const;
 const INVOICES_API = "/tenant/invoicing/customer-invoices";
 const CREDIT_NOTES_API = "/tenant/invoicing/customer-credit-notes";
 const PAYMENTS_API = "/tenant/invoicing/customer-payments";
+const ADVANCES_API = "/tenant/invoicing/customer-advances";
 /** API de la pantalla según el tipo: facturas o notas de crédito de cliente. */
-const docsApi = (kind: InvoiceKind) => (kind === "credit_note" ? CREDIT_NOTES_API : INVOICES_API);
+const docsApi = (kind: InvoiceKind) => (kind === "credit_note" ? CREDIT_NOTES_API : kind === "advance" ? ADVANCES_API : INVOICES_API);
 
 export async function fetchInvoices(kind: InvoiceKind, args: IInvoiceFilters & { page?: number; limit?: number; orderId?: string; relatedId?: string }) {
   return runAction(() => apiRequest<IInvoice[]>("GET", docsApi(kind), { query: { ...args, kind: undefined } }));
@@ -97,6 +101,11 @@ export async function deleteInvoice(kind: InvoiceKind, id: string) {
   return runAction(() => apiRequest<null>("DELETE", `${docsApi(kind)}/${pathId(id)}`), revalidate);
 }
 
+/** Confirma el borrador: toma folio sin timbrar (ya no se edita). */
+export async function confirmInvoice(kind: InvoiceKind, id: string) {
+  return runAction(() => apiRequest<IInvoice>("POST", `${docsApi(kind)}/${pathId(id)}/confirm`), revalidate);
+}
+
 export async function stampInvoice(kind: InvoiceKind, id: string) {
   return runAction(() => apiRequest<IInvoice>("POST", `${docsApi(kind)}/${pathId(id)}/stamp`), revalidate);
 }
@@ -162,11 +171,6 @@ export async function sendDocumentEmail(target: EmailTarget, body: { to: string[
   return runAction(() => apiRequest<unknown>("POST", emailPath(target), { body: { ...body } }), revalidate);
 }
 
-/** Manda un correo de prueba con el SMTP guardado. */
-export async function sendTestEmail(to: string) {
-  return runAction(() => apiRequest<{ to: string }>("POST", "/tenant/invoicing/settings/test-email", { body: { to } }));
-}
-
 /** Factura de todo lo entregado sin facturar del pedido; stamp = timbrarla de una vez (y mandarla si está activo). */
 export async function invoiceFromOrder(orderId: string, stamp: boolean) {
   return runAction(() => apiRequest<IInvoice>("POST", `${INVOICES_API}/from-order/${pathId(orderId)}`, { body: { stamp } }), revalidate);
@@ -181,19 +185,33 @@ export async function fetchInvoicingSettings() {
 export async function saveInvoicingSettings(body: {
   branchSeries?: { branchId: string; invoice: string | null; creditNote: string | null; payment: string | null }[];
   globalInvoice?: { enabled: boolean; periodicity: GlobalPeriodicity };
-  email?: {
-    enabled: boolean;
-    host: string;
-    port: number;
-    secure: boolean;
-    user: string | null;
-    password: string | null;
-    fromName: string;
-    fromEmail: string;
-    replyTo: string | null;
-    bcc: string | null;
-    autoSend: boolean;
-  };
+  supplierTolerance?: number;
+  supplierPaymentAuthorization?: boolean;
+  supplierRequireXml?: boolean;
 }) {
   return runAction(() => apiRequest<IInvoicingSettings>("PATCH", "/tenant/invoicing/settings", { body: { ...body } }), revalidate);
+}
+
+// ---- Anticipos ----
+
+/** Anticipo en borrador (lo recibido del cliente antes de facturar). */
+export async function createAdvance(body: AdvanceInput) {
+  return runAction(() => apiRequest<IInvoice>("POST", ADVANCES_API, { body: { ...body } }), revalidate);
+}
+
+/** Anticipos timbrados del cliente con saldo por aplicar (exceptId = la factura que se edita). */
+export async function fetchAvailableAdvances(clientId: string, currency?: "MXN" | "USD", exceptId?: string) {
+  return runAction(() => apiRequest<IAvailableAdvance[]>("GET", `${ADVANCES_API}/available`, { query: { clientId, currency, exceptId } }));
+}
+
+// ---- Estado de cuenta ----
+
+export async function fetchStatement(clientId: string, from?: string, to?: string) {
+  return runAction(() => apiRequest<IClientStatement>("GET", `/tenant/invoicing/statements/${pathId(clientId)}`, { query: { from, to } }));
+}
+
+export async function sendStatement(clientId: string, period: { from: string; to: string }, body: { to: string[]; cc: string[]; message: string | null }) {
+  return runAction(() =>
+    apiRequest<{ to: string[] }>("POST", `/tenant/invoicing/statements/${pathId(clientId)}/email`, { query: { ...period }, body: { ...body } }),
+  );
 }

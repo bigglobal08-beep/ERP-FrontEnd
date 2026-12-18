@@ -16,7 +16,12 @@ import PurchaseReceiptView from "./PurchaseReceiptView";
 export default async function PurchaseDocsPage({ kind, searchParams }: { kind: "receipts" | "returns"; searchParams: Promise<RawSearchParams> }) {
   const [params, { user, modules, branches, currentBranchId }] = await Promise.all([searchParams, getCurrentTenantUser()]);
   if (!PURCHASES_REQUIRED_MODULES.every((key) => modules.some((module) => module.key === key))) {
-    return <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el módulo de Compras (requiere también Inventario, Sucursales y Proveedores)." />;
+    return (
+      <StateMessage
+        variant="forbidden"
+        message="Tu empresa no tiene contratado el módulo de Compras (requiere también Inventario, Sucursales y Proveedores)."
+      />
+    );
   }
   const access = moduleAccess(user, PURCHASES_PERMISSION);
   if (!access.read) return <StateMessage variant="forbidden" message="No tienes permiso para ver las compras." />;

@@ -24,7 +24,9 @@ type Values = z.input<typeof schema>;
 /** Configuración de Compras. Abre en solo lectura; Editar habilita los campos. */
 export default function PurchaseSettingsForm({ settings, canEdit, fieldAccess }: { settings: IPurchaseSettings; canEdit: boolean; fieldAccess?: FieldAccess }) {
   const router = useRouter();
-  const methods = useZodForm(schema, { defaultValues: { overReceiptTolerance: settings.overReceiptTolerance, allowCloseShortage: settings.allowCloseShortage } });
+  const methods = useZodForm(schema, {
+    defaultValues: { overReceiptTolerance: settings.overReceiptTolerance, allowCloseShortage: settings.allowCloseShortage },
+  });
   const showError = useActionError(methods.setError);
 
   const onSubmit = async (values: z.output<typeof schema>) => {

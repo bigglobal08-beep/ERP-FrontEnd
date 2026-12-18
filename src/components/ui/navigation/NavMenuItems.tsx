@@ -8,7 +8,8 @@ import { NavItem } from "./NavItem";
 const isInternal = (href: string) => href.startsWith("/") && !href.startsWith("//");
 
 function NavNode({ item }: { item: IMenuItem }) {
-  const icon = <MenuIcon name={item.className} />;
+  // Sin "Clase del ícono" en el admin, el de su módulo o su ruta
+  const icon = <MenuIcon name={item.className} moduleKey={item.id} href={item.href} />;
 
   if (item.children?.length) {
     return (
@@ -19,7 +20,7 @@ function NavNode({ item }: { item: IMenuItem }) {
             className="font-semibold in-data-[collapsed=true]:justify-center in-data-[collapsed=true]:after:hidden"
           >
             {icon}
-            <span className="min-w-0 break-words in-data-[collapsed=true]:hidden">{item.span}</span>
+            <span className="min-w-0 break-words whitespace-normal leading-tight in-data-[collapsed=true]:hidden">{item.span}</span>
           </summary>
           <ul className="in-data-[collapsed=true]:hidden">
             {item.children.map((child, index) => (
@@ -36,7 +37,7 @@ function NavNode({ item }: { item: IMenuItem }) {
       <li className="menu-disabled">
         <span title={item.span} className="font-semibold in-data-[collapsed=true]:justify-center">
           {icon}
-          <span className="min-w-0 break-words in-data-[collapsed=true]:hidden">{item.span}</span>
+          <span className="min-w-0 break-words whitespace-normal leading-tight in-data-[collapsed=true]:hidden">{item.span}</span>
         </span>
       </li>
     );

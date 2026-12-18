@@ -1,3 +1,4 @@
+import type { IDocumentEmail } from "@/lib/invoices/interface";
 // Ventas (módulo contratable sale-sale; requiere Inventario y Clientes). Cotización y pedido de venta son el mismo
 // documento en distintos estados: dos vistas (Cotizaciones y Pedidos). La entrega va aparte (deliveryStatus).
 import type { IStatusChange } from "@/lib/inventory/interface";
@@ -74,6 +75,8 @@ export interface IProductPriceOption {
   name: string;
   fixedPrice: number;
   minQty: number;
+  /** Moneda del precio en el catálogo (MXN por omisión). */
+  currency?: "MXN" | "USD";
 }
 
 export interface ISaleLine {
@@ -104,6 +107,10 @@ export interface ISaleLine {
   deliveredQuantity: number;
   returnedQuantity: number;
   invoicedQuantity: number;
+  // Servicio: no pasa por el almacén; realizado = listo para facturar
+  isService: boolean;
+  serviceDoneAt: string | null;
+  serviceDoneByName: string | null;
 }
 
 export interface ISaleDeliveryAddress {
@@ -123,6 +130,7 @@ export interface ISaleDeliveryAddress {
 }
 
 export interface ISaleOrder {
+  emails?: IDocumentEmail[];
   id: string;
   folio: string;
   branchId: string;
@@ -137,7 +145,9 @@ export interface ISaleOrder {
   attendedById: string | null;
   attendedByName: string | null;
   priceList: string | null;
-  currency: "MXN";
+  currency: "MXN" | "USD";
+  // Pesos por dólar (1 en MXN)
+  exchangeRate: number;
   date: string;
   validUntil: string | null;
   expired: boolean;
@@ -167,6 +177,8 @@ export interface ISaleOrder {
   moreToPick: boolean;
   // Unidades pendientes de surtir
   toPick: number;
+  // Servicios por realizar
+  pendingServices: number;
   hasReturns: boolean;
   hasFreePrices: boolean;
   sentAt: string | null;
@@ -185,6 +197,8 @@ export interface SaleOrderInput {
   warehouseId: string;
   attendedById?: string | null;
   priceList?: string | null;
+  currency?: "MXN" | "USD";
+  exchangeRate?: number | null;
   date: string;
   validUntil?: string | null;
   expectedDate?: string | null;
@@ -215,6 +229,10 @@ export interface ISaleSettings {
   maxDiscount: number;
   defaultPriceList: string | null;
   shippingMethods: IShippingMethod[];
+  // Venta de servicios: cuándo se facturan y a qué renglones van las retenciones del cliente
+  servicesEnabled: boolean;
+  serviceInvoicing: "on_confirm" | "on_done";
+  clientWithholdingsOn: "services" | "all";
   updatedAt: string;
 }
 
@@ -241,6 +259,7 @@ export interface ISaleProductOption {
   sku: string | null;
   name: string;
   tracking: "none" | "lot" | "serial";
+  type: "good" | "service";
   saleTaxIds: string[];
   pricelist: IProductPriceOption[];
   // Disponible en el almacén del pedido (null = sin almacén)
@@ -257,6 +276,7 @@ export type ISaleTaxOption = IPurchaseTaxOption;
 
 /** Acciones de Usuarios › Permisos de Ventas (el back también las exige). */
 export interface SaleOperations {
+  email: boolean;
   createQuotation: boolean;
   send: boolean;
   confirm: boolean;
@@ -265,6 +285,7 @@ export interface SaleOperations {
   authorizePrice: boolean;
   authorizeDiscount: boolean;
   releaseCredit: boolean;
+  completeServices: boolean;
 }
 
 /** Uso de CFDI cuando el cliente no tiene uno: G03 Gastos en general (igual que el back). */

@@ -11,6 +11,12 @@ export const INVOICES_PATH = "/app/invoicing/customer-invoices";
 export const CREDIT_NOTES_PATH = "/app/invoicing/customer-credit-notes";
 export const INVOICING_SETTINGS_PATH = "/app/invoicing/settings";
 export const PAYMENTS_PATH = "/app/invoicing/customer-payments";
+export const ADVANCES_PATH = "/app/invoicing/customer-advances";
+export const ADVANCES_PERMISSION = "customer-advances";
+export const STATEMENTS_PATH = "/app/invoicing/statements";
+export const statementHref = (clientId: string) => `${STATEMENTS_PATH}?clientId=${encodeURIComponent(clientId)}`;
+export const newAdvanceHref = (clientId?: string, amount?: number) =>
+  `${ADVANCES_PATH}?view_type=form${clientId ? `&clientId=${encodeURIComponent(clientId)}` : ""}${amount ? `&amount=${amount}` : ""}`;
 export const RECEIVABLES_PATH = "/app/invoicing/receivables";
 export const PAYMENTS_PERMISSION = "customer-payments";
 export const paymentHref = (id: string) => `${PAYMENTS_PATH}?id=${encodeURIComponent(id)}`;
@@ -18,15 +24,15 @@ export const newPaymentHref = (clientId?: string, invoiceId?: string) =>
   `${PAYMENTS_PATH}?view_type=form${clientId ? `&clientId=${encodeURIComponent(clientId)}` : ""}${invoiceId ? `&invoiceId=${encodeURIComponent(invoiceId)}` : ""}`;
 export const INVOICES_DOWNLOAD_PATH = "/app/invoicing/download";
 // La ficha se abre en la pantalla de su tipo (factura o nota de crédito)
-export const invoiceHref = (id: string, kind: "invoice" | "credit_note" = "invoice") =>
-  `${kind === "credit_note" ? CREDIT_NOTES_PATH : INVOICES_PATH}?id=${encodeURIComponent(id)}`;
+export const invoiceHref = (id: string, kind: "invoice" | "credit_note" | "advance" = "invoice") =>
+  `${kind === "credit_note" ? CREDIT_NOTES_PATH : kind === "advance" ? ADVANCES_PATH : INVOICES_PATH}?id=${encodeURIComponent(id)}`;
 export const newInvoiceHref = `${INVOICES_PATH}?view_type=form`;
 export const newGlobalInvoiceHref = `${INVOICES_PATH}?view_type=global`;
 
 export interface IInvoiceFilters {
   search?: string;
   status?: InvoiceStatus;
-  kind?: "invoice" | "credit_note";
+  kind?: "invoice" | "credit_note" | "advance";
   /** Solo globales (true) o solo nominativas (false). */
   global?: boolean;
   clientId?: string;
@@ -55,7 +61,7 @@ export function parseInvoiceFilters(params: RawSearchParams | URLSearchParams, c
   return {
     global: type === "global" ? true : type === "nominal" ? false : undefined,
     search: one("search")?.slice(0, 100),
-    status: status === "draft" || status === "stamped" || status === "cancelling" || status === "cancelled" ? status : undefined,
+    status: status === "draft" || status === "confirmed" || status === "stamped" || status === "cancelling" || status === "cancelled" ? status : undefined,
     kind: kind === "invoice" || kind === "credit_note" ? kind : undefined,
     clientId: /^[a-f\d]{24}$/i.test(one("clientId") ?? "") ? one("clientId") : undefined,
     paymentStatus: payment === "pending" || payment === "partial" || payment === "paid" ? payment : undefined,

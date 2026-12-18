@@ -167,7 +167,7 @@ export default function CompanyInfoOne({
               canCreate={billing.canCreate}
               canUpdate={billing.canUpdate}
               actions={billing.actions}
-              description={`Cuenta con la que ${company.nameCompany} factura a su cartera de clientes. Su dueño también puede configurarla desde su perfil.`}
+              description={`Cuenta con la que ${company.nameCompany} factura a su cartera de clientes. Su dueño también puede configurarla en Ajustes › Timbrado fiscal.`}
             />
           )}
         </div>

@@ -1,3 +1,4 @@
+import { Settings } from "lucide-react";
 import type { ReactNode } from "react";
 import EmployeePasswordPrompt from "@/components/employeeSelf/EmployeePasswordPrompt";
 import TemporaryPasswordCard from "@/components/login/TemporaryPasswordCard";
@@ -24,7 +25,7 @@ export default async function TenantShell({ children }: { children: ReactNode })
   if (profile === "employee" || !user) {
     return (
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
-        <nav className="navbar bg-base-100 border-b border-base-200">
+        <nav className="app-navbar navbar bg-base-100 border-b border-base-200">
           <div className="navbar-start min-w-0">
             <span className="min-w-0 truncate px-2 font-semibold">{company.nameCompany}</span>
             {employee && (
@@ -65,7 +66,10 @@ export default async function TenantShell({ children }: { children: ReactNode })
 
   return (
     <div className="flex-1 flex min-h-0 w-min-0 overflow-hidden">
-      <SidebarNav menu={menu} />
+      <SidebarNav
+        menu={menu}
+        footer={<NavItem label="Ajustes" route="/app/settings" icon={<Settings className="size-4" aria-hidden="true" />} />}
+      />
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
         <TopBarNav
           name={user.name}

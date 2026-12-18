@@ -25,6 +25,9 @@ const schema = z
     allowSameChecker: z.boolean(),
     maxDiscount: z.number("Indica el porcentaje").min(0, "No puede ser negativo").max(100, "Máximo 100 %"),
     defaultPriceList: z.string().nullable(),
+    servicesEnabled: z.boolean(),
+    serviceInvoicing: z.enum(["on_confirm", "on_done"]),
+    clientWithholdingsOn: z.enum(["services", "all"]),
     shippingMethods: z
       .array(
         z.object({
@@ -67,6 +70,9 @@ export default function SaleSettingsForm({
       maxDiscount: settings.maxDiscount,
       allowSameChecker: settings.allowSameChecker,
       defaultPriceList: settings.defaultPriceList,
+      servicesEnabled: settings.servicesEnabled ?? false,
+      serviceInvoicing: settings.serviceInvoicing ?? "on_done",
+      clientWithholdingsOn: settings.clientWithholdingsOn ?? "services",
       shippingMethods: settings.shippingMethods.map((item) => ({ ...item })),
     },
   });
@@ -121,6 +127,27 @@ export default function SaleSettingsForm({
               label="Puede revisar quien surtió"
               variant="toggle"
               hint="Apagado: la revisión la hace otro almacenista (control cruzado). Enciéndelo en sucursales con un solo almacenista."
+            />
+          </FormGroup>
+          <FormGroup title="Servicios" description="Instalación, mantenimiento, fletes, mano de obra: productos de tipo servicio." md={3}>
+            <FieldBoolean<Values> name="servicesEnabled" label="Vender servicios" variant="toggle" hint="No apartan, no se surten ni se entregan por almacén" />
+            <FieldSelect<Values>
+              name="serviceInvoicing"
+              label="Se facturan"
+              options={[
+                { value: "on_done", label: "Al marcarlos realizados" },
+                { value: "on_confirm", label: "Al confirmar el pedido" },
+              ]}
+              hint="Realizado guarda fecha y quién; requiere la acción Marcar servicios realizados"
+            />
+            <FieldSelect<Values>
+              name="clientWithholdingsOn"
+              label="Retenciones del cliente en"
+              options={[
+                { value: "services", label: "Solo servicios" },
+                { value: "all", label: "Todos los renglones" },
+              ]}
+              hint="Las del campo Retenciones de la ficha del cliente"
             />
           </FormGroup>
           <FieldOne2many<Values>

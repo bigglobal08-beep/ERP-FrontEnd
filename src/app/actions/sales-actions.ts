@@ -68,6 +68,11 @@ export async function confirmSaleOrder(id: string, releaseCredit = false) {
   return runAction(() => apiRequest<ISaleOrder>("POST", `/tenant/sales/orders/${pathId(id)}/confirm`, { body: { releaseCredit } }), revalidate);
 }
 
+/** Marca servicios del pedido como realizados (todos los pendientes, o los indicados): quedan listos para facturar. */
+export async function completeSaleServices(id: string, lineIds?: string[]) {
+  return runAction(() => apiRequest<ISaleOrder>("POST", `/tenant/sales/orders/${pathId(id)}/services-done`, { body: { lineIds } }), revalidate);
+}
+
 export async function fetchSaleSettings() {
   return runAction(() => apiRequest<ISaleSettings>("GET", "/tenant/sales/settings"));
 }
@@ -77,6 +82,9 @@ export async function updateSaleSettings(data: {
   maxDiscount?: number;
   defaultPriceList?: string | null;
   shippingMethods?: (Omit<IShippingMethod, "id"> & { id?: string })[];
+  servicesEnabled?: boolean;
+  serviceInvoicing?: "on_confirm" | "on_done";
+  clientWithholdingsOn?: "services" | "all";
 }) {
   return runAction(() => apiRequest<ISaleSettings>("PATCH", "/tenant/sales/settings", { body: { ...data } }), revalidate);
 }
@@ -235,4 +243,13 @@ export async function checkPickLine(orderId: string, line: PickLineInput) {
   return runAction(() =>
     apiRequest<{ orderId: string; picking: IPickingState | null }>("POST", `/tenant/sales/orders/${pathId(orderId)}/pick-line`, { body: { ...line } }),
   );
+}
+
+/** Correo comercial: destinatarios del contacto principal y correo general. */
+export async function fetchSaleEmailRecipients(id: string) {
+  return runAction(() => apiRequest<{ configured: boolean; to: string[] }>("GET", `/tenant/sales/orders/${pathId(id)}/email`));
+}
+
+export async function sendSaleEmail(id: string, body: { to: string[]; cc: string[]; message: string | null }) {
+  return runAction(() => apiRequest<unknown>("POST", `/tenant/sales/orders/${pathId(id)}/email`, { body: { ...body } }), revalidate);
 }

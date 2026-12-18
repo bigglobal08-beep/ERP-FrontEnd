@@ -7,7 +7,8 @@ import { useState } from "react";
 import { cancelPayment, stampPaymentRep } from "@/app/actions/invoices-actions";
 import FormDialog from "@/components/ui/modal/FormDialog";
 import { modalConfirm, modalError, modalSuccess, withLoading } from "@/components/ui/modal/modal";
-import { CANCEL_MOTIVES, moneyText, type IPayment } from "@/lib/invoices/interface";
+import { currencyText, rateText } from "@/lib/currency";
+import { CANCEL_MOTIVES, type IPayment } from "@/lib/invoices/interface";
 import { INVOICES_DOWNLOAD_PATH, invoiceHref } from "@/lib/invoices/routes";
 import { EmailDialog, EmailLog } from "./EmailDialog";
 
@@ -180,7 +181,15 @@ export default function PaymentView({ payment, can }: { payment: IPayment; can: 
         </div>
         <div>
           <dt className="text-base-content/60">Importe</dt>
-          <dd className="font-semibold">{moneyText(payment.amount)}</dd>
+          <dd className="font-semibold">
+            {currencyText(payment.amount, payment.currency)}
+            {payment.currency !== "MXN" && <span className="text-base-content/60 font-normal"> · TC {rateText(payment.exchangeRate)}</span>}
+            {Math.abs(payment.fxDifference ?? 0) >= 0.005 && (
+              <div className={`text-xs font-normal ${payment.fxDifference > 0 ? "text-success" : "text-error"}`}>
+                Diferencia cambiaria: {currencyText(payment.fxDifference, "MXN")} ({payment.fxDifference > 0 ? "ganancia" : "pérdida"})
+              </div>
+            )}
+          </dd>
         </div>
         <div>
           <dt className="text-base-content/60">Forma de pago</dt>
@@ -241,9 +250,12 @@ export default function PaymentView({ payment, can }: { payment: IPayment; can: 
                 <td className="font-mono text-xs">{item.uuid}</td>
                 <td>{item.paymentMethod}</td>
                 <td className="text-right tabular-nums">{item.installment}</td>
-                <td className="text-right tabular-nums">{moneyText(item.previousBalance)}</td>
-                <td className="text-right tabular-nums">{moneyText(item.amount)}</td>
-                <td className="text-right tabular-nums">{moneyText(item.newBalance)}</td>
+                <td className="text-right tabular-nums">{currencyText(item.previousBalance, item.currency)}</td>
+                <td className="text-right tabular-nums">
+                  {currencyText(item.amount, item.currency)}
+                  {item.currency !== payment.currency && <div className="text-base-content/60 text-xs">{currencyText(item.paidAmount, payment.currency)}</div>}
+                </td>
+                <td className="text-right tabular-nums">{currencyText(item.newBalance, item.currency)}</td>
               </tr>
             ))}
           </tbody>

@@ -60,7 +60,7 @@ const formatDate = (value: string | null) =>
 
 // Configuración del proveedor de timbrado (PAC). Se usa en tres lugares, cada uno con sus server actions:
 // GI Administración (factura el ERP a las empresas), una empresa desde el panel admin y el dueño de la
-// empresa desde su perfil (las dos últimas: facturación a su cartera de clientes).
+// empresa desde Ajustes › Timbrado fiscal (las dos últimas: facturación a su cartera de clientes).
 // El CSD se sube aparte del resto: va directo a la cuenta del proveedor y el ERP no guarda la llave privada.
 // La página lo monta con key={updatedAt}: al guardar se vuelve a montar con lo guardado.
 // Permisos (el back también los valida): crear la primera vez y cambiar lo que ya existe se revisan por

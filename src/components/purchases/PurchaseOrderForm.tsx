@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, CheckCircle2, PackageCheck, PackageX, Send, Undo2 } from "lucide-react";
+import { Ban, CheckCircle2, FileText, FileUp, PackageCheck, PackageX, Send, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -14,6 +14,10 @@ import {
   purchaseFlow,
   updatePurchaseOrder,
 } from "@/app/actions/purchases-actions";
+import ConditionalRender from "@/components/ui/ConditionalRender";
+import OrderEmailButton from "@/components/ui/email/OrderEmailButton";
+import CreateSupplierInvoiceButton from "@/components/payables/CreateSupplierInvoiceButton";
+import { EmailLog } from "@/components/invoices/EmailDialog";
 import FieldDate from "@/components/ui/form/FieldDate";
 import FieldMany2many from "@/components/ui/form/FieldMany2many";
 import FieldMany2one, { type Many2oneOption } from "@/components/ui/form/FieldMany2one";
@@ -44,6 +48,7 @@ import {
   type PurchaseOperations,
   type ReceiveInput,
 } from "@/lib/purchases/interface";
+import { SUPPLIER_INVOICES_PATH, uploadSupplierInvoiceHref } from "@/lib/payables/routes";
 import { purchaseHref, RECEIPTS_PATH, RETURNS_PATH } from "@/lib/purchases/routes";
 import ReceiveDialog from "./ReceiveDialog";
 import {
@@ -286,11 +291,29 @@ export default function PurchaseOrderForm({
 
   const status = order?.status;
   const received = !!order?.lines?.some((line) => line.receivedQuantity > 0);
+  // Facturable: confirmada, con algo recibido y sin facturar todo
+  const billable = !!order && ["confirmed", "partial", "done"].includes(order.status) && received && order.billingStatus !== "full";
 
   return (
     <>
       {order && (
         <div className="mb-3 flex flex-wrap justify-end gap-2">
+          <ConditionalRender cond={can.email && status !== "cancelled"}>
+            <OrderEmailButton kind="purchase" id={order.id} folio={order.folio} isDirty={() => methods.formState.isDirty} />
+          </ConditionalRender>
+          <ConditionalRender cond={!!can.invoice && billable}>
+            <CreateSupplierInvoiceButton orderIds={[order.id]} folios={[order.folio]} />
+            <Link href={uploadSupplierInvoiceHref("invoice", [order.id])} className="btn btn-outline btn-sm">
+              <FileUp className="size-4" />
+              Subir XML del proveedor
+            </Link>
+          </ConditionalRender>
+          <ConditionalRender cond={!!can.invoice && order.billingStatus !== "none"}>
+            <Link href={`${SUPPLIER_INVOICES_PATH}?purchaseOrderId=${order.id}`} className="btn btn-ghost btn-sm">
+              <FileText className="size-4" />
+              Facturas del proveedor
+            </Link>
+          </ConditionalRender>
           {status === "draft" && can.send && (
             <button type="button" className="btn btn-outline btn-sm" onClick={() => flow("send")}>
               <Send className="size-4" />
@@ -492,6 +515,7 @@ export default function PurchaseOrderForm({
           </div>
         </FormFields>
       </FormLayout>
+      {order && <EmailLog emails={order.emails ?? []} />}
     </>
   );
 }

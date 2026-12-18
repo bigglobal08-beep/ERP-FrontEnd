@@ -1,15 +1,17 @@
 // Facturación (módulo sale-invoice; requiere Ventas): facturas de lo entregado de los pedidos.
-export type InvoiceStatus = "draft" | "stamped" | "cancelling" | "cancelled";
+export type InvoiceStatus = "draft" | "confirmed" | "stamped" | "cancelling" | "cancelled";
 export type InvoicePaymentStatus = "pending" | "partial" | "paid";
 
 export const INVOICE_STATUS_LABELS: Record<InvoiceStatus, string> = {
   draft: "Borrador",
+  confirmed: "Confirmada",
   stamped: "Timbrada",
   cancelling: "En cancelación",
   cancelled: "Cancelada",
 };
 export const INVOICE_STATUS_BADGE: Record<InvoiceStatus, string> = {
   draft: "badge-ghost",
+  confirmed: "badge-info",
   stamped: "badge-success",
   cancelling: "badge-warning",
   cancelled: "badge-error",
@@ -50,7 +52,7 @@ export interface IInvoiceLine {
   total: number;
 }
 
-export type InvoiceKind = "invoice" | "credit_note";
+export type InvoiceKind = "invoice" | "credit_note" | "advance";
 
 export interface IInvoiceLineTax {
   name: string;
@@ -131,8 +133,8 @@ export interface GlobalInvoiceInput {
   excludedOrderIds?: string[];
   notes?: string | null;
 }
-export type CreditReason = "return" | "discount";
-export const CREDIT_REASON_LABELS: Record<CreditReason, string> = { return: "Devolución", discount: "Bonificación" };
+export type CreditReason = "return" | "discount" | "advance";
+export const CREDIT_REASON_LABELS: Record<CreditReason, string> = { return: "Devolución", discount: "Bonificación", advance: "Aplicación de anticipo" };
 
 export interface IInvoice {
   id: string;
@@ -153,7 +155,9 @@ export interface IInvoice {
   paymentForm: string;
   paymentMethod: "PUE" | "PPD";
   cfdiUse: string;
-  currency: "MXN";
+  currency: "MXN" | "USD";
+  // Pesos por dólar del día de emisión (1 en MXN)
+  exchangeRate: number;
   creditDays: number;
   dueDate: string;
   subtotal: number;
@@ -178,6 +182,10 @@ export interface IInvoice {
   // Factura global a público en general: periodicidad (c_Periodicidad), meses (c_Meses), año y periodo de las ventas
   global: IInvoiceGlobal | null;
   emails: IDocumentEmail[];
+  // Factura: anticipos aplicados (relación 07). Anticipo: lo disponible y lo aplicado. Nota de aplicación: su anticipo
+  advances: { advanceId: string; folio: string; uuid: string; amount: number }[];
+  advance: { available: number; applied: number; paidAt: string; orderId: string | null; orderFolio: string | null } | null;
+  advanceId: string | null;
   // Factura sustituida: la que la sustituye (relación 04)
   substitutedBy: { id: string; folio: string | null; status: InvoiceStatus; uuid: string | null } | null;
   notes: string | null;
@@ -223,6 +231,7 @@ export interface IInvoiceClientOption {
 }
 
 export interface InvoiceInput {
+  advances?: { advanceId: string; amount: number }[];
   clientId: string;
   date?: string;
   paymentForm?: string | null;
@@ -279,6 +288,8 @@ export interface InvoiceOperations {
   create: boolean;
   update: boolean;
   delete: boolean;
+  // Confirmar: toma folio sin timbrar (timbrar un borrador también lo confirma)
+  confirm: boolean;
   stamp: boolean;
   cancel: boolean;
   email: boolean;
@@ -308,7 +319,10 @@ export interface IPayment {
   paidAt: string;
   paymentForm: string;
   amount: number;
-  currency: "MXN";
+  // Moneda del pago, tipo de cambio del día del pago y diferencia cambiaria (pesos)
+  currency: "MXN" | "USD";
+  exchangeRate: number;
+  fxDifference: number;
   reference: string | null;
   notes: string | null;
   applications: {
@@ -318,8 +332,13 @@ export interface IPayment {
     paymentMethod: "PUE" | "PPD";
     installment: number;
     previousBalance: number;
+    // Aplicado en la moneda de la factura; en la del pago; diferencia cambiaria (pesos)
     amount: number;
     newBalance: number;
+    currency: "MXN" | "USD";
+    invoiceExchangeRate: number;
+    paidAmount: number;
+    fxDifference: number;
   }[];
   repStatus: RepStatus;
   rep: { provider: "sw-sapien" | "simulated"; environment: "test" | "production" | null; uuid: string; stampedAt: string } | null;
@@ -337,6 +356,8 @@ export interface IPayableInvoice {
   date: string;
   dueDate: string;
   paymentMethod: "PUE" | "PPD";
+  currency: "MXN" | "USD";
+  exchangeRate: number;
   total: number;
   balance: number;
   overdue: boolean;
@@ -349,7 +370,11 @@ export interface IReceivableRow {
   name: string;
   rfc: string;
   invoices: number;
+  // En pesos (las facturas en dólares por su tipo de cambio); aparte, el saldo en dólares
   balance: number;
+  balanceUsd: number;
+  // Saldo a favor: anticipos por aplicar (pesos)
+  advanceAvailable: number;
   current: number;
   d30: number;
   d60: number;
@@ -363,13 +388,15 @@ export interface IReceivableRow {
 
 export interface IReceivables {
   rows: IReceivableRow[];
-  totals: { balance: number; current: number; d30: number; d60: number; d90: number; d90plus: number; overdue: number };
+  totals: { balance: number; current: number; d30: number; d60: number; d90: number; d90plus: number; overdue: number; advanceAvailable: number };
 }
 
 export interface PaymentInput {
   clientId: string;
   paidAt?: string;
   paymentForm: string;
+  currency?: "MXN" | "USD";
+  exchangeRate?: number | null;
   reference?: string | null;
   notes?: string | null;
   applications: { invoiceId: string; amount: number }[];
@@ -387,7 +414,58 @@ export interface IInvoicingSettings {
     defaults: { invoice: string; creditNote: string; payment: string };
   }[];
   globalInvoice: { enabled: boolean; periodicity: GlobalPeriodicity };
-  email: IInvoicingEmailSettings;
   publicClient: { id: string; code: string; name: string } | null;
+  /** Cuentas por pagar: diferencia aceptada contra las órdenes y si los pagos a proveedores se autorizan. */
+  supplierTolerance: number;
+  supplierPaymentAuthorization: boolean;
+  supplierRequireXml: boolean;
   updatedAt: string | null;
+}
+
+// ---- Anticipos y estado de cuenta ----
+export interface IAvailableAdvance {
+  id: string;
+  folio: string;
+  uuid: string;
+  date: string;
+  currency: "MXN" | "USD";
+  exchangeRate: number;
+  total: number;
+  available: number;
+  orderFolio: string | null;
+}
+
+export interface AdvanceInput {
+  clientId: string;
+  branchId: string;
+  amount: number;
+  currency?: "MXN" | "USD";
+  exchangeRate?: number | null;
+  taxIds?: string[];
+  paymentForm: string;
+  paidAt?: string;
+  orderId?: string | null;
+  description?: string | null;
+  notes?: string | null;
+}
+
+export interface IStatementMovement {
+  date: string;
+  type: "invoice" | "credit_note" | "payment";
+  folio: string;
+  reference: string | null;
+  charge: number;
+  credit: number;
+  balance: number;
+}
+
+export interface IClientStatement {
+  client: { id: string; code: string; name: string; rfc: string | null; creditDays: number; creditLimit: number | null };
+  from: string;
+  to: string;
+  generatedAt: string;
+  sections: { currency: "MXN" | "USD"; opening: number; charges: number; credits: number; closing: number; movements: IStatementMovement[] }[];
+  openInvoices: { id: string; folio: string; date: string; dueDate: string; currency: "MXN" | "USD"; total: number; balance: number; daysLate: number }[];
+  aging: { currency: "MXN" | "USD"; current: number; d30: number; d60: number; d90: number; d90plus: number }[];
+  advances: { folio: string; date: string; currency: "MXN" | "USD"; total: number; available: number }[];
 }

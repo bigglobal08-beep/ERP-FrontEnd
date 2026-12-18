@@ -2,9 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { fetchInvoiceable, fetchInvoiceClients, saveInvoice } from "@/app/actions/invoices-actions";
+import { fetchAvailableAdvances, fetchInvoiceable, fetchInvoiceClients, saveInvoice } from "@/app/actions/invoices-actions";
+import { currencyText } from "@/lib/currency";
 import { withLoading } from "@/components/ui/modal/modal";
-import { moneyText, type IInvoice, type IInvoiceableOrder, type IInvoiceClientOption } from "@/lib/invoices/interface";
+import { moneyText, type IAvailableAdvance, type IInvoice, type IInvoiceableOrder, type IInvoiceClientOption } from "@/lib/invoices/interface";
 import { invoiceHref } from "@/lib/invoices/routes";
 import { CFDI_USES, PAYMENT_FORMS } from "@/lib/sat/catalogs";
 
@@ -29,6 +30,15 @@ export default function InvoiceForm({ invoice }: { invoice: IInvoice | null }) {
   const [notes, setNotes] = useState(invoice?.notes ?? "");
   // Venta de mostrador (No requiere factura / Público en general) cuyo comprador pide su factura
   const [counterInput, setCounterInput] = useState("");
+  // Anticipos del cliente por aplicar (saldo a favor) y cuánto se aplica de cada uno
+  const [advances, setAdvances] = useState<IAvailableAdvance[]>([]);
+  const [advanceAmounts, setAdvanceAmounts] = useState<Record<string, string>>(() =>
+    Object.fromEntries((invoice?.advances ?? []).map((item) => [item.advanceId, String(item.amount)])),
+  );
+  useEffect(() => {
+    if (!clientId) return;
+    fetchAvailableAdvances(clientId, undefined, invoice?.id).then((res) => setAdvances(res.data ?? []));
+  }, [clientId, invoice?.id]);
   const [counterFolio, setCounterFolio] = useState("");
   const [error, setError] = useState("");
 
@@ -97,6 +107,8 @@ export default function InvoiceForm({ invoice }: { invoice: IInvoice | null }) {
     setQuantities({});
     setCounterFolio("");
     setCounterInput("");
+    setAdvances([]);
+    setAdvanceAmounts({});
   };
 
   // Totales estimados (el back recalcula con los impuestos del pedido)
@@ -143,6 +155,9 @@ export default function InvoiceForm({ invoice }: { invoice: IInvoice | null }) {
         cfdiUse: cfdiUse || null,
         notes: notes.trim() || null,
         lines: lines.map(({ orderId, saleLineId, quantity }) => ({ orderId, saleLineId, quantity })),
+        advances: advances
+          .map((item) => ({ advanceId: item.id, amount: Math.round(Number(advanceAmounts[item.id] || 0) * 100) / 100 }))
+          .filter((item) => item.amount > 0),
       }),
       "Guardando...",
     );
@@ -298,6 +313,53 @@ export default function InvoiceForm({ invoice }: { invoice: IInvoice | null }) {
           </div>
         );
       })}
+
+      {advances.length > 0 && (
+        <div className="rounded-box border-base-300 border">
+          <div className="bg-base-200 px-3 py-2 text-sm">
+            <span className="font-medium">Anticipos del cliente por aplicar</span>
+            <span className="text-base-content/60">
+              {" "}
+              · se aplican al timbrar (relación 07 y nota de aplicación forma 30); deben ser de la moneda de la factura
+            </span>
+          </div>
+          <table className="table table-sm">
+            <thead>
+              <tr>
+                <th>Anticipo</th>
+                <th>Fecha</th>
+                <th>Pedido</th>
+                <th className="text-right">Total</th>
+                <th className="text-right">Por aplicar</th>
+                <th className="w-36">Aplicar</th>
+              </tr>
+            </thead>
+            <tbody>
+              {advances.map((item) => (
+                <tr key={item.id}>
+                  <td className="font-mono text-sm">{item.folio}</td>
+                  <td>{item.date}</td>
+                  <td className="font-mono text-xs">{item.orderFolio ?? "-"}</td>
+                  <td className="text-right tabular-nums">{currencyText(item.total, item.currency)}</td>
+                  <td className="text-right tabular-nums">{currencyText(item.available, item.currency)}</td>
+                  <td>
+                    <input
+                      type="number"
+                      className="input input-xs w-28 text-right"
+                      min={0}
+                      max={item.available}
+                      step="any"
+                      placeholder={`hasta ${item.available}`}
+                      value={advanceAmounts[item.id] ?? ""}
+                      onChange={(event) => setAdvanceAmounts((current) => ({ ...current, [item.id]: event.target.value }))}
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center justify-end gap-3">
         <span className="text-base-content/70 text-sm">Subtotal estimado: {moneyText(estimate)} (más impuestos)</span>

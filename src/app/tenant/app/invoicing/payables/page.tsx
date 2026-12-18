@@ -1,12 +1,7 @@
-import PageTitle from "@/components/ui/PageTitle";
-import StateMessage from "@/components/ui/StateMessage";
+import PayablesPage from "@/components/payables/PayablesPage";
+import type { RawSearchParams } from "@/lib/listParams";
 
-// Cuentas por pagar: próximamente (cuentas por pagar; requerirá Compras).
-export default function PagePayables() {
-  return (
-    <>
-      <PageTitle title="Cuentas por pagar" />
-      <StateMessage message="Próximamente: Saldo por proveedor con su antigüedad y vencimientos." />
-    </>
-  );
+// Cuentas por pagar: saldo por proveedor, antigüedad y lo programado.
+export default function PagePayables({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
+  return <PayablesPage searchParams={searchParams} />;
 }

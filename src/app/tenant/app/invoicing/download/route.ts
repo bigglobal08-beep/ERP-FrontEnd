@@ -9,12 +9,30 @@ export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const kind = params.get("kind");
   const id = params.get("id") ?? "";
-  const api = params.get("doc") === "credit_note" ? "/tenant/invoicing/customer-credit-notes" : "/tenant/invoicing/customer-invoices";
+  const doc = params.get("doc");
+  const api =
+    doc === "credit_note"
+      ? "/tenant/invoicing/customer-credit-notes"
+      : doc === "advance"
+        ? "/tenant/invoicing/customer-advances"
+        : "/tenant/invoicing/customer-invoices";
   const validId = /^[a-f\d]{24}$/i.test(id);
   try {
     let file;
     if ((kind === "xml" || kind === "pdf") && validId) {
       file = await apiDownload(`${api}/${id}/${kind}`);
+    } else if (kind === "statement" && validId) {
+      // Estado de cuenta del cliente (id = cliente) en PDF
+      const period = Object.fromEntries(
+        ["from", "to"].map((key) => [key, params.get(key) ?? undefined]).filter(([, value]) => value && /^\d{4}-\d{2}-\d{2}$/.test(value)),
+      );
+      file = await apiDownload(`/tenant/invoicing/statements/${id}/pdf`, period);
+    } else if (kind === "supplier-xml" && validId) {
+      // XML del proveedor (factura o nota de crédito)
+      file = await apiDownload(`/tenant/invoicing/${doc === "credit_note" ? "supplier-credit-notes" : "supplier-invoices"}/${id}/xml`);
+    } else if (kind === "supplier-rep" && validId) {
+      // Complemento de pago que mandó el proveedor
+      file = await apiDownload(`/tenant/invoicing/supplier-payments/${id}/rep`);
     } else if ((kind === "payment-xml" || kind === "payment-pdf") && validId) {
       file = await apiDownload(`/tenant/invoicing/customer-payments/${id}/${kind === "payment-pdf" ? "pdf" : "xml"}`);
     } else {

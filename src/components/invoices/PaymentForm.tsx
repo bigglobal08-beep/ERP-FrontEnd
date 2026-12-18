@@ -1,11 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { fetchCurrencySettings, fetchExchangeRate } from "@/app/actions/currency-actions";
 import { createPayment, fetchPayable, fetchReceivables } from "@/app/actions/invoices-actions";
 import { withLoading } from "@/components/ui/modal/modal";
-import { moneyText, type IPayableInvoice } from "@/lib/invoices/interface";
-import { paymentHref } from "@/lib/invoices/routes";
+import { convertCurrency, currencyText, rateText, type Currency } from "@/lib/currency";
+import type { IPayableInvoice } from "@/lib/invoices/interface";
+import { newAdvanceHref, paymentHref } from "@/lib/invoices/routes";
 import { PAYMENT_FORMS } from "@/lib/sat/catalogs";
 
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Mexico_City" });
@@ -26,6 +29,25 @@ export default function PaymentForm({ initialClientId, initialInvoiceId }: { ini
   const [reference, setReference] = useState("");
   const [notes, setNotes] = useState("");
   const [error, setError] = useState("");
+  const [leftover, setLeftover] = useState(0);
+  // Moneda del pago y tipo de cambio del día del pago (si hay dólares de por medio)
+  const [currency, setCurrency] = useState<Currency>("MXN");
+  const [settings, setSettings] = useState({ enabled: false, allowOverride: false });
+  const [rate, setRate] = useState<number | null>(null);
+  const [rateManual, setRateManual] = useState(false);
+
+  useEffect(() => {
+    fetchCurrencySettings().then((res) => setSettings({ enabled: res.data?.enabled ?? false, allowOverride: res.data?.allowOverride ?? false }));
+  }, []);
+  const usesUsd = currency === "USD" || !!invoices?.some((invoice) => invoice.currency === "USD");
+  useEffect(() => {
+    if (!usesUsd || rateManual) return;
+    fetchExchangeRate(paidAt).then((res) => setRate(res.data?.rate ?? null));
+  }, [usesUsd, paidAt, rateManual]);
+  const factor = rate ?? 1;
+  // De la moneda de la factura a la del pago
+  const toPayment = (amount: number, from: Currency) => convertCurrency(amount, from, currency, factor);
+  const moneyText = (value: number, of: Currency = currency) => currencyText(value, of);
 
   useEffect(() => {
     // Clientes con saldo por cobrar (de todas mis sucursales)
@@ -55,16 +77,24 @@ export default function PaymentForm({ initialClientId, initialInvoiceId }: { ini
     const next: Record<string, string> = {};
     for (const invoice of invoices ?? []) {
       if (left <= 0) break;
-      const apply = Math.min(left, invoice.balance);
-      next[invoice.id] = String(Math.round(apply * 100) / 100);
-      left = Math.round((left - apply) * 100) / 100;
+      // El importe va en la moneda del pago; a cada factura, en la suya
+      const apply = Math.min(convertCurrency(left, currency, invoice.currency, factor), invoice.balance);
+      const rounded = Math.round(apply * 100) / 100;
+      next[invoice.id] = String(rounded);
+      left = Math.round((left - toPayment(rounded, invoice.currency)) * 100) / 100;
     }
     setAmounts(next);
-    if (left > 0) setError(`Sobran ${moneyText(left)}: el importe rebasa el saldo de las facturas.`);
-    else setError("");
+    setError("");
+    // Sobra: se puede registrar como anticipo (saldo a favor) después de guardar el pago
+    setLeftover(left > 0 ? left : 0);
   };
 
-  const applied = Object.values(amounts).reduce((sum, value) => sum + Number(value || 0), 0);
+  const applied = (invoices ?? []).reduce((sum, invoice) => sum + Math.round(toPayment(Number(amounts[invoice.id] || 0), invoice.currency) * 100) / 100, 0);
+  // Diferencia cambiaria estimada (facturas en dólares): aplicado × (tipo de cambio del pago − el de la factura)
+  const fx = (invoices ?? []).reduce(
+    (sum, invoice) => sum + (invoice.currency === "USD" && rate ? Number(amounts[invoice.id] || 0) * (rate - invoice.exchangeRate) : 0),
+    0,
+  );
 
   const submit = async () => {
     setError("");
@@ -79,12 +109,15 @@ export default function PaymentForm({ initialClientId, initialInvoiceId }: { ini
       .filter((item) => item.amount > 0);
     if (!applications.length) return setError("Indica cuánto se aplica a cada factura.");
     const over = applications.find((item) => item.amount > item.balance + 0.005);
-    if (over) return setError(`${over.folio}: el saldo es ${moneyText(over.balance)}.`);
+    if (over) return setError(`${over.folio}: el saldo es ${over.balance.toFixed(2)}.`);
+    if (usesUsd && !rate) return setError("Falta el tipo de cambio del día del pago (captúralo en Configuración de Facturación).");
     const res = await withLoading(
       createPayment({
         clientId,
         paidAt,
         paymentForm,
+        currency,
+        ...(rateManual && rate ? { exchangeRate: rate } : {}),
         reference: reference.trim() || null,
         notes: notes.trim() || null,
         applications: applications.map(({ invoiceId, amount }) => ({ invoiceId, amount })),
@@ -123,6 +156,33 @@ export default function PaymentForm({ initialClientId, initialInvoiceId }: { ini
             ))}
           </select>
         </label>
+        {(settings.enabled || usesUsd) && (
+          <>
+            <label className="flex flex-col gap-1 text-sm">
+              <span className="font-medium">Moneda del pago</span>
+              <select className="select select-sm w-full" value={currency} onChange={(event) => setCurrency(event.target.value as Currency)}>
+                <option value="MXN">MXN · Pesos</option>
+                <option value="USD">USD · Dólares</option>
+              </select>
+            </label>
+            {usesUsd && (
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="font-medium">Tipo de cambio del pago</span>
+                <input
+                  type="number"
+                  className="input input-sm w-full text-right"
+                  step="0.0001"
+                  readOnly={!settings.allowOverride}
+                  value={rate ?? ""}
+                  onChange={(event) => {
+                    setRateManual(true);
+                    setRate(Number(event.target.value) || null);
+                  }}
+                />
+              </label>
+            )}
+          </>
+        )}
         <label className="flex flex-col gap-1 text-sm">
           <span className="font-medium">Referencia / operación</span>
           <input className="input input-sm w-full" maxLength={100} value={reference} onChange={(event) => setReference(event.target.value)} />
@@ -139,7 +199,7 @@ export default function PaymentForm({ initialClientId, initialInvoiceId }: { ini
         <>
           <div className="flex flex-wrap items-end gap-2">
             <label className="flex flex-col gap-1 text-sm">
-              <span className="font-medium">Importe recibido</span>
+              <span className="font-medium">Importe recibido ({currency})</span>
               <input
                 type="number"
                 className="input input-sm w-40 text-right"
@@ -164,7 +224,7 @@ export default function PaymentForm({ initialClientId, initialInvoiceId }: { ini
                   <th>Método</th>
                   <th className="text-right">Total</th>
                   <th className="text-right">Saldo</th>
-                  <th className="w-40">Aplicar</th>
+                  <th className="w-40">Aplicar (moneda de la factura)</th>
                 </tr>
               </thead>
               <tbody>
@@ -175,8 +235,11 @@ export default function PaymentForm({ initialClientId, initialInvoiceId }: { ini
                     <td>{invoice.date}</td>
                     <td className={invoice.overdue ? "text-error font-medium" : ""}>{invoice.dueDate}</td>
                     <td>{invoice.paymentMethod}</td>
-                    <td className="text-right tabular-nums">{moneyText(invoice.total)}</td>
-                    <td className="text-right tabular-nums">{moneyText(invoice.balance)}</td>
+                    <td className="text-right tabular-nums">{moneyText(invoice.total, invoice.currency)}</td>
+                    <td className="text-right tabular-nums">
+                      {moneyText(invoice.balance, invoice.currency)}
+                      {invoice.currency === "USD" && <div className="text-base-content/60 text-xs">TC factura {rateText(invoice.exchangeRate)}</div>}
+                    </td>
                     <td>
                       <input
                         type="number"
@@ -196,9 +259,22 @@ export default function PaymentForm({ initialClientId, initialInvoiceId }: { ini
         </>
       )}
 
+      {leftover > 0 && (
+        <div role="alert" className="alert alert-info alert-soft text-sm">
+          Sobran {moneyText(leftover)} del importe recibido: registra el pago y después el excedente como anticipo (saldo a favor del cliente).
+          <Link href={newAdvanceHref(clientId, leftover)} target="_blank" className="link ml-2">
+            Registrar anticipo por {moneyText(leftover)}
+          </Link>
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-end gap-3">
         <span className="text-sm">
           Total del pago: <span className="font-semibold">{moneyText(applied)}</span>
+          {Math.abs(fx) >= 0.005 && (
+            <span className={`ml-2 ${fx > 0 ? "text-success" : "text-error"}`}>
+              Diferencia cambiaria estimada: {currencyText(fx, "MXN")} ({fx > 0 ? "ganancia" : "pérdida"})
+            </span>
+          )}
         </span>
         {error && <span className="text-error text-sm">{error}</span>}
         <button type="button" className="btn btn-sm" onClick={() => router.back()}>

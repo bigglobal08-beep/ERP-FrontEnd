@@ -160,3 +160,12 @@ export async function reviewPurchasesImport(formData: FormData) {
 export async function applyPurchasesImport(formData: FormData) {
   return importPurchases(formData, "apply");
 }
+
+/** Correo comercial: destinatarios del contacto principal y correo general. */
+export async function fetchPurchaseEmailRecipients(id: string) {
+  return runAction(() => apiRequest<{ configured: boolean; to: string[] }>("GET", `/tenant/purchases/orders/${pathId(id)}/email`));
+}
+
+export async function sendPurchaseEmail(id: string, body: { to: string[]; cc: string[]; message: string | null }) {
+  return runAction(() => apiRequest<unknown>("POST", `/tenant/purchases/orders/${pathId(id)}/email`, { body: { ...body } }), revalidate);
+}

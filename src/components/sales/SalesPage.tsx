@@ -24,6 +24,8 @@ import { getCurrentTenantUser } from "@/lib/tenantSession";
 import InvoiceOrderButtons from "./InvoiceOrderButtons";
 import SaleOrderForm from "./SaleOrderForm";
 import SalesList from "./SalesList";
+import { fetchCurrencySettings } from "@/app/actions/currency-actions";
+import { rateText } from "@/lib/currency";
 import { fetchInvoices } from "@/app/actions/invoices-actions";
 import { INVOICE_STATUS_BADGE, INVOICE_STATUS_LABELS } from "@/lib/invoices/interface";
 import { INVOICE_MODULE, INVOICES_PERMISSION, invoiceHref } from "@/lib/invoices/routes";
@@ -51,6 +53,7 @@ export default async function SalesPage({ view, searchParams }: { view: SaleView
   if (!access.read) return <StateMessage variant="forbidden" message="No tienes permiso para ver las ventas." />;
   // Acciones de Usuarios › Permisos: sin ellas no se ven sus botones
   const can: SaleOperations = {
+    email: canOperate(access, "email", "update") && access.fields.unitPrice !== "hidden" && access.fields.discount !== "hidden",
     createQuotation: canOperate(access, "createQuotation", "create"),
     send: canOperate(access, "send", "update"),
     confirm: canOperate(access, "confirm", "update"),
@@ -59,6 +62,7 @@ export default async function SalesPage({ view, searchParams }: { view: SaleView
     authorizePrice: canOperate(access, "authorizePrice", "update"),
     authorizeDiscount: canOperate(access, "authorizeDiscount", "update"),
     releaseCredit: canOperate(access, "releaseCredit", "update"),
+    completeServices: canOperate(access, "completeServices", "update"),
   };
   const { id, page, limit } = parseListParams(params);
   const filters = parseSaleFilters(params, view, currentBranchId, user.id);
@@ -66,7 +70,12 @@ export default async function SalesPage({ view, searchParams }: { view: SaleView
   const settings = settingsRes.data;
 
   if (id || params.view_type === "form") {
-    const [warehouses, taxes, salespeople] = await Promise.all([fetchSaleWarehouseOptions(), fetchSaleTaxOptions(), fetchSalespeopleOptions()]);
+    const [warehouses, taxes, salespeople, currencySettings] = await Promise.all([
+      fetchSaleWarehouseOptions(),
+      fetchSaleTaxOptions(),
+      fetchSalespeopleOptions(),
+      fetchCurrencySettings(),
+    ]);
     const options = {
       warehouses: warehouses.data ?? [],
       taxes: taxes.data ?? [],
@@ -74,6 +83,7 @@ export default async function SalesPage({ view, searchParams }: { view: SaleView
       defaultPriceList: settings?.defaultPriceList ?? null,
       shippingMethods: settings?.shippingMethods ?? [],
       maxDiscount: settings?.maxDiscount ?? 0,
+      currency: { enabled: currencySettings.data?.enabled ?? false, allowOverride: currencySettings.data?.allowOverride ?? false },
     };
 
     if (id) {
@@ -102,6 +112,7 @@ export default async function SalesPage({ view, searchParams }: { view: SaleView
           <Breadcrumbs view={view} current={order.folio} params={params} />
           <PageTitle title={`${order.status === "draft" || order.status === "sent" ? "Cotización" : "Pedido"} ${order.folio}`}>
             {order.expired && <span className="badge badge-warning badge-soft badge-sm">Vencida</span>}
+            {order.currency === "USD" && <span className="badge badge-info badge-soft badge-sm">USD · TC {rateText(order.exchangeRate)}</span>}
             {order.noInvoice && (
               <span className="badge badge-accent badge-soft badge-sm" title="Entra en la factura global">
                 Sin factura · mostrador

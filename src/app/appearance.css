@@ -1,0 +1,600 @@
+/* ==================================================================================================
+   Apariencia por plantilla: marco (barra superior y menú lateral), letra, títulos, tablas y tarjetas.
+   Corporativo es la oficial: sin reglas aquí, se ve como siempre. Las demás cambian todo lo que pueden
+   sin tocar las pantallas (solo usan las clases app-navbar, app-sidebar y app-title del marco).
+   ================================================================================================== */
+
+/* Título de página: Corporativo usa Montserrat 800 en mayúsculas; las plantillas lo cambian con estas variables */
+.app-title {
+  font-family: var(--app-title-font, var(--font-montserrat), sans-serif);
+  font-weight: var(--app-title-weight, 800);
+  text-transform: var(--app-title-transform, uppercase);
+  letter-spacing: var(--app-title-tracking, normal);
+  color: var(--app-title-color, inherit);
+}
+
+/* Barra y menú con color propio: el texto de sus listas desplegables vuelve al color normal del contenido */
+.app-navbar {
+  background: var(--app-nav-bg, var(--color-base-100));
+  color: var(--app-nav-fg, var(--color-base-content));
+  border-color: var(--app-nav-border, var(--color-base-200));
+}
+.app-navbar :is(.dropdown-content, .menu-dropdown) {
+  color: var(--color-base-content);
+}
+/* La barra va por encima del contenido (sus listas desplegables no quedan tapadas) y sus botones toman el color
+   de la barra, no el del contenido: en barras de color u oscuras los íconos se perdían */
+.app-navbar {
+  position: relative;
+  z-index: 40;
+}
+.app-preview .app-navbar {
+  z-index: auto;
+}
+/* Barra y menú con color propio (Cyborg claro, Litera): todo lo que usa el color del contenido —íconos, botones,
+   textos atenuados como la sucursal o el puesto— toma el color del marco; sus listas desplegables vuelven al normal.
+   --app-base-content guarda el color del contenido del tema antes de cambiarlo. */
+:root,
+[data-theme] {
+  --app-base-content: var(--color-base-content);
+}
+.app-navbar {
+  --color-base-content: var(--app-nav-fg, var(--app-base-content));
+}
+.app-sidebar {
+  --color-base-content: var(--app-side-content, var(--app-base-content));
+}
+:is(.app-navbar, .app-sidebar) :is(.dropdown-content, .menu-dropdown) {
+  --color-base-content: var(--app-base-content);
+}
+.app-navbar .btn-ghost {
+  --btn-fg: var(--color-base-content);
+  color: var(--color-base-content);
+}
+.app-navbar .btn-ghost:hover {
+  background: var(
+    --app-nav-hover,
+    color-mix(in oklab, currentColor 12%, transparent)
+  );
+}
+.app-sidebar {
+  background: var(--app-side-bg, transparent);
+  color: var(--app-side-fg, inherit);
+  border-color: var(--app-side-border, var(--color-base-200));
+}
+
+/* ---------------- Litera: editorial, azul brillante, títulos con serifa, todo en píldora ---------------- */
+:is([data-theme="litera"], [data-theme="litera-dark"]) {
+  font-size: 16.5px;
+  --app-title-font: Georgia, Cambria, "Times New Roman", Times, serif;
+  --app-title-weight: 700;
+  --app-title-transform: none;
+  --app-title-tracking: -0.01em;
+}
+[data-theme="litera"] {
+  --app-nav-bg: #4582ec;
+  --app-nav-fg: #ffffff;
+  --app-nav-border: #4582ec;
+  --app-nav-hover: rgb(255 255 255 / 0.16);
+  --app-side-bg: #ffffff;
+  --app-side-fg: #495057;
+  --app-side-border: #e9ecef;
+}
+[data-theme="litera-dark"] {
+  --app-nav-bg: #1a1d20;
+  --app-nav-fg: #f8f9fa;
+  --app-nav-border: #5a93f0;
+  --app-side-bg: #1a1d20;
+  --app-side-fg: #ced4da;
+  --app-side-border: #343a40;
+}
+:is([data-theme="litera"], [data-theme="litera-dark"]) .app-navbar {
+  border-bottom-width: 3px;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.08);
+}
+:is([data-theme="litera"], [data-theme="litera-dark"])
+  .app-sidebar
+  .menu
+  :is(a, summary, span) {
+  border-radius: 999px;
+  font-weight: 400;
+}
+:is([data-theme="litera"], [data-theme="litera-dark"])
+  .app-sidebar
+  .menu
+  details
+  > summary {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+:is([data-theme="litera"], [data-theme="litera-dark"])
+  .app-sidebar
+  .menu
+  .menu-active {
+  background: color-mix(in oklab, var(--color-primary) 14%, transparent);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+:is([data-theme="litera"], [data-theme="litera-dark"]) .table thead th {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--color-base-content) 60%, transparent);
+  border-bottom: 2px solid var(--color-base-300);
+}
+:is([data-theme="litera"], [data-theme="litera-dark"]) .badge {
+  font-weight: 400;
+  padding-inline: 0.8em;
+}
+:is([data-theme="litera"], [data-theme="litera-dark"]) .card {
+  box-shadow: none;
+}
+
+/* ---------------- Versa: minimalista tipo "shadcn", Inter, blanco y negro, bordes finos ---------------- */
+:is([data-theme="versa"], [data-theme="versa-dark"]) {
+  font-size: 15px;
+  --app-title-font: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --app-title-weight: 700;
+  --app-title-transform: none;
+  --app-title-tracking: -0.03em;
+}
+:is([data-theme="versa"], [data-theme="versa-dark"]) :is(body, .app-preview) {
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.006em;
+}
+[data-theme="versa"] {
+  --app-nav-bg: rgb(255 255 255 / 0.82);
+  --app-nav-fg: #0a0a0a;
+  --app-nav-border: #e5e5e5;
+  --app-nav-hover: #f5f5f5;
+  --app-side-bg: #fafafa;
+  --app-side-fg: #525252;
+  --app-side-border: #e5e5e5;
+}
+[data-theme="versa-dark"] {
+  --app-nav-bg: rgb(10 10 10 / 0.82);
+  --app-nav-fg: #fafafa;
+  --app-nav-border: #262626;
+  --app-nav-hover: #1f1f1f;
+  --app-side-bg: #0f0f0f;
+  --app-side-fg: #a3a3a3;
+  --app-side-border: #262626;
+}
+:is([data-theme="versa"], [data-theme="versa-dark"]) .app-navbar {
+  backdrop-filter: blur(10px) saturate(1.4);
+}
+:is([data-theme="versa"], [data-theme="versa-dark"])
+  .app-sidebar
+  .menu
+  :is(a, summary, span) {
+  border-radius: 0.5rem;
+  font-weight: 500;
+}
+:is([data-theme="versa"], [data-theme="versa-dark"])
+  .app-sidebar
+  .menu
+  details
+  > summary {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: color-mix(in oklab, var(--color-base-content) 55%, transparent);
+}
+:is([data-theme="versa"], [data-theme="versa-dark"])
+  .app-sidebar
+  .menu
+  :is(a, summary):hover {
+  background: color-mix(in oklab, var(--color-base-content) 6%, transparent);
+}
+:is([data-theme="versa"], [data-theme="versa-dark"])
+  .app-sidebar
+  .menu
+  .menu-active {
+  background: var(--color-primary);
+  color: var(--color-primary-content);
+}
+:is([data-theme="versa"], [data-theme="versa-dark"]) .table thead th {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: color-mix(in oklab, var(--color-base-content) 55%, transparent);
+  border-bottom: 1px solid var(--color-base-300);
+}
+:is([data-theme="versa"], [data-theme="versa-dark"]) .table tbody tr:hover {
+  background: color-mix(in oklab, var(--color-base-content) 3%, transparent);
+}
+:is([data-theme="versa"], [data-theme="versa-dark"]) .card {
+  border: 1px solid var(--color-base-300);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+}
+:is([data-theme="versa"], [data-theme="versa-dark"])
+  :is(.input, .select, .textarea) {
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+}
+:is([data-theme="versa"], [data-theme="versa-dark"])
+  :is(.input, .select, .textarea):focus-within {
+  outline: 2px solid color-mix(in oklab, var(--color-primary) 35%, transparent);
+  outline-offset: 2px;
+}
+
+/* ---------------- Cyborg: consola oscura, Roboto, azul eléctrico, títulos delgados en mayúsculas ---------------- */
+:is([data-theme="cyborg"], [data-theme="cyborg-light"]) {
+  font-size: 15px;
+  --app-title-font: var(--font-roboto), sans-serif;
+  --app-title-weight: 300;
+  --app-title-transform: uppercase;
+  --app-title-tracking: 0.12em;
+  --app-nav-bg: #222222;
+  --app-nav-fg: #ffffff;
+  --app-nav-border: #2a9fd6;
+  --app-nav-hover: rgb(42 159 214 / 0.25);
+}
+:is([data-theme="cyborg"], [data-theme="cyborg-light"])
+  :is(body, .app-preview) {
+  font-family:
+    var(--font-roboto),
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+}
+[data-theme="cyborg"] {
+  --app-title-color: #ffffff;
+  --app-side-bg: #060606;
+  --app-side-fg: #adafae;
+  --app-side-border: #222222;
+}
+/* En claro, el marco sigue oscuro (la identidad de Cyborg) y el contenido es blanco */
+[data-theme="cyborg-light"] {
+  --app-title-color: #222222;
+  --app-side-content: #ffffff;
+  --app-side-bg: #282828;
+  --app-side-fg: #adafae;
+  --app-side-border: #282828;
+}
+:is([data-theme="cyborg"], [data-theme="cyborg-light"]) .app-navbar {
+  border-bottom-width: 2px;
+}
+:is([data-theme="cyborg"], [data-theme="cyborg-light"])
+  .app-sidebar
+  .menu
+  :is(a, summary, span) {
+  border-radius: 0;
+  font-weight: 400;
+}
+:is([data-theme="cyborg"], [data-theme="cyborg-light"])
+  .app-sidebar
+  .menu
+  details
+  > summary {
+  color: #ffffff;
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+:is([data-theme="cyborg"], [data-theme="cyborg-light"])
+  .app-sidebar
+  .menu
+  :is(a, summary):hover {
+  background: #222222;
+  color: #ffffff;
+}
+:is([data-theme="cyborg"], [data-theme="cyborg-light"])
+  .app-sidebar
+  .menu
+  .menu-active {
+  background: #2a9fd6;
+  color: #ffffff;
+  box-shadow: inset 3px 0 0 #ffffff;
+}
+:is([data-theme="cyborg"], [data-theme="cyborg-light"]) .table thead th {
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+[data-theme="cyborg"] .table thead th {
+  background: #282828;
+  color: #ffffff;
+}
+[data-theme="cyborg-light"] .table thead th {
+  background: #222222;
+  color: #ffffff;
+}
+[data-theme="cyborg"] .table tbody tr:nth-child(even) {
+  background: rgb(255 255 255 / 0.04);
+}
+[data-theme="cyborg"] .table tbody tr:hover {
+  background: rgb(42 159 214 / 0.12);
+}
+[data-theme="cyborg"] :is(.table, .table :is(td, th)) {
+  border-color: #282828;
+}
+[data-theme="cyborg"] .card {
+  background: #222222;
+  border-color: #282828;
+}
+[data-theme="cyborg"] .modal-box {
+  background: #222222;
+}
+:is([data-theme="cyborg"], [data-theme="cyborg-light"]) .btn {
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+/* ---------------- Zephyr: Inter, azul #3459e6, todo flota con sombras suaves ---------------- */
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"]) {
+  --app-title-font: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --app-title-weight: 700;
+  --app-title-transform: none;
+  --app-title-tracking: -0.02em;
+  --app-nav-border: transparent;
+  --app-side-border: transparent;
+  --zephyr-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+  --zephyr-shadow-lg:
+    0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px 0 rgb(0 0 0 / 0.06);
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"]) :is(body, .app-preview) {
+  font-family:
+    var(--font-inter),
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+}
+[data-theme="zephyr"] {
+  --app-title-color: #212529;
+  --app-nav-bg: #ffffff;
+  --app-nav-fg: #212529;
+  --app-nav-hover: rgb(0 0 0 / 0.04);
+  --app-side-bg: #ffffff;
+  --app-side-fg: #495057;
+}
+[data-theme="zephyr-dark"] {
+  --app-title-color: #f1f3f5;
+  --app-nav-bg: #1b1e24;
+  --app-nav-fg: #f1f3f5;
+  --app-nav-hover: rgb(255 255 255 / 0.08);
+  --app-side-bg: #1b1e24;
+  --app-side-fg: #c3c8d0;
+  --zephyr-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+  --zephyr-shadow-lg:
+    0 2px 6px 0 rgb(0 0 0 / 0.45), 0 1px 2px 0 rgb(0 0 0 / 0.3);
+}
+/* El marco se separa del contenido con sombra, no con línea; el contenido va sobre gris claro para que las tarjetas floten */
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"]) .app-navbar {
+  box-shadow: var(--zephyr-shadow-lg);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"]) .app-sidebar {
+  position: relative;
+  z-index: 1;
+  box-shadow: var(--zephyr-shadow-lg);
+}
+[data-theme="zephyr"] main {
+  background: #f8f9fa;
+}
+[data-theme="zephyr-dark"] main {
+  background: #15171c;
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  .app-sidebar
+  .menu
+  :is(a, summary, span) {
+  border-radius: 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  .app-sidebar
+  .menu
+  :is(a, summary):hover {
+  background: var(--app-nav-hover);
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  .app-sidebar
+  .menu
+  .menu-active {
+  background: var(--color-primary);
+  color: var(--color-primary-content);
+  box-shadow: 0 2px 6px
+    color-mix(in oklab, var(--color-primary) 40%, transparent);
+}
+/* Tablas como tarjeta: letra chica, encabezado en mayúsculas sobre gris y sombra */
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"]) .table {
+  font-size: 0.875rem;
+  background: var(--color-base-100);
+  border-radius: var(--radius-box);
+  box-shadow: var(--zephyr-shadow-lg);
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"]) .table thead th {
+  background: var(--color-base-200);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"]) .table tbody tr:hover {
+  background: color-mix(in oklab, var(--color-primary) 5%, transparent);
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"]) .card {
+  border-color: transparent;
+  box-shadow: var(--zephyr-shadow-lg);
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  :is(.input, .select, .textarea) {
+  box-shadow: var(--zephyr-shadow);
+}
+/* Botones Zephyr: sombra suave, se elevan al pasar el mouse y se hunden al presionar; anillo azul al enfocar */
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"]) .btn {
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  box-shadow: var(--zephyr-shadow);
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s,
+    transform 0.1s;
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  .btn:not(:disabled, .btn-disabled, .btn-ghost, .btn-link):hover {
+  transform: translateY(-1px);
+  box-shadow:
+    var(--zephyr-shadow-lg),
+    0 4px 10px -4px rgb(0 0 0 / 0.15);
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  .btn:not(:disabled, .btn-disabled):active {
+  transform: translateY(0) scale(0.98);
+  box-shadow: var(--zephyr-shadow);
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"]) .btn:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--color-primary) 45%, transparent);
+  outline-offset: 2px;
+}
+/* Primario y de colores: un degradado sutil y sombra teñida del mismo color */
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  :is(
+    .btn-primary,
+    .btn-success,
+    .btn-info,
+    .btn-error,
+    .btn-warning,
+    .btn-accent
+  ):not(.btn-outline, .btn-soft, .btn-ghost, .btn-link, .btn-dash) {
+  background-image: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.12),
+    rgb(255 255 255 / 0)
+  );
+  border-color: color-mix(
+    in oklab,
+    var(--btn-color, var(--color-primary)) 85%,
+    black
+  );
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  .btn-primary:not(
+    .btn-outline,
+    .btn-soft,
+    .btn-ghost,
+    .btn-link,
+    .btn-dash
+  ):hover {
+  box-shadow: 0 4px 12px -2px
+    color-mix(in oklab, var(--color-primary) 45%, transparent);
+}
+/* Botones con borde (Enviar por correo, Crear factura, Subir XML…): tarjeta blanca, ícono azul y borde azul al pasar */
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  .btn-outline:not(
+    .btn-primary,
+    .btn-success,
+    .btn-info,
+    .btn-error,
+    .btn-warning,
+    .btn-accent,
+    .btn-secondary
+  ) {
+  --btn-fg: var(--color-base-content);
+  background: var(--color-base-100);
+  border-color: var(--color-base-300);
+  color: var(--color-base-content);
+}
+[data-theme="zephyr"]
+  .btn-outline:not(
+    .btn-primary,
+    .btn-success,
+    .btn-info,
+    .btn-error,
+    .btn-warning,
+    .btn-accent,
+    .btn-secondary
+  ) {
+  color: #212529;
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  .btn-outline:not(
+    .btn-primary,
+    .btn-success,
+    .btn-info,
+    .btn-error,
+    .btn-warning,
+    .btn-accent,
+    .btn-secondary
+  )
+  svg {
+  color: var(--color-primary);
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  .btn-outline:not(
+    .btn-primary,
+    .btn-success,
+    .btn-info,
+    .btn-error,
+    .btn-warning,
+    .btn-accent,
+    .btn-secondary,
+    :disabled
+  ):hover {
+  background: color-mix(
+    in oklab,
+    var(--color-primary) 6%,
+    var(--color-base-100)
+  );
+  border-color: color-mix(in oklab, var(--color-primary) 55%, transparent);
+  color: var(--color-primary);
+}
+/* Contorno de color: se rellena suave al pasar el mouse en lugar de pintarse completo */
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  .btn-outline:is(
+    .btn-primary,
+    .btn-success,
+    .btn-info,
+    .btn-error,
+    .btn-warning,
+    .btn-accent
+  ) {
+  background: var(--color-base-100);
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  .btn-outline:is(
+    .btn-primary,
+    .btn-success,
+    .btn-info,
+    .btn-error,
+    .btn-warning,
+    .btn-accent
+  ):not(:disabled):hover {
+  background: color-mix(
+    in oklab,
+    var(--btn-color, var(--color-primary)) 10%,
+    var(--color-base-100)
+  );
+  color: var(--btn-color, var(--color-primary));
+}
+/* El neutro (Guardar en formularios) va en gris oscuro, no negro plano */
+[data-theme="zephyr"]
+  .btn-neutral:not(.btn-outline, .btn-soft, .btn-ghost, .btn-link, .btn-dash) {
+  background-image: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.1),
+    rgb(255 255 255 / 0)
+  );
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  .btn-secondary:not(.btn-soft, .btn-ghost, .btn-link) {
+  border-color: var(--color-base-300);
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  :is(.btn-ghost, .btn-link) {
+  box-shadow: none;
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"]) .modal-box {
+  box-shadow: var(--zephyr-shadow-lg);
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"]) .badge {
+  font-weight: 500;
+}

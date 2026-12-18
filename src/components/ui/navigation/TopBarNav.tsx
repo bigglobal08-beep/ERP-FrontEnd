@@ -34,7 +34,7 @@ export default function TopBarNav({
   portal?: boolean;
 }) {
   return (
-    <nav className="navbar bg-base-100 border-b border-base-200">
+    <nav className="app-navbar navbar bg-base-100 border-b border-base-200">
       <div className="navbar-start min-w-0 gap-2">
         <div className="dropdown">
           <div
@@ -60,13 +60,11 @@ export default function TopBarNav({
           </div>
           <ul
             tabIndex={-1}
-            className="menu menu-sm dropdown-content bg-base-100 rounded-box z-10 mt-3 w-56 p-2 shadow"
+            className="menu menu-sm dropdown-content bg-base-100 rounded-box z-10 mt-3 w-64 p-2 shadow"
           >
             <NavMenuItems items={menu} />
-            <ConditionalRender cond={context === "admin"}>
-              <hr className="my-2 border border-base-200" />
-              <NavItem label="Configuración" route="/app/settings" />
-            </ConditionalRender>
+            <hr className="my-2 border border-base-200" />
+            <NavItem label={context === "tenant" ? "Ajustes" : "Configuración"} route="/app/settings" />
           </ul>
         </div>
         <ConditionalRender cond={!!companyName}>

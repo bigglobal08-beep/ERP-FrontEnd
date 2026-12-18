@@ -1,12 +1,7 @@
-import PageTitle from "@/components/ui/PageTitle";
-import StateMessage from "@/components/ui/StateMessage";
+import SupplierInvoicesPage from "@/components/payables/SupplierInvoicesPage";
+import type { RawSearchParams } from "@/lib/listParams";
 
-// Facturas de proveedor: próximamente (cuentas por pagar; requerirá Compras).
-export default function PageSupplierInvoices() {
-  return (
-    <>
-      <PageTitle title="Facturas de proveedor" />
-      <StateMessage message="Próximamente: Recibir el XML de las facturas de tus proveedores, validarlo contra el SAT y ligarlo a la orden de compra y su recepción." />
-    </>
-  );
+// Facturas de proveedor: lista, ?id= la ficha y ?view_type=form subir el XML (desde Compras con ?orderIds=).
+export default function PageSupplierInvoices({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
+  return <SupplierInvoicesPage kind="invoice" searchParams={searchParams} />;
 }
