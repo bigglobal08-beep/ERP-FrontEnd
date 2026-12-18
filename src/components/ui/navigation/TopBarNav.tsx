@@ -34,7 +34,7 @@ export default function TopBarNav({
   portal?: boolean;
 }) {
   return (
-    <nav className="navbar bg-base-100 border-b border-base-200">
+    <nav className="app-navbar navbar bg-base-100 border-b border-base-200">
       <div className="navbar-start min-w-0 gap-2">
         <div className="dropdown">
           <div

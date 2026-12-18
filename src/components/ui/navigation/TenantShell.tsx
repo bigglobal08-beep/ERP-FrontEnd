@@ -25,7 +25,7 @@ export default async function TenantShell({ children }: { children: ReactNode })
   if (profile === "employee" || !user) {
     return (
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
-        <nav className="navbar bg-base-100 border-b border-base-200">
+        <nav className="app-navbar navbar bg-base-100 border-b border-base-200">
           <div className="navbar-start min-w-0">
             <span className="min-w-0 truncate px-2 font-semibold">{company.nameCompany}</span>
             {employee && (

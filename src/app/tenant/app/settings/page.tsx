@@ -1,4 +1,4 @@
-import { Mail, Receipt } from "lucide-react";
+import { Mail, Palette, Receipt } from "lucide-react";
 import Link from "next/link";
 import ConditionalRender from "@/components/ui/ConditionalRender";
 import PageTitle from "@/components/ui/PageTitle";
@@ -18,6 +18,15 @@ export default async function TenantSettingsPage() {
               <div>
                 <span className="font-semibold">Correo</span>
                 <p className="text-sm text-base-content/70">Servidor SMTP y envío de documentos.</p>
+              </div>
+            </div>
+          </Link>
+          <Link href="/app/settings/appearance" className="card card-border bg-base-100 transition-colors hover:bg-base-200">
+            <div className="card-body flex-row items-center gap-3 p-4">
+              <Palette className="size-6 shrink-0 text-primary" aria-hidden="true" />
+              <div>
+                <span className="font-semibold">Apariencia</span>
+                <p className="text-sm text-base-content/70">Plantillas de colores del ERP (en prueba).</p>
               </div>
             </div>
           </Link>
