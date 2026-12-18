@@ -3,16 +3,18 @@
 import { useState, type ReactNode } from "react";
 import PageTitle from "@/components/ui/PageTitle";
 
-export type ToSignTab = "permits" | "vacations" | "overtime";
+export type ToSignTab = "permits" | "vacations" | "overtime" | "absenceActs" | "penalties";
 
 const TABS: { id: ToSignTab; label: string }[] = [
   { id: "permits", label: "Permisos" },
   { id: "vacations", label: "Vacaciones" },
   { id: "overtime", label: "Horas extras" },
+  { id: "absenceActs", label: "Actas" },
+  { id: "penalties", label: "Penalizaciones" },
 ];
 
 /**
- * Por firmar: pestañas Permisos, Vacaciones y Horas extras. Todas quedan montadas (solo se ocultan) para no perder lo
+ * Por firmar: pestañas Permisos, Vacaciones, Horas extras, Actas y Penalizaciones. Todas quedan montadas (solo se ocultan) para no perder lo
  * que ya se firmó al cambiar de pestaña. initial: la que abre la campana.
  */
 export default function ToSignTabs({

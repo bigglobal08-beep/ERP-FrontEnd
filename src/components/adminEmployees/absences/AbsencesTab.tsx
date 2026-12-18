@@ -1,5 +1,6 @@
 "use client";
 
+import { FilePlus } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
@@ -17,12 +18,16 @@ import {
   type IAbsence,
 } from "@/lib/adminEmployees/absences";
 import { businessWeekday, formatShortDate, type IEmployeeFormOptions } from "@/lib/adminEmployees/interface";
+import { RaiseActDialog } from "../absenceActs/ActDialogs";
+import { AbsenceActChip, canRaiseAct } from "../absenceActs/AbsenceActChip";
 import { searchEmployeeOptions, toEmployeeOption } from "../employeeOptions";
+import { PenaltyChip } from "../penalties/PenaltyParts";
 import AbsenceDetail, {
   AbsenceActionButtons,
   AbsenceActionDialog,
   absenceActions,
   AbsenceKindBadge,
+  blockedAbsenceActions,
   PeriodClosedLock,
   type AbsenceActionKind,
 } from "./AbsenceDetail";
@@ -166,6 +171,8 @@ export default function AbsencesTab({
   timeZone,
   canJustify,
   canCancel,
+  acts,
+  canReadPenalties = false,
 }: {
   absences: IAbsence[];
   total: number;
@@ -179,11 +186,16 @@ export default function AbsencesTab({
   timeZone: string;
   canJustify: boolean;
   canCancel: boolean;
+  // Actas de inasistencia: ver (el chip lleva al acta) y levantar; testigos que pide la configuración y hoy
+  acts: { canRead: boolean; canCreate: boolean; witnesses: number | null; today: string };
+  // Penalizaciones: el chip "Penalizada" lleva a la penalización
+  canReadPenalties?: boolean;
 }) {
   // Lo que respondió el back en cada acción reemplaza el renglón (gana la versión más reciente)
   const [updated, setUpdated] = useState<Record<string, IAbsence>>({});
   const [openId, setOpenId] = useState<string | null>(null);
   const [action, setAction] = useState<{ absence: IAbsence; kind: AbsenceActionKind } | null>(null);
+  const [raising, setRaising] = useState<IAbsence | null>(null);
 
   const latest = (absence: IAbsence) => {
     const local = updated[absence.id];
@@ -192,7 +204,21 @@ export default function AbsencesTab({
   const rows = absences.map(latest);
   const open = openId ? (rows.find((row) => row.id === openId) ?? updated[openId] ?? null) : null;
   const actionsOf = (absence: IAbsence) => absenceActions(absence, canJustify, canCancel);
-  const withActions = canJustify || canCancel;
+  const withActions = canJustify || canCancel || acts.canCreate;
+  const raiseButton = (absence: IAbsence, size: "btn-xs" | "btn-sm") =>
+    acts.canCreate && canRaiseAct(absence) ? (
+      <button
+        type="button"
+        className={`btn btn-ghost ${size}`}
+        onClick={(event) => {
+          event.stopPropagation();
+          setRaising(absence);
+        }}
+      >
+        <FilePlus className="size-3.5" aria-hidden="true" />
+        Levantar acta
+      </button>
+    ) : null;
   // Para mostrar el nombre del empleado filtrado
   const knownEmployees = [...new Map(absences.map((absence) => [absence.employee.id, toEmployeeOption(absence.employee)])).values()];
 
@@ -234,7 +260,11 @@ export default function AbsencesTab({
                       </td>
                       <td className="whitespace-nowrap tabular-nums">{shiftText(absence.shiftDay)}</td>
                       <td>
-                        <AbsenceKindBadge absence={absence} />
+                        <span className="flex flex-col items-start gap-1">
+                          <AbsenceKindBadge absence={absence} />
+                          {absence.act && <AbsenceActChip act={absence.act} canOpen={acts.canRead} />}
+                          {absence.penalty && <PenaltyChip penalty={absence.penalty} canOpen={canReadPenalties} />}
+                        </span>
                       </td>
                       <td className="font-mono text-xs">{absence.status === "cancelled" ? "" : absence.prepayrollCode}</td>
                       <td>
@@ -242,7 +272,14 @@ export default function AbsencesTab({
                           {absence.periodClosed ? (
                             <PeriodClosedLock />
                           ) : (
-                            <AbsenceActionButtons actions={actionsOf(absence)} onAction={(kind) => setAction({ absence, kind })} />
+                            <>
+                              {raiseButton(absence, "btn-xs")}
+                              <AbsenceActionButtons
+                                actions={actionsOf(absence)}
+                                blocked={blockedAbsenceActions(absence)}
+                                onAction={(kind) => setAction({ absence, kind })}
+                              />
+                            </>
                           )}
                         </div>
                       </td>
@@ -264,6 +301,25 @@ export default function AbsencesTab({
           actions={actionsOf(open)}
           onAction={(kind) => setAction({ absence: open, kind })}
           onClose={() => setOpenId(null)}
+          extra={
+            open.act || open.penalty || raiseButton(open, "btn-sm") ? (
+              <div className="flex flex-wrap items-center gap-2">
+                {open.act && <AbsenceActChip act={open.act} canOpen={acts.canRead} />}
+                {open.penalty && <PenaltyChip penalty={open.penalty} canOpen={canReadPenalties} />}
+                {raiseButton(open, "btn-sm")}
+              </div>
+            ) : null
+          }
+        />
+      )}
+      {raising && (
+        <RaiseActDialog
+          absence={raising}
+          witnesses={acts.witnesses}
+          today={acts.today}
+          onClose={() => setRaising(null)}
+          // El renglón muestra el chip del acta nueva
+          onCreated={(act) => setUpdated((current) => ({ ...current, [raising.id]: { ...raising, act: { id: act.id, status: act.status } } }))}
         />
       )}
       {action && (

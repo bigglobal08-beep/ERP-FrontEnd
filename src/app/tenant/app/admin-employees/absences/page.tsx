@@ -5,10 +5,11 @@ import { fetchEmployeeFormOptions } from "@/app/actions/employees-actions";
 import AbsencesScreen from "@/components/adminEmployees/absences/AbsencesScreen";
 import LoadingPage from "@/components/ui/LoadingPage";
 import StateMessage from "@/components/ui/StateMessage";
+import { actWitnesses } from "@/lib/adminEmployees/actSettings";
 import { addBusinessDays, type AbsenceJustifiedFilter, type AbsenceStatusFilter } from "@/lib/adminEmployees/absences";
 import { DEFAULT_TIMEZONE, formatTimeIn, todayIn } from "@/lib/adminEmployees/attendance";
 import { companyTimeZone } from "@/lib/adminEmployees/companyTimeZone";
-import { ABSENCES_PERMISSION, EMPLOYEES_MODULE } from "@/lib/adminEmployees/routes";
+import { ABSENCE_ACTS_PERMISSION, ABSENCES_PERMISSION, EMPLOYEES_MODULE, PENALTIES_PERMISSION } from "@/lib/adminEmployees/routes";
 import { BRANCHES_MODULE } from "@/lib/branches/routes";
 import { parseListParams, type RawSearchParams } from "@/lib/listParams";
 import { moduleAccess } from "@/lib/tenantAuth/access";
@@ -62,8 +63,10 @@ async function AbsencesView({ searchParams }: { searchParams: Promise<RawSearchP
   const rawJustified = first(params.justified);
   const justified: AbsenceJustifiedFilter = rawJustified === "true" || rawJustified === "false" ? rawJustified : "";
   const withBranches = modules.some((module) => module.key === BRANCHES_MODULE);
+  // Actas de inasistencia: el chip lleva al acta con read; "Levantar acta" con create
+  const actsAccess = moduleAccess(user, ABSENCE_ACTS_PERMISSION);
 
-  const [list, optionsRes, timeZone] = await Promise.all([
+  const [list, optionsRes, timeZone, witnesses] = await Promise.all([
     fetchAbsences({
       from: date(first(params.from)),
       to: date(first(params.to)),
@@ -78,6 +81,7 @@ async function AbsencesView({ searchParams }: { searchParams: Promise<RawSearchP
     // Departamentos y sucursales de los filtros (piden permiso de ver Empleados: sin él no se muestran)
     fetchEmployeeFormOptions(),
     companyTimeZone(),
+    actsAccess.create ? actWitnesses() : null,
   ]);
   const options = optionsRes.success ? optionsRes.data : null;
   // Sin fechas el back usa ayer: se ponen en el filtro las que usó
@@ -101,6 +105,8 @@ async function AbsencesView({ searchParams }: { searchParams: Promise<RawSearchP
         timeZone,
         canJustify: canUpdate && !access.fields.justify,
         canCancel: canUpdate && !access.fields.cancel,
+        acts: { canRead: actsAccess.read, canCreate: actsAccess.create, witnesses, today: todayIn(timeZone) },
+        canReadPenalties: moduleAccess(user, PENALTIES_PERMISSION).read,
       }}
     />
   );

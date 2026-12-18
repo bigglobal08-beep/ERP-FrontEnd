@@ -22,7 +22,14 @@ import {
   type EmployeeStatus,
   type IEmployeeFormOptions,
 } from "@/lib/adminEmployees/interface";
-import { EMPLOYEES_MODULE, EMPLOYEES_PATH, EMPLOYEES_PERMISSION, VACATIONS_PERMISSION } from "@/lib/adminEmployees/routes";
+import {
+  ABSENCE_ACTS_PERMISSION,
+  EMPLOYEES_MODULE,
+  EMPLOYEES_PATH,
+  EMPLOYEES_PERMISSION,
+  PENALTIES_PERMISSION,
+  VACATIONS_PERMISSION,
+} from "@/lib/adminEmployees/routes";
 import { companyTimeZone } from "@/lib/adminEmployees/companyTimeZone";
 import { RECORDS_PERMISSION } from "@/lib/adminEmployees/records";
 import { BRANCHES_MODULE } from "@/lib/branches/routes";
@@ -121,7 +128,19 @@ async function EmployeesView({ searchParams }: { searchParams: Promise<RawSearch
             employee={employee}
             {...formProps}
             canEdit={access.update}
-            records={docs && timeZone ? { employeeId: employee.id, initial: docs, access: recordsAccess, timeZone } : null}
+            records={
+              docs && timeZone
+                ? {
+                    employeeId: employee.id,
+                    initial: docs,
+                    access: recordsAccess,
+                    timeZone,
+                    // "Ver acta" en los documentos generados, solo con permiso de ver actas
+                    canSeeActs: moduleAccess(user, ABSENCE_ACTS_PERMISSION).read,
+                    canSeePenalties: moduleAccess(user, PENALTIES_PERMISSION).read,
+                  }
+                : null
+            }
           />
           <EmployeeHistory employee={employee} />
         </PendingSwap>

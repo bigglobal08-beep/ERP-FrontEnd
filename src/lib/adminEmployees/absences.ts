@@ -1,4 +1,6 @@
 // Faltas (sección admin-employees-absences). Misma forma que IAbsence e IAbsenceRun del back.
+import type { AbsenceActStatus } from "./absenceActs";
+import type { PenaltyStatus } from "./penalties";
 
 export type AbsenceStatus = "active" | "cancelled";
 // check = se registró una checada de ese día; manual = RH la canceló; incidence = un permiso autorizado cubre ese día
@@ -34,6 +36,10 @@ export interface IAbsence {
   history: (IAbsenceActor & { action: AbsenceAction; reason: string | null; at: string })[];
   // Prenómina del periodo cerrada: ya no cambia
   periodClosed: boolean;
+  // Acta de inasistencia viva (no cancelada). Abierta: la falta se justifica con su determinación (opcional mientras el back no la mande)
+  act?: { id: string; status: AbsenceActStatus } | null;
+  // Penalización viva que la incluye: no se justifica ni se cancela hasta cancelar la penalización
+  penalty?: { id: string; status: PenaltyStatus } | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -57,7 +63,7 @@ export interface IAbsenceRun {
     cancelled: number;
     existing: number;
     // permit, vacation y disability: un permiso, vacaciones o una incapacidad cubrían ese día (opcionales mientras el back no los mande)
-    skipped: { checked: number; restDay: number; notParticipating: number; permit?: number; vacation?: number; disability?: number };
+    skipped: { checked: number; restDay: number; notParticipating: number; permit?: number; vacation?: number; disability?: number; penalty?: number };
   } | null;
   error: string | null;
   startedAt: string;
@@ -140,6 +146,7 @@ export function runResultText(run: IAbsenceRun): string {
   if ((summary.skipped.permit ?? 0) > 0) parts.push(`${summary.skipped.permit} con permiso`);
   if ((summary.skipped.vacation ?? 0) > 0) parts.push(`${summary.skipped.vacation} con vacaciones`);
   if ((summary.skipped.disability ?? 0) > 0) parts.push(`${summary.skipped.disability} con incapacidad`);
+  if ((summary.skipped.penalty ?? 0) > 0) parts.push(`${summary.skipped.penalty} ${summary.skipped.penalty === 1 ? "día" : "días"} de castigo`);
   return parts.join(" · ");
 }
 

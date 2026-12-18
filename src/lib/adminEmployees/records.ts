@@ -48,6 +48,23 @@ export interface IEmployeeDoc {
   updatedAt: string;
 }
 
+/** Documento que generó el sistema (ej. el PDF final de un acta). Solo lectura; no cuenta en el resumen. */
+export interface IGeneratedDoc {
+  id: string;
+  // "Acta de inasistencia - falta del 07/12/2026 (injustificada)"
+  title: string;
+  // YYYY-MM-DD: día en que se generó (en el acta, el de la determinación)
+  date: string;
+  source: { type: "absenceAct" | string; id: string };
+  file: IEmployeeDocFile | null;
+  createdBy: { userId: string | null; name: string };
+  createdAt: string;
+}
+
+/** dataExtra.generated del expediente (vacío si no viene o no es una lista). */
+export const generatedDocsOf = (extra: Record<string, unknown> | undefined): IGeneratedDoc[] =>
+  Array.isArray(extra?.generated) ? (extra.generated as IGeneratedDoc[]) : [];
+
 export type IEmployeeDocsSummary = Record<"total" | EmployeeDocStatus, number>;
 
 export interface EmployeeDocInput {

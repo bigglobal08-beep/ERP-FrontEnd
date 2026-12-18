@@ -127,6 +127,15 @@ export const actsSchema = z.object({
   hearingHours: int(1, 720),
 });
 
+export const penaltiesSchema = z.object({
+  days: int(1, 30),
+  lates: z.object({
+    count: int(1, 30),
+    periodMonths: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(6), z.literal(12)], { error: "Elige el periodo" }),
+    thenEach: int(1, 30),
+  }),
+});
+
 // Un renglón por tipo de incidencia; los empleados se eligen de la lista de activos (el back revisa que lo sigan)
 const approverRuleSchema = z.object({
   dohEmployeeId: z.string().nullable(),
@@ -148,6 +157,7 @@ export const settingsSectionSchemas = {
   overtime: overtimeSchema,
   prepayroll: prepayrollSchema,
   acts: actsSchema,
+  penalties: penaltiesSchema,
   approvers: approversSchema,
 };
 

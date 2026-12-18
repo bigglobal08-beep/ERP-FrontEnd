@@ -25,7 +25,7 @@ import DocumentsTab from "./DocumentsTab";
 import HolidaysTab from "./HolidaysTab";
 import PayrollTab from "./PayrollTab";
 import PermissionTypesTab from "./PermissionTypesTab";
-import { AbsencesForm, ActsForm, AttendanceForm, GeneralForm, OvertimeForm, PrepayrollForm } from "./RuleForms";
+import { AbsencesForm, ActsForm, AttendanceForm, GeneralForm, OvertimeForm, PenaltiesForm, PrepayrollForm } from "./RuleForms";
 import { SettingsSavedContext } from "./SettingsSection";
 import ShiftsTab from "./ShiftsTab";
 import VacationsForm from "./VacationsForm";
@@ -41,6 +41,7 @@ const SECTION_TABS: { id: EmployeeSettingsSection; label: string }[] = [
   { id: "overtime", label: "Horas extras" },
   { id: "prepayroll", label: "Prenómina" },
   { id: "acts", label: "Actas de inasistencia" },
+  { id: "penalties", label: "Penalizaciones" },
   { id: "approvers", label: "Aprobadores" },
 ];
 
@@ -92,7 +93,8 @@ export default function EmployeeConfig({
   // Lo que regresó el back al guardar: no hace falta volver a pedir la configuración
   const [settings, setSettings] = useState(initialSettings);
 
-  const isVisible = (section: EmployeeSettingsSection) => settings[section] !== null && access.fields[section] !== "hidden";
+  // != null: una sección que el back todavía no manda (undefined) tampoco se muestra
+  const isVisible = (section: EmployeeSettingsSection) => settings[section] != null && access.fields[section] !== "hidden";
   const isEditable = (section: EmployeeSettingsSection) => access.update && access.fields[section] !== "readonly";
 
   const tabs: FormTab[] = [
@@ -125,7 +127,7 @@ export default function EmployeeConfig({
       {content}
     </div>
   );
-  const { general, payroll, attendance, absences, vacations, overtime, prepayroll, acts, approvers } = settings;
+  const { general, payroll, attendance, absences, vacations, overtime, prepayroll, acts, penalties, approvers } = settings;
 
   return (
     <SettingsSavedContext value={onSaved}>
@@ -162,6 +164,9 @@ export default function EmployeeConfig({
       </ConditionalRender>
       <ConditionalRender cond={!!acts && isVisible("acts")}>
         {acts && panel("acts", <ActsForm key={JSON.stringify(acts)} values={acts} editable={isEditable("acts")} />)}
+      </ConditionalRender>
+      <ConditionalRender cond={!!penalties && isVisible("penalties")}>
+        {penalties && panel("penalties", <PenaltiesForm key={JSON.stringify(penalties)} values={penalties} editable={isEditable("penalties")} />)}
       </ConditionalRender>
       <ConditionalRender cond={!!approvers && isVisible("approvers")}>
         {approvers &&

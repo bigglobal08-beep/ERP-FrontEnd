@@ -20,7 +20,9 @@ import {
   shiftText,
   type IAbsence,
 } from "@/lib/adminEmployees/absences";
+import { isOpenAct, JUSTIFY_BY_ACT_TEXT } from "@/lib/adminEmployees/absenceActs";
 import { formatDateTimeIn } from "@/lib/adminEmployees/attendance";
+import { PENALIZED_TEXT } from "@/lib/adminEmployees/penalties";
 import { businessWeekday, formatShortDate } from "@/lib/adminEmployees/interface";
 import { absenceReasonSchema, type AbsenceReasonSchemaType } from "@/schemas/absence.schema";
 
@@ -72,6 +74,13 @@ export function absenceActions(absence: IAbsence, canJustify: boolean, canCancel
   return canCancel && absence.cancellation?.cause === "manual" ? ["restore"] : [];
 }
 
+/** Acciones visibles pero deshabilitadas, con su razón: con un acta abierta la falta se justifica con su determinación. */
+export function blockedAbsenceActions(absence: IAbsence): Partial<Record<AbsenceActionKind, string>> {
+  // En una penalización no se justifica ni se cancela (pesa más que el acta abierta)
+  if (absence.penalty) return { justify: PENALIZED_TEXT, cancel: PENALIZED_TEXT };
+  return absence.act && isOpenAct(absence.act.status) ? { justify: JUSTIFY_BY_ACT_TEXT } : {};
+}
+
 export function AbsenceKindBadge({ absence }: { absence: IAbsence }) {
   const kind = absenceKind(absence);
   return <span className={`badge badge-soft badge-sm whitespace-nowrap ${kind.badge}`}>{kind.label}</span>;
@@ -89,21 +98,26 @@ export function PeriodClosedLock() {
 export function AbsenceActionButtons({
   actions,
   size = "btn-xs",
+  blocked,
   onAction,
 }: {
   actions: AbsenceActionKind[];
   size?: "btn-xs" | "btn-sm";
+  // Deshabilitadas con su razón en un tooltip
+  blocked?: Partial<Record<AbsenceActionKind, string>>;
   onAction: (kind: AbsenceActionKind) => void;
 }) {
   return (
     <>
       {actions.map((kind) => {
         const { button, icon: Icon } = ACTIONS[kind];
-        return (
+        const reason = blocked?.[kind];
+        const element = (
           <button
             key={kind}
             type="button"
             className={`btn btn-ghost ${size} ${kind === "cancel" ? "text-error" : ""}`}
+            disabled={!!reason}
             onClick={(event) => {
               // En la tabla, el clic del renglón abre el detalle
               event.stopPropagation();
@@ -113,6 +127,13 @@ export function AbsenceActionButtons({
             <Icon className="size-3.5" aria-hidden="true" />
             {button}
           </button>
+        );
+        return reason ? (
+          <span key={kind} className="tooltip tooltip-left" data-tip={reason} onClick={(event) => event.stopPropagation()}>
+            {element}
+          </span>
+        ) : (
+          element
         );
       })}
     </>
@@ -193,12 +214,15 @@ export default function AbsenceDetail({
   actions,
   onAction,
   onClose,
+  extra,
 }: {
   absence: IAbsence;
   timeZone: string;
   actions: AbsenceActionKind[];
   onAction: (kind: AbsenceActionKind) => void;
   onClose: () => void;
+  // Lo del acta de inasistencia (chip y "Levantar acta")
+  extra?: ReactNode;
 }) {
   const { shiftDay, justification, cancellation } = absence;
   const history = [...absence.history].sort((a, b) => b.at.localeCompare(a.at));
@@ -223,6 +247,8 @@ export default function AbsenceDetail({
           </Item>
           <Item label="Clave">{absence.status === "cancelled" ? "—" : absence.prepayrollCode || "—"}</Item>
         </dl>
+
+        {extra}
 
         <ConditionalRender cond={absence.periodClosed}>
           <div role="status" className="alert alert-soft py-2 text-sm">
@@ -260,7 +286,7 @@ export default function AbsenceDetail({
 
         <ConditionalRender cond={actions.length > 0}>
           <div className="flex flex-wrap justify-end gap-2">
-            <AbsenceActionButtons actions={actions} size="btn-sm" onAction={onAction} />
+            <AbsenceActionButtons actions={actions} size="btn-sm" blocked={blockedAbsenceActions(absence)} onAction={onAction} />
           </div>
         </ConditionalRender>
 

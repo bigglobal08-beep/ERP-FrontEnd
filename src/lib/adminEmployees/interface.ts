@@ -50,11 +50,23 @@ export interface IEmployeeSettingsSections {
     exportFormat: "nomipaq";
   };
   acts: { witnesses: number; hearingHours: number };
+  // Días de castigo de cada penalización y regla de retardos por periodo de calendario (meses)
+  penalties: { days: number; lates: { count: number; periodMonths: PenaltyPeriodMonths; thenEach: number } };
   // Firmantes por tipo de incidencia; se guarda completa con los 6 tipos
   approvers: IApprovers;
 }
 
 export type EmployeeSettingsSection = keyof IEmployeeSettingsSections;
+
+export type PenaltyPeriodMonths = 1 | 2 | 3 | 4 | 6 | 12;
+export const PENALTY_PERIOD_OPTIONS: { value: PenaltyPeriodMonths; label: string; noun: string }[] = [
+  { value: 1, label: "Mensual", noun: "mes" },
+  { value: 2, label: "Bimestral", noun: "bimestre" },
+  { value: 3, label: "Trimestral", noun: "trimestre" },
+  { value: 4, label: "Cuatrimestral", noun: "cuatrimestre" },
+  { value: 6, label: "Semestral", noun: "semestre" },
+  { value: 12, label: "Anual", noun: "año" },
+];
 
 /** Configuración tal como la manda el back. Una sección oculta por permisos llega como null. */
 export type IEmployeeSettings = { [K in EmployeeSettingsSection]: IEmployeeSettingsSections[K] | null } & {

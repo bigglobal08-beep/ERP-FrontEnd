@@ -46,3 +46,16 @@ export const OVERTIME_PERMISSION = "admin-employees-overtime";
 export const DISABILITIES_PATH = "/app/admin-employees/disabilities";
 export const DISABILITIES_PERMISSION = "admin-employees-disabilities";
 export const disabilityHref = (id: string) => `${DISABILITIES_PATH}?id=${encodeURIComponent(id)}`;
+
+/** Submenú Actas de inasistencia (vista de RH; cada firmante firma también desde su portal) y su sección de permisos. */
+export const ABSENCE_ACTS_PATH = "/app/admin-employees/absence-acts";
+export const ABSENCE_ACTS_PERMISSION = "admin-employees-absence-acts";
+export const absenceActHref = (id: string) => `${ABSENCE_ACTS_PATH}/${encodeURIComponent(id)}`;
+/** PDF del acta (route handler que lo pide con la sesión). */
+export const absenceActPdfHref = (id: string) => `${absenceActHref(id)}/pdf`;
+
+/** Submenú Penalizaciones (pendientes, penalizaciones y su detalle; cada firmante firma también desde su portal). */
+export const PENALTIES_PATH = "/app/admin-employees/penalties";
+export const PENALTIES_PERMISSION = "admin-employees-penalties";
+export const penaltyHref = (id: string) => `${PENALTIES_PATH}/${encodeURIComponent(id)}`;
+export const penaltyPdfHref = (id: string) => `${penaltyHref(id)}/pdf`;

@@ -7,8 +7,10 @@ import FieldSelect from "@/components/ui/form/FieldSelect";
 import FieldText from "@/components/ui/form/FieldText";
 import FormGroup from "@/components/ui/form/FormGroup";
 import useZodForm from "@/hooks/useZodForm";
+import { useWatch } from "react-hook-form";
 import {
   GRID_FREQUENCIES,
+  PENALTY_PERIOD_OPTIONS,
   PREPAYROLL_CODES,
   TIMEZONES,
   WEEK_DAY_OPTIONS,
@@ -23,6 +25,7 @@ import {
   attendanceSchema,
   generalSchema,
   overtimeSchema,
+  penaltiesSchema,
   prepayrollSchema,
   type SettingsSectionValues,
 } from "@/schemas/employee-settings.schema";
@@ -250,6 +253,44 @@ export function ActsForm({ values, editable }: FormProps<"acts">) {
           info="Tiempo que tiene el trabajador para presentar su justificación después de que todos firman el acta."
         />
       </FormGroup>
+    </SectionForm>
+  );
+}
+
+// ---- Penalizaciones ----
+
+export function PenaltiesForm({ values, editable }: FormProps<"penalties">) {
+  type Values = SettingsSectionValues<"penalties">;
+  const methods = useZodForm(penaltiesSchema, { defaultValues: values });
+  const save = useSaveSection("penalties", "la configuración de penalizaciones", methods.setError);
+  const [count, periodMonths, thenEach] = useWatch({ control: methods.control, name: ["lates.count", "lates.periodMonths", "lates.thenEach"] });
+  const period = PENALTY_PERIOD_OPTIONS.find((option) => option.value === periodMonths)?.noun ?? "periodo";
+  const plural = (value: unknown, word: string) => `${value} ${word}${value === 1 ? "" : "s"}`;
+  // Ejemplo armado con los valores capturados
+  const example = `Con ${plural(count || "N", "retardo")} en el ${period} se genera la primera penalización; después, ${
+    thenEach === 1 ? "cada retardo más" : `cada ${plural(thenEach || "N", "retardo")} más`
+  } en el mismo ${period} es otra.`;
+
+  return (
+    <SectionForm methods={methods} editable={editable} onSubmit={(penalties) => save({ penalties })}>
+      <FormGroup md={2}>
+        <FieldNumber<Values>
+          name="days"
+          label="Días de castigo por penalización *"
+          widget="integer"
+          hint="De 1 a 30"
+          info="Cuántos días de castigo lleva cada penalización; RH elige las fechas"
+        />
+        <FieldSelect<Values>
+          name="lates.periodMonths"
+          label="Periodo *"
+          options={PENALTY_PERIOD_OPTIONS.map(({ value, label }) => ({ value, label }))}
+          info="Periodos de calendario: trimestral = ene-mar, abr-jun, jul-sep, oct-dic"
+        />
+        <FieldNumber<Values> name="lates.count" label="Retardos para la primera penalización del periodo *" widget="integer" hint="De 1 a 30" />
+        <FieldNumber<Values> name="lates.thenEach" label="Retardos para las siguientes del mismo periodo *" widget="integer" hint="De 1 a 30" />
+      </FormGroup>
+      <p className="text-base-content/70 mt-2 text-sm">{example}</p>
     </SectionForm>
   );
 }

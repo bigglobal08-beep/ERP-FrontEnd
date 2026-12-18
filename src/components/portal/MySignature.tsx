@@ -1,81 +1,27 @@
 "use client";
 
-import { Eraser, Save, Trash2 } from "lucide-react";
-import { useRef, useState, type PointerEvent } from "react";
+import { ArrowLeft, Save, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { fetchMySignature, removeMySignature, saveMySignature } from "@/app/actions/portal-actions";
 import InfoTip from "@/components/ui/form/InfoTip";
 import { modalConfirm, modalError, withLoading } from "@/components/ui/modal/modal";
+import { PendingLink } from "@/components/ui/navigation/PendingNavigation";
 import StateMessage from "@/components/ui/StateMessage";
 import { formatDateTimeIn } from "@/lib/adminEmployees/attendance";
 import { SIGNATURE_INFO } from "@/lib/adminEmployees/permits";
-import { MAX_SIGNATURE_BYTES, SIGNATURE_HEIGHT, SIGNATURE_WIDTH, type IMySignature } from "@/lib/portal/interface";
+import { MAX_SIGNATURE_BYTES, type IMySignature } from "@/lib/portal/interface";
+import SignatureCanvas, { type SignatureCanvasHandle } from "./SignatureCanvas";
 
-// Tinta oscura fija a propósito: la firma se imprime en los formatos (fondo blanco), no depende del tema
-const INK = "#111827";
-
-const toPng = (canvas: HTMLCanvasElement) =>
-  new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-
-/** Lienzo para dibujar la firma con mouse, dedo o lápiz. PNG de 600 x 200 con fondo transparente. */
+/** Dibujar y guardar la firma (el lienzo es el mismo de "Firmar aquí" en las actas). */
 function SignaturePad({ onSaved }: { onSaved: (signature: IMySignature) => void }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const drawing = useRef(false);
-  const [hasInk, setHasInk] = useState(false);
-
-  // Coordenadas del lienzo: en pantalla puede verse más chico que sus 600 x 200 px
-  const point = (event: PointerEvent<HTMLCanvasElement>) => {
-    const canvas = event.currentTarget;
-    const rect = canvas.getBoundingClientRect();
-    return {
-      x: ((event.clientX - rect.left) * canvas.width) / rect.width,
-      y: ((event.clientY - rect.top) * canvas.height) / rect.height,
-    };
-  };
-
-  const start = (event: PointerEvent<HTMLCanvasElement>) => {
-    const context = event.currentTarget.getContext("2d");
-    if (!context) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    drawing.current = true;
-    const { x, y } = point(event);
-    context.strokeStyle = INK;
-    context.fillStyle = INK;
-    context.lineWidth = 3;
-    context.lineCap = "round";
-    context.lineJoin = "round";
-    // Un punto suelto también cuenta (ej. el punto de una i)
-    context.beginPath();
-    context.arc(x, y, 1.5, 0, Math.PI * 2);
-    context.fill();
-    context.beginPath();
-    context.moveTo(x, y);
-    setHasInk(true);
-  };
-
-  const move = (event: PointerEvent<HTMLCanvasElement>) => {
-    if (!drawing.current) return;
-    const context = event.currentTarget.getContext("2d");
-    if (!context) return;
-    const { x, y } = point(event);
-    context.lineTo(x, y);
-    context.stroke();
-  };
-
-  const end = () => {
-    drawing.current = false;
-  };
-
-  const clear = () => {
-    const canvas = canvasRef.current;
-    canvas?.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
-    setHasInk(false);
-  };
+  const canvasRef = useRef<SignatureCanvasHandle>(null);
 
   const save = async () => {
     const canvas = canvasRef.current;
-    if (!canvas || !hasInk) return;
-    const blob = await toPng(canvas);
+    if (!canvas) return;
+    const blob = await canvas.toBlob();
     if (!blob) {
       await modalError("No se pudo generar la imagen de la firma.");
       return;
@@ -92,36 +38,20 @@ function SignaturePad({ onSaved }: { onSaved: (signature: IMySignature) => void 
       return;
     }
     toast.success(res.message);
-    clear();
+    canvas.clear();
     onSaved(res.data);
   };
 
   return (
-    <div className="flex flex-col gap-2">
-      {/* Fondo blanco solo en pantalla (el PNG queda transparente); touch-none evita que el dedo mueva la página */}
-      <canvas
-        ref={canvasRef}
-        width={SIGNATURE_WIDTH}
-        height={SIGNATURE_HEIGHT}
-        aria-label="Lienzo para dibujar tu firma"
-        className="rounded-box border-base-300 aspect-[3/1] w-full max-w-[600px] cursor-crosshair touch-none border bg-white"
-        onPointerDown={start}
-        onPointerMove={move}
-        onPointerUp={end}
-        onPointerCancel={end}
-        onPointerLeave={end}
-      />
-      <div className="flex flex-wrap gap-2">
-        <button type="button" className="btn btn-ghost btn-sm" onClick={clear} disabled={!hasInk}>
-          <Eraser className="size-4" aria-hidden="true" />
-          Limpiar
-        </button>
+    <SignatureCanvas
+      ref={canvasRef}
+      actions={(hasInk) => (
         <button type="button" className="btn btn-primary btn-sm" onClick={() => void save()} disabled={!hasInk}>
           <Save className="size-4" aria-hidden="true" />
           Guardar
         </button>
-      </div>
-    </div>
+      )}
+    />
   );
 }
 
@@ -130,11 +60,15 @@ export default function MySignature({
   signature: initial,
   error,
   timeZone,
+  backHref = null,
 }: {
   signature: IMySignature | null;
   error: string | null;
   timeZone: string;
+  // Llegó desde un acta o una penalización que pedía la firma: al guardarla regresa ahí
+  backHref?: string | null;
 }) {
+  const router = useRouter();
   const [signature, setSignature] = useState(initial);
   // Si la URL ya caducó (1 hora), se pide otra una sola vez
   const retried = useRef(false);
@@ -166,6 +100,12 @@ export default function MySignature({
 
   return (
     <div className="flex max-w-2xl flex-col gap-6">
+      {backHref && (
+        <PendingLink href={backHref} className="btn btn-ghost btn-sm self-start">
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          {backHref.includes("/penalties/") ? "Regresar a la penalización" : "Regresar al acta"}
+        </PendingLink>
+      )}
       <section>
         <h2 className="mb-2 flex items-center gap-1 font-semibold">
           Firma actual
@@ -200,6 +140,7 @@ export default function MySignature({
           onSaved={(saved) => {
             retried.current = false;
             setSignature(saved);
+            if (backHref) router.push(backHref);
           }}
         />
       </section>

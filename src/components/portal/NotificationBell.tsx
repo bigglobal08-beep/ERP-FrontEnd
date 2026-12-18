@@ -14,6 +14,8 @@ import {
   MY_OVERTIME_PATH,
   MY_PERMITS_PATH,
   MY_VACATIONS_PATH,
+  myAbsenceActHref,
+  myPenaltyHref,
   NOTIFICATIONS_POLL_MS,
   openOvertimeHref,
   openPermitHref,
@@ -81,6 +83,16 @@ export default function NotificationBell() {
     }
     // Se marca aunque ya esté leído: el back no cambia los complete
     void markNotificationRead(item.id);
+    // Acta: firma y resultado llevan a su detalle en el portal (ahí se lee y se firma)
+    if (item.ref.type === "absenceAct") {
+      router.push(myAbsenceActHref(item.ref.id));
+      return;
+    }
+    // Penalización: firma y "cancelada" llevan a su detalle en el portal
+    if (item.ref.type === "penalty") {
+      router.push(myPenaltyHref(item.ref.id));
+      return;
+    }
     if (item.ref.type === "overtime") {
       router.push(openOvertimeHref(item.kind === "signature" ? TO_SIGN_PATH : MY_OVERTIME_PATH, item.ref.id));
       return;

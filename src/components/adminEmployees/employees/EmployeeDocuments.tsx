@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, FilePlus, FileX, History, Pencil, Trash2, Upload } from "lucide-react";
+import { Eye, FilePlus, FileText, FileX, Gavel, History, Pencil, Trash2, Upload } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { useWatch } from "react-hook-form";
 import toast from "react-hot-toast";
@@ -14,6 +14,7 @@ import {
   uploadEmployeeDocFile,
 } from "@/app/actions/records-actions";
 import ConditionalRender from "@/components/ui/ConditionalRender";
+import { PendingLink } from "@/components/ui/navigation/PendingNavigation";
 import FieldDate from "@/components/ui/form/FieldDate";
 import FieldSelect from "@/components/ui/form/FieldSelect";
 import FieldTextarea from "@/components/ui/form/FieldTextarea";
@@ -23,6 +24,7 @@ import { modalConfirm, modalError, withLoading } from "@/components/ui/modal/mod
 import StateMessage from "@/components/ui/StateMessage";
 import useActionError from "@/hooks/useActionError";
 import useZodForm from "@/hooks/useZodForm";
+import { GENERATED_EMPTY_TEXT } from "@/lib/adminEmployees/absenceActs";
 import { formatDateTimeIn } from "@/lib/adminEmployees/attendance";
 import { formatShortDate } from "@/lib/adminEmployees/interface";
 import {
@@ -34,11 +36,14 @@ import {
   EMPLOYEE_DOC_TYPES,
   EXPIRES_INFO,
   formatBytes,
+  generatedDocsOf,
   MAX_EMPLOYEE_DOC_BYTES,
   type EmployeeDocUpdate,
   type IDocType,
   type IEmployeeDoc,
+  type IGeneratedDoc,
 } from "@/lib/adminEmployees/records";
+import { absenceActHref, penaltyHref } from "@/lib/adminEmployees/routes";
 import type { ActionResponse } from "@/lib/definitions";
 import type { IModuleAccess } from "@/lib/tenantAuth/interface";
 import {
@@ -307,6 +312,72 @@ function DocCard({
   );
 }
 
+/** Documentos que generó el sistema (ej. actas concluidas): solo lectura, con Ver y, si es un acta, Ver acta. */
+function GeneratedDocs({
+  docs,
+  canSeeActs,
+  canSeePenalties,
+  onOpen,
+}: {
+  docs: IGeneratedDoc[];
+  canSeeActs: boolean;
+  canSeePenalties: boolean;
+  onOpen: (doc: IGeneratedDoc) => void;
+}) {
+  return (
+    <section className="mt-2 flex flex-col gap-2">
+      <h3 className="font-semibold">Documentos generados</h3>
+      {!docs.length ? (
+        <StateMessage message={GENERATED_EMPTY_TEXT} />
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="table table-sm">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Título</th>
+                <th>Generó</th>
+                <th className="text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {docs.map((doc) => (
+                <tr key={doc.id}>
+                  <td className="whitespace-nowrap">{formatShortDate(doc.date)}</td>
+                  <td className="min-w-48">{doc.title}</td>
+                  <td>{doc.createdBy.name || "Sistema"}</td>
+                  <td>
+                    <div className="flex justify-end gap-1">
+                      {doc.file && (
+                        <button type="button" className="btn btn-ghost btn-xs" onClick={() => onOpen(doc)}>
+                          <Eye className="size-3.5" aria-hidden="true" />
+                          Ver
+                        </button>
+                      )}
+                      {doc.source.type === "absenceAct" && canSeeActs && (
+                        <PendingLink href={absenceActHref(doc.source.id)} className="btn btn-ghost btn-xs">
+                          <FileText className="size-3.5" aria-hidden="true" />
+                          Ver acta
+                        </PendingLink>
+                      )}
+                      {doc.source.type === "penalty" && canSeePenalties && (
+                        <PendingLink href={penaltyHref(doc.source.id)} className="btn btn-ghost btn-xs">
+                          <Gavel className="size-3.5" aria-hidden="true" />
+                          Ver penalización
+                        </PendingLink>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
 /**
  * Pestaña Documentos de la ficha del empleado. No es parte del formulario del empleado: cada acción se guarda sola
  * y responde el documento actualizado, que reemplaza su tarjeta.
@@ -316,14 +387,21 @@ export default function EmployeeDocuments({
   initial,
   access,
   timeZone,
+  canSeeActs = false,
+  canSeePenalties = false,
 }: {
   employeeId: string;
   initial: ActionResponse<IEmployeeDoc[]>;
   access: IModuleAccess;
   // Zona de la empresa, para las fechas de subida y del historial
   timeZone: string;
+  // Permiso de ver actas de inasistencia ("Ver acta" en los documentos generados)
+  canSeeActs?: boolean;
+  // Permiso de ver penalizaciones ("Ver penalización" en los documentos generados)
+  canSeePenalties?: boolean;
 }) {
   const [docs, setDocs] = useState(initial.data ?? []);
+  const [generated, setGenerated] = useState(() => generatedDocsOf(initial.dataExtra));
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<IEmployeeDoc | null>(null);
   const [history, setHistory] = useState<IEmployeeDoc | null>(null);
@@ -348,8 +426,9 @@ export default function EmployeeDocuments({
       return null;
     }
     setDocs(res.data);
+    setGenerated(generatedDocsOf(res.dataExtra));
     loadedAt.current = now();
-    return res.data;
+    return { docs: res.data, generated: generatedDocsOf(res.dataExtra) };
   };
 
   // Un 409 (alguien más lo cambió) se muestra y se recarga la lista; los demás errores, con su mensaje
@@ -364,11 +443,32 @@ export default function EmployeeDocuments({
     let url = doc.file?.url ?? null;
     if (!url || now() - loadedAt.current > DOC_URL_TTL_MS) {
       const fresh = await withLoading(reload(), "Cargando archivo...");
-      url = fresh?.find((item) => item.id === doc.id)?.file?.url ?? null;
+      url = fresh?.docs.find((item) => item.id === doc.id)?.file?.url ?? null;
     }
     if (!url) {
       tab?.close();
       if (doc.file) await modalError("No se pudo abrir el archivo. Intenta de nuevo.");
+      return;
+    }
+    if (tab) {
+      tab.opener = null;
+      tab.location.href = url;
+    } else {
+      window.open(url, "_blank", "noopener");
+    }
+  };
+
+  // Igual que open, para los documentos generados (URL firmada de 1 hora: si caducó, se recarga la lista)
+  const openGenerated = async (doc: IGeneratedDoc) => {
+    const tab = window.open("", "_blank");
+    let url = doc.file?.url ?? null;
+    if (!url || now() - loadedAt.current > DOC_URL_TTL_MS) {
+      const fresh = await withLoading(reload(), "Cargando archivo...");
+      url = fresh?.generated.find((item) => item.id === doc.id)?.file?.url ?? null;
+    }
+    if (!url) {
+      tab?.close();
+      await modalError("No se pudo abrir el archivo. Intenta de nuevo.");
       return;
     }
     if (tab) {
@@ -485,6 +585,8 @@ export default function EmployeeDocuments({
           ))}
         </ul>
       )}
+
+      <GeneratedDocs docs={generated} canSeeActs={canSeeActs} canSeePenalties={canSeePenalties} onOpen={(doc) => void openGenerated(doc)} />
 
       {adding && (
         <AddDocDialog

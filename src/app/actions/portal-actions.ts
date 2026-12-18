@@ -1,5 +1,7 @@
 "use server";
 
+import type { IAbsenceActForPerson } from "@/lib/adminEmployees/absenceActs";
+import type { IPenaltyForPerson } from "@/lib/adminEmployees/penalties";
 import type { IPermit, IncidenceStatus, PermitMode, PermitRequestInput } from "@/lib/adminEmployees/permits";
 import type { IIncidencePerson } from "@/lib/adminEmployees/permits";
 import type { IOvertime, IOvertimeValidationPreview, OvertimeRequestInput } from "@/lib/adminEmployees/overtime";
@@ -161,6 +163,39 @@ export async function fetchOvertimeTeam() {
 /** Las que le toca firmar ahora: las suyas que capturó su líder, o como líder, Dirección o RH (sin paginación). */
 export async function fetchOvertimeToSign() {
   return runAction(() => apiRequest<IOvertime[]>("GET", `${BASE}/overtime/to-sign`));
+}
+
+// ---- Actas de inasistencia (cada firmante firma la suya) ----
+
+/** Actas que me toca firmar ahora, con canSign. */
+export async function fetchAbsenceActsToSign() {
+  return runAction(() => apiRequest<IAbsenceActForPerson[]>("GET", `${BASE}/absence-acts/to-sign`));
+}
+
+/** 404 si no estoy en esa acta. */
+export async function findMyAbsenceAct(id: string) {
+  return runAction(() => apiRequest<IAbsenceActForPerson>("GET", `${BASE}/absence-acts/${pathId(id)}`));
+}
+
+// ---- Penalizaciones (cada firmante firma la suya, sin orden) ----
+
+export async function fetchPenaltiesToSign() {
+  return runAction(() => apiRequest<IPenaltyForPerson[]>("GET", `${BASE}/penalties/to-sign`));
+}
+
+/** 404 si no estoy en esa penalización. */
+export async function findMyPenalty(id: string) {
+  return runAction(() => apiRequest<IPenaltyForPerson>("GET", `${BASE}/penalties/${pathId(id)}`));
+}
+
+/** Firma con mi firma guardada (409 si no tengo) y mi NIP o contraseña (400 en secret si es incorrecto). */
+export async function signMyPenalty(id: string, data: { secret: string }) {
+  return runAction(() => apiRequest<IPenaltyForPerson>("POST", `${BASE}/penalties/${pathId(id)}/sign`, { body: { secret: data.secret } }));
+}
+
+/** Firma con mi firma guardada (409 si no tengo) y mi NIP o contraseña (400 en secret si es incorrecto). */
+export async function signMyAbsenceAct(id: string, data: { secret: string }) {
+  return runAction(() => apiRequest<IAbsenceActForPerson>("POST", `${BASE}/absence-acts/${pathId(id)}/sign`, { body: { secret: data.secret } }));
 }
 
 /** Unas horas extras propias o que firma (404 si ya no las puede ver). */

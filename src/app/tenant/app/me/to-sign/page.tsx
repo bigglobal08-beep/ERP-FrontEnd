@@ -1,13 +1,17 @@
 import { Suspense } from "react";
 import {
+  fetchAbsenceActsToSign,
   fetchOvertimeToSign,
+  fetchPenaltiesToSign,
   fetchPermitsToSign,
   fetchVacationsToSign,
   findMyOvertime,
   findMyPermit,
   findMyVacation,
 } from "@/app/actions/portal-actions";
+import AbsenceActsToSign from "@/components/portal/AbsenceActsToSign";
 import OvertimeToSign from "@/components/portal/OvertimeToSign";
+import PenaltiesToSign from "@/components/portal/PenaltiesToSign";
 import ToSignScreen from "@/components/portal/ToSignScreen";
 import ToSignTabs, { type ToSignTab } from "@/components/portal/ToSignTabs";
 import VacationsToSign from "@/components/portal/VacationsToSign";
@@ -22,11 +26,15 @@ async function ToSignView({ searchParams }: { searchParams: Promise<RawSearchPar
   const { open } = parsePermitFilters(params);
   // ?ref=vacation u overtime: el aviso de la campana es de unas vacaciones o de horas extras (si no, de un permiso)
   const ref = Array.isArray(params.ref) ? params.ref[0] : params.ref;
-  const tab: ToSignTab = ref === "vacation" ? "vacations" : ref === "overtime" ? "overtime" : "permits";
-  const [permits, vacations, overtime, openedPermit, openedVacation, openedOvertime, timeZone] = await Promise.all([
+  // ?ref=absenceAct y ?ref=penalty solo eligen la pestaña (se abren en su propia página)
+  const tab: ToSignTab =
+    ref === "vacation" ? "vacations" : ref === "overtime" ? "overtime" : ref === "absenceAct" ? "absenceActs" : ref === "penalty" ? "penalties" : "permits";
+  const [permits, vacations, overtime, acts, penalties, openedPermit, openedVacation, openedOvertime, timeZone] = await Promise.all([
     fetchPermitsToSign(),
     fetchVacationsToSign(),
     fetchOvertimeToSign(),
+    fetchAbsenceActsToSign(),
+    fetchPenaltiesToSign(),
     open && tab === "permits" ? findMyPermit(open) : null,
     open && tab === "vacations" ? findMyVacation(open) : null,
     open && tab === "overtime" ? findMyOvertime(open) : null,
@@ -38,7 +46,13 @@ async function ToSignView({ searchParams }: { searchParams: Promise<RawSearchPar
       // Abrir otro aviso desde la campana vuelve a montar la pantalla con esa pestaña y ese registro abiertos
       key={`${ref ?? ""}-${open ?? ""}`}
       initial={tab}
-      counts={{ permits: permits.data?.length ?? 0, vacations: vacations.data?.length ?? 0, overtime: overtime.data?.length ?? 0 }}
+      counts={{
+        permits: permits.data?.length ?? 0,
+        vacations: vacations.data?.length ?? 0,
+        overtime: overtime.data?.length ?? 0,
+        absenceActs: acts.data?.length ?? 0,
+        penalties: penalties.data?.length ?? 0,
+      }}
       panes={{
         permits: (
           <ToSignScreen
@@ -67,6 +81,8 @@ async function ToSignView({ searchParams }: { searchParams: Promise<RawSearchPar
             openError={openedOvertime && !openedOvertime.success ? openedOvertime.message : null}
           />
         ),
+        absenceActs: <AbsenceActsToSign acts={acts.data ?? []} error={acts.success ? null : acts.message} />,
+        penalties: <PenaltiesToSign penalties={penalties.data ?? []} error={penalties.success ? null : penalties.message} />,
       }}
     />
   );
