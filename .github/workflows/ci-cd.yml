@@ -88,3 +88,10 @@ jobs:
 
       - name: Limpiar imágenes viejas
         run: docker image prune -f
+
+      # La caché de builds crece con cada deploy y `image prune` no la borra. Se conserva la usada
+      # en los últimos 7 días para que el siguiente build siga siendo rápido.
+      # Si la limpieza falla, el deploy no se marca como fallido.
+      - name: Limpiar caché de builds
+        continue-on-error: true
+        run: docker builder prune -af --filter until=168h
