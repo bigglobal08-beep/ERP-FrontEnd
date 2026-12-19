@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ArrowRightLeft, Ban, CheckCircle2, ClipboardCheck, Send, ShieldCheck, Trash2, Undo2 } from "lucide-react";
 import ShortageDialog, { type ShortageChoice, type ShortageLine } from "./ShortageDialog";
-import StaffPanel, { type StaffValues } from "./StaffPanel";
+import StaffPanel from "./StaffPanel";
 import TransferReceipt from "./TransferReceipt";
 import {
   AmountCell,
@@ -180,8 +180,7 @@ export default function InventoryDocumentForm({
 
   const sameBranchTransfer = type === "transfer" && !!warehouseOf(warehouseId) && warehouseOf(warehouseId)?.branchId === warehouseOf(destWarehouseId)?.branchId;
 
-  // Almacenistas (Surtió / Recibió): qué lleva el documento, de qué sucursal y si se captura ahora
-  const [staff, setStaff] = useState<StaffValues>({ pickerId: "", receiverId: "" });
+  // Almacenistas (Surtió / Recibió): qué lleva el documento y si lo registra quien tiene la sesión al hacerlo
   const originBranch = document ? (warehouseOf(document.warehouseId)?.branchId ?? document.branchId) : null;
   const destBranch = document?.destWarehouseId ? (warehouseOf(document.destWarehouseId)?.branchId ?? null) : null;
   const interBranch = type === "transfer" && !!destBranch && destBranch !== originBranch;
@@ -208,7 +207,8 @@ export default function InventoryDocumentForm({
             type === "initial" ? (status === "draft" || status === "confirmed") && can.apply : status === "in_transit" && can.receive && onSide(destBranch),
         }
       : null;
-  const staffInput = { pickerId: staff.pickerId || undefined, receiverId: staff.receiverId || undefined };
+  // Quién surtió o recibió lo pone el back con el usuario de la sesión
+  const staffInput = {};
   // Diálogo de faltantes (traspaso sin existencia suficiente)
   const [shortage, setShortage] = useState<{ lines: ShortageLine[]; defaultChoice: "backorder" | "close"; canClose: boolean } | null>(null);
 
@@ -255,9 +255,6 @@ export default function InventoryDocumentForm({
   const apply = async () => {
     if (!document) return;
     if (methods.formState.isDirty) return modalError("Guarda los cambios del borrador antes de aplicarlo.");
-    // Almacenista obligatorio: Surtió (traspaso) o Recibió (carga inicial)
-    if (type === "transfer" && !staff.pickerId && !document.picker) return modalError("Elige quién surtió (Surtió, arriba).");
-    if (type === "initial" && !staff.receiverId && !document.receiver) return modalError("Elige quién recibió (Recibió, arriba).");
     // Traspaso: si no alcanza la existencia, el diálogo de faltantes decide (backorder, cerrar o no enviar)
     if (type === "transfer") {
       const availability = await withLoading(fetchTransferAvailability(document.id), "Revisando existencia...");
@@ -361,7 +358,6 @@ export default function InventoryDocumentForm({
 
   const approve = async () => {
     if (!document) return;
-    if (!staff.pickerId && !document.picker) return modalError("Elige quién surtió (Surtió, arriba).");
     const ok = await modalConfirm(`${document.lineCount} renglones en ${document.warehouseName}. Motivo: ${document.reason ?? "-"}`, {
       title: `¿Autorizar y aplicar el ${typeLabel}?`,
       confirmText: "Autorizar",
@@ -464,7 +460,7 @@ export default function InventoryDocumentForm({
           </span>
         </div>
       )}
-      {document && status !== "cancelled" && <StaffPanel picker={pickerRole} receiver={receiverRole} values={staff} onChange={setStaff} />}
+      {document && status !== "cancelled" && <StaffPanel picker={pickerRole} receiver={receiverRole} />}
       {document?.status === "in_transit" && !onSide(destBranch) && (
         <div role="note" className="alert alert-info alert-soft mb-3 text-sm">
           <span>
@@ -481,7 +477,6 @@ export default function InventoryDocumentForm({
         <TransferReceipt
           document={document}
           destUsesLocations={!!warehouseOf(document.destWarehouseId ?? "")?.usesLocations}
-          receiverId={staff.receiverId || undefined}
           canCloseDifference={canCloseReceiptShortage && can.closeReceiptShortage}
         />
       )}
@@ -544,6 +539,7 @@ export default function InventoryDocumentForm({
         </div>
       )}
       <FormLayout
+        lockBranch
         fullHeight
         methods={methods}
         onSubmit={onSubmit}

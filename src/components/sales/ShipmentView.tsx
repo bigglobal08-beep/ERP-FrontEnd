@@ -3,11 +3,11 @@
 import { CheckCircle2, ClipboardCheck, PackageCheck, PackageX, Truck, Ban, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { fetchSaleStockKeepers, shipmentStep } from "@/app/actions/sales-actions";
+import { useState } from "react";
+import { shipmentStep } from "@/app/actions/sales-actions";
 import FormDialog from "@/components/ui/modal/FormDialog";
 import { modalError, modalSuccess, withLoading } from "@/components/ui/modal/modal";
-import { SHIPMENT_STEP_LABELS, type IShipment, type IStockKeeperOption, type ShipmentOperations, type ShipmentStatus } from "@/lib/sales/interface";
+import { SHIPMENT_STEP_LABELS, type IShipment, type ShipmentOperations, type ShipmentStatus } from "@/lib/sales/interface";
 import { SALE_ORDERS_PATH, SALE_RETURNS_PATH } from "@/lib/sales/routes";
 import ReturnDialog from "./ReturnDialog";
 import SaleAuditButton from "./SaleAuditButton";
@@ -36,7 +36,7 @@ const STEP_INFO: Record<Step, { title: string; keeper: string; keeperField: stri
   fail: { title: "No entregado", keeper: "Recibió de regreso", keeperField: "keeperId", button: "No entregado" },
 };
 
-/** Diálogo de una etapa: almacenista (obligatorio) y lo que pide (motivo, chofer, paquetería, quién recibe). */
+/** Diálogo de una etapa: lo que pide (motivo, chofer, paquetería, quién recibe). Quién lo hizo es el usuario de la sesión. */
 function StepDialog({
   shipment,
   step,
@@ -50,12 +50,8 @@ function StepDialog({
 }) {
   const info = STEP_INFO[step];
   const kind = shipment.shippingMethod?.kind;
-  const [keepers, setKeepers] = useState<IStockKeeperOption[]>([]);
   const [values, setValues] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
-  useEffect(() => {
-    fetchSaleStockKeepers(shipment.branchId).then((res) => setKeepers(res.data ?? []));
-  }, [shipment.branchId]);
   // Entrega propia y paquetería: entregó el chofer o la paquetería del embarque (no se pide almacenista)
   const keeperOptional = step === "deliver" && shipment.exitsAt === "shipped";
   const set = (key: string, value: string) => setValues((current) => ({ ...current, [key]: value }));
@@ -70,18 +66,18 @@ function StepDialog({
   );
   const submit = () => {
     setError("");
-    if (!values.keeper && !keeperOptional) return setError(`Elige quién ${info.keeper.toLowerCase()}.`);
     if ((step === "reject" || step === "fail") && (values.reason ?? "").trim().length < 3) return setError("Escribe el motivo.");
     if (step === "deliver" && (values.receivedByName ?? "").trim().length < 2) return setError("Escribe quién recibió.");
     if (step === "ship" && kind === "own_delivery" && !values.driver?.trim()) return setError("Indica el chofer.");
     if (step === "ship" && kind === "carrier" && !values.carrier?.trim()) return setError("Indica la paquetería.");
-    const { keeper, ...rest } = values;
-    onDone({ ...(keeper && { [info.keeperField]: keeper }), ...Object.fromEntries(Object.entries(rest).map(([key, value]) => [key, value.trim() || null])) });
+    onDone(Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value.trim() || null])));
   };
   return (
     <FormDialog title={`${info.title} · ${shipment.folio}`} onClose={onClose}>
       <div className="mb-4 grid gap-3">
-        {step === "check" && shipment.pickedBy && <p className="text-base-content/70 text-sm">Surtió {shipment.pickedBy}: revisa otro almacenista.</p>}
+        {step === "check" && shipment.pickedBy && (
+          <p className="text-base-content/70 text-sm">Surtió {shipment.pickedBy}: la revisión la hace otro usuario (quien surtió no revisa su propio surtido).</p>
+        )}
         {step === "ship" && <p className="text-base-content/70 text-sm">Al embarcar sale del almacén (salida por venta) y queda por entregar.</p>}
         {step === "fail" && (
           <p className="text-base-content/70 text-sm">
@@ -99,18 +95,7 @@ function StepDialog({
             {shipment.trackingNumber ? ` · guía ${shipment.trackingNumber}` : ""}
           </p>
         ) : (
-          <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">{info.keeper} *</span>
-            <select className="select select-sm w-full" value={values.keeper ?? ""} onChange={(event) => set("keeper", event.target.value)}>
-              <option value="">Elige</option>
-              {keepers.map((keeper) => (
-                <option key={keeper.id} value={keeper.id}>
-                  {keeper.name}
-                  {keeper.position ? ` · ${keeper.position}` : ""}
-                </option>
-              ))}
-            </select>
-          </label>
+          <p className="text-base-content/60 text-sm">{info.keeper}: queda registrado a tu nombre.</p>
         )}
         {(step === "reject" || step === "fail") && (
           <label className="flex flex-col gap-1 text-sm">

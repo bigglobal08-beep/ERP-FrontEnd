@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { ISupplier, SupplierInput } from "@/lib/suppliers/interface";
+import type { ISupplier, ISupplierPaymentTerm, SupplierInput } from "@/lib/suppliers/interface";
 import { isValidClabe } from "@/lib/suppliers/interface";
 import { addressSchema, toAddressValues } from "./address.schema";
 import { contactRow, hasAddress, optional, optionalAddress, optionalEmail, orNull, toAddress } from "./client.schema";
@@ -34,7 +34,7 @@ const bankRow = z
 
 const isoDate = z.string().nullable();
 
-const paymentTermRow = z
+export const paymentTermRow = z
   .object({
     id: z.string().optional(),
     name: z.string().trim().min(1, "Nombre: campo obligatorio").max(80, "Máximo 80 caracteres"),
@@ -213,3 +213,23 @@ export function bankAccountsChanged(before: ISupplier["bankAccounts"], after: Su
     );
   });
 }
+
+export type PaymentTermRowValues = z.input<typeof paymentTermRow>;
+
+/** Tabulador de pronto pago a los valores del formulario (Proveedores y órdenes de compra). */
+export const toPaymentTermRows = (terms: ISupplierPaymentTerm[] = []): PaymentTermRowValues[] =>
+  terms.map((term) => ({ ...term, notes: term.notes ?? "" }));
+
+/** Valores del formulario al body (ids que ya existían se conservan). */
+export const toPaymentTermsInput = (rows: z.output<typeof paymentTermRow>[]) =>
+  rows.map((term) => ({
+    ...(term.id ? { id: term.id } : {}),
+    name: term.name,
+    days: term.days,
+    discount: term.discount,
+    minimumAmount: term.minimumAmount,
+    validFrom: term.validFrom || null,
+    validTo: term.validTo || null,
+    paymentForm: term.paymentForm || null,
+    notes: term.notes || null,
+  }));

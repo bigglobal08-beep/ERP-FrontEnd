@@ -1,3 +1,4 @@
+import type { IPaymentPlan, ISupplierPaymentTerm } from "@/lib/suppliers/interface";
 import type { IDocumentEmail } from "@/lib/invoices/interface";
 // Compras (módulo contratable purchases; requiere Inventario y Proveedores). Cotización y orden de compra son el
 // mismo documento en distintos estados: dos vistas (Cotizaciones y Órdenes de compra).
@@ -74,6 +75,11 @@ export interface IPurchaseOrder {
   expectedDate: string | null;
   supplierReference: string | null;
   notes: string | null;
+  // Condiciones de pago de la orden y su presupuesto de pronto pago (solo en el detalle). paymentPlanSaved: se fijó al
+  // confirmar; si no, es una proyección desde hoy (cotización)
+  paymentTerms?: ISupplierPaymentTerm[];
+  paymentPlan?: IPaymentPlan;
+  paymentPlanSaved?: boolean;
   status: PurchaseStatus;
   subtotal: number;
   taxTotal: number;
@@ -118,6 +124,7 @@ export interface PurchaseOrderInput {
   supplierReference?: string | null;
   notes?: string | null;
   lines: IPurchaseLineInput[];
+  paymentTerms?: (Partial<Pick<ISupplierPaymentTerm, "id">> & Omit<ISupplierPaymentTerm, "id">)[];
 }
 
 export interface IPurchaseSettings {
@@ -137,6 +144,7 @@ export interface IPurchaseSupplierOption {
   buyerId: string | null;
   leadTimeDays: number | null;
   creditDays: number;
+  paymentTerms: ISupplierPaymentTerm[];
 }
 export interface IPurchaseProductOption {
   id: string;
@@ -201,7 +209,7 @@ export interface IStockKeeperOption {
 export interface ReceiveInput {
   date?: string;
   exchangeRate?: number | null;
-  receiverId: string;
+  receiverId?: string;
   notes?: string | null;
   lines: { purchaseLineId: string; quantity: number; lotName?: string | null; expiryDate?: string | null; serials?: string[] }[];
   shortage?: "backorder" | "close";

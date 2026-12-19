@@ -1,5 +1,7 @@
 "use client";
 
+import useBranchLock from "@/hooks/useBranchLock";
+
 import { FileUp } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -26,6 +28,8 @@ export default function SupplierInvoiceUpload({
   branches: { id: string; name: string }[];
   currentBranchId: string | null;
 }) {
+  // Documento de la sucursal actual: no se cambia de sucursal mientras se captura
+  useBranchLock(true);
   const router = useRouter();
   const [xml, setXml] = useState("");
   const [fileName, setFileName] = useState("");

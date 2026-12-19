@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { fetchBranches } from "@/app/actions/branches-actions";
-import { fetchPermissionsCatalog, fetchTenantUsers, findTenantUserById } from "@/app/actions/tenant-users-actions";
+import { fetchPermissionsCatalog, fetchTenantUsers, fetchUserWarehouseOptions, findTenantUserById } from "@/app/actions/tenant-users-actions";
 import TenantUserForm from "@/components/tenantUsers/TenantUserForm";
 import TenantUsersList from "@/components/tenantUsers/TenantUsersList";
 import LoadingPage from "@/components/ui/LoadingPage";
@@ -13,7 +13,8 @@ import StateMessage from "@/components/ui/StateMessage";
 import StatusBadge from "@/components/ui/StatusBadge";
 import { BRANCHES_MODULE } from "@/lib/branches/routes";
 import { listHref, parseListParams, type RawSearchParams } from "@/lib/listParams";
-import { TENANT_USERS_MODULE, TENANT_USERS_PATH } from "@/lib/tenantUsers/routes";
+import { Copy } from "lucide-react";
+import { copyTenantUserHref, TENANT_USERS_MODULE, TENANT_USERS_PATH } from "@/lib/tenantUsers/routes";
 import { moduleAccess } from "@/lib/tenantAuth/access";
 import { getCurrentTenantUser } from "@/lib/tenantSession";
 
@@ -38,17 +39,23 @@ async function TenantUsersView({ searchParams }: { searchParams: Promise<RawSear
   const withBranches = modules.some((module) => module.key === BRANCHES_MODULE);
   const { id, search, active } = parseListParams(params);
   const isNew = !id && params.view_type === "form";
+  // Alta copiando a otro usuario (?copy=<id>): se toma su puesto, sucursales, almacenes y permisos
+  const copyId = isNew && typeof params.copy === "string" ? params.copy : null;
   const filters = search || active !== undefined;
 
-  const [catalogRes, branchesRes, all, detail, filtered] = await Promise.all([
+  const [catalogRes, branchesRes, warehousesRes, all, detail, filtered] = await Promise.all([
     fetchPermissionsCatalog(),
     withBranches ? fetchBranches() : null,
+    withBranches && (id || isNew) ? fetchUserWarehouseOptions() : null,
     fetchTenantUsers(),
     id ? findTenantUserById(id) : null,
     filters ? fetchTenantUsers({ search, active }) : null,
   ]);
+  const copyRes = copyId ? await findTenantUserById(copyId) : null;
+  const copyOf = copyRes?.success && copyRes.data && copyRes.data.role !== "owner" ? copyRes.data : undefined;
   if (!all.success) return <StateMessage variant="error" message={all.message} />;
   const branches = branchesRes?.success ? (branchesRes.data ?? []) : [];
+  const warehouses = warehousesRes?.success ? (warehousesRes.data ?? []) : [];
   const catalog = catalogRes.success ? (catalogRes.data ?? []) : [];
   // De quién se pueden copiar permisos: los demás usuarios que no son el dueño
   const sources = (all.data ?? [])
@@ -58,7 +65,7 @@ async function TenantUsersView({ searchParams }: { searchParams: Promise<RawSear
   const positions = [...new Set((all.data ?? []).map((item) => item.position?.trim()).filter((position): position is string => !!position))].sort(
     (a, b) => a.localeCompare(b, "es"),
   );
-  const formProps = { positions, branches, withBranches, selfId: me.id, catalog, sources, actor, fieldAccess: access.fields };
+  const formProps = { positions, branches, warehouses, withBranches, selfId: me.id, catalog, sources, actor, fieldAccess: access.fields };
 
   if (detail) {
     if (!detail.success || !detail.data) return <StateMessage variant="error" message={detail.message} />;
@@ -72,6 +79,11 @@ async function TenantUsersView({ searchParams }: { searchParams: Promise<RawSear
         <PageTitle title={user.name}>
           {user.role === "owner" && <span className="badge badge-neutral badge-sm">Dueño</span>}
           <StatusBadge active={user.active} />
+          {access.create && user.role !== "owner" && (
+            <Link href={copyTenantUserHref(user.id)} className="btn btn-outline btn-sm" title="Nuevo usuario con su puesto, sucursales, almacenes y permisos">
+              <Copy className="size-4" /> Duplicar
+            </Link>
+          )}
           {index >= 0 && (
             <RecordPager position={index + 1} total={list.length} previousHref={recordHref(list[index - 1])} nextHref={recordHref(list[index + 1])} />
           )}
@@ -88,8 +100,14 @@ async function TenantUsersView({ searchParams }: { searchParams: Promise<RawSear
     return (
       <>
         <Breadcrumbs current="Nuevo" />
-        <PageTitle title="Nuevo usuario" />
-        <TenantUserForm key="new" {...formProps} canEdit />
+        <PageTitle title={copyOf ? `Nuevo usuario (copia de ${copyOf.name})` : "Nuevo usuario"} />
+        {copyOf && (
+          <div role="note" className="alert alert-info alert-soft mb-3 text-sm">
+            Se copiaron el puesto, las sucursales, los almacenes y los permisos de {copyOf.name}. Captura el nombre y el correo del usuario
+            nuevo; revisa los permisos antes de guardar.
+          </div>
+        )}
+        <TenantUserForm key={copyOf ? `copy-${copyOf.id}` : "new"} {...formProps} copyOf={copyOf} canEdit />
       </>
     );
   }

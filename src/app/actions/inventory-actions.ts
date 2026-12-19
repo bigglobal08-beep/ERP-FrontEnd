@@ -247,6 +247,11 @@ export async function saveCount(
   return runAction(() => apiRequest<IInventoryCount>("PATCH", `/tenant/inventory/counts/${pathId(id)}`, { body: { lines } }), revalidateInventory);
 }
 
+/** Actualizar cantidades: vuelve a leer lo que dice el sistema (lo movido mientras se contaba); lo contado no cambia. */
+export async function refreshCount(id: string) {
+  return runAction(() => apiRequest<IInventoryCount>("POST", `/tenant/inventory/counts/${pathId(id)}/refresh`), revalidateInventory);
+}
+
 export async function finishCount(id: string, zeroUncounted: boolean) {
   return runAction(
     () => apiRequest<IInventoryCount>("POST", `/tenant/inventory/counts/${pathId(id)}/finish`, { body: { zeroUncounted } }),

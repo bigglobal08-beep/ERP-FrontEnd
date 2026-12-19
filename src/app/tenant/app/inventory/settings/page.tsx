@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { fetchTenantUserOptions } from "@/app/actions/branches-actions";
-import { fetchInventorySettings, fetchStockKeeperPositions } from "@/app/actions/inventory-actions";
+import { fetchInventorySettings } from "@/app/actions/inventory-actions";
 import BranchesSettings, { type SettingsTab } from "@/components/branches/BranchesSettings";
 import InventorySettingsForm from "@/components/inventory/InventorySettingsForm";
 import LoadingPage from "@/components/ui/LoadingPage";
@@ -22,7 +22,7 @@ async function InventorySettingsView() {
   const tabs: SettingsTab[] = [];
 
   if (inventory.read) {
-    const [settings, users, positions] = await Promise.all([fetchInventorySettings(), fetchTenantUserOptions(), fetchStockKeeperPositions()]);
+    const [settings, users] = await Promise.all([fetchInventorySettings(), fetchTenantUserOptions()]);
     tabs.push({
       id: "inventory",
       label: "Inventario",
@@ -32,7 +32,6 @@ async function InventorySettingsView() {
             key={settings.data.updatedAt}
             settings={settings.data}
             users={users.success ? (users.data ?? []) : []}
-            positions={positions.success ? { source: positions.dataExtra?.source === "employee" ? "employee" : "user", options: positions.data ?? [] } : null}
             canEdit={inventory.update}
             fieldAccess={inventory.fields}
           />

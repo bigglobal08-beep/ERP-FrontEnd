@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { fetchSaleStockKeepers, returnShipment } from "@/app/actions/sales-actions";
+import { useState } from "react";
+import { returnShipment } from "@/app/actions/sales-actions";
 import FormDialog from "@/components/ui/modal/FormDialog";
 import { modalSuccess, withLoading } from "@/components/ui/modal/modal";
-import type { IShipment, IStockKeeperOption } from "@/lib/sales/interface";
+import type { IShipment } from "@/lib/sales/interface";
 
 /**
  * Devolución de cliente de un envío entregado: por partida, cantidad (o series) que regresa, quién la recibió y
@@ -14,15 +14,9 @@ export default function ReturnDialog({ shipment, onDone, onClose }: { shipment: 
   const lines = shipment.lines.filter((line) => line.quantity - line.returnedQuantity > 0);
   const [quantities, setQuantities] = useState<Record<string, string>>({});
   const [serials, setSerials] = useState<Record<string, string[]>>({});
-  const [receiverId, setReceiverId] = useState("");
   const [reason, setReason] = useState("");
   const [notes, setNotes] = useState("");
-  const [keepers, setKeepers] = useState<IStockKeeperOption[]>([]);
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    fetchSaleStockKeepers(shipment.branchId).then((res) => setKeepers(res.data ?? []));
-  }, [shipment.branchId]);
 
   const toggleSerial = (lineId: string, serial: string, checked: boolean) =>
     setSerials((current) => ({
@@ -45,11 +39,9 @@ export default function ReturnDialog({ shipment, onDone, onClose }: { shipment: 
     if (!body.length) return setError("Indica lo que regresa.");
     const over = body.find((line) => line.quantity > line.left);
     if (over) return setError(`Una partida rebasa lo que se puede devolver (${over.left}).`);
-    if (!receiverId) return setError("Elige quién recibió.");
     if (reason.trim().length < 3) return setError("Escribe el motivo.");
     const res = await withLoading(
       returnShipment(shipment.id, {
-        receiverId,
         reason: reason.trim(),
         notes: notes.trim() || null,
         lines: body.map((line) => ({ shipmentLineId: line.shipmentLineId, quantity: line.quantity, ...("serials" in line && { serials: line.serials }) })),
@@ -125,18 +117,7 @@ export default function ReturnDialog({ shipment, onDone, onClose }: { shipment: 
         </table>
       </div>
       <div className="mb-3 grid gap-3">
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Recibió *</span>
-          <select className="select select-sm w-full" value={receiverId} onChange={(event) => setReceiverId(event.target.value)}>
-            <option value="">Elige</option>
-            {keepers.map((keeper) => (
-              <option key={keeper.id} value={keeper.id}>
-                {keeper.name}
-                {keeper.position ? ` · ${keeper.position}` : ""}
-              </option>
-            ))}
-          </select>
-        </label>
+        <p className="text-base-content/60 text-sm">Recibió: queda registrado a tu nombre.</p>
         <label className="flex flex-col gap-1 text-sm">
           <span className="font-medium">Motivo *</span>
           <textarea className="textarea textarea-sm w-full" rows={2} maxLength={300} value={reason} onChange={(event) => setReason(event.target.value)} />

@@ -4,11 +4,23 @@ Front del ERP multiempresa: panel del administrador (`admin.<BASE_DOMAIN>`) y ap
 
 ## Estado actual y pendientes
 
-Actualizado: **17/12/2026**.
+Actualizado: **19/12/2026**.
 
-**Criterio de lectura:** este resumen reúne el estado vigente al cierre del 17/12/2026. Las entradas de la bitácora conservan el historial; sus listas antiguas pueden mencionar como pendientes funciones implementadas después. Implementado no significa validado en navegador, con servicios reales o desplegado.
+**Criterio de lectura:** este resumen reúne el estado vigente al cierre del 19/12/2026. Las entradas de la bitácora conservan el historial; sus listas antiguas pueden mencionar como pendientes funciones implementadas después. Implementado no significa validado en navegador, con servicios reales o desplegado.
 
-### Progreso de esta sesión
+### Progreso 18–19/12/2026 (observaciones del comité)
+
+- [x] **Apariencia (experimental)**: tarjeta en Ajustes de la empresa (solo dueño) con plantillas al estilo Bootswatch hechas como temas de daisyUI, cada una en claro y oscuro: **Corporativo** (la oficial), Litera, Versa, Cyborg y **Zephyr**. Zephyr gustó al comité y ya cubre todos los componentes (encabezado de página, formularios, pestañas, pasos, badges, alertas, migas, menús, modales, tablas, indicadores y botones). La plantilla elegida se guarda solo en el navegador.
+- [x] **Carga al navegar**: barra superior de carga, spinner en la opción del menú y contenido atenuado mientras llega la pantalla nueva (`NavigationProgress`, envuelto en `Suspense` para no bloquear el prerender).
+- [x] **Usuarios → almacenes permitidos**: campo de etiquetas por sucursal elegida (`warehouseIds`). Por sucursal: si no se elige ninguno, todos los de esa sucursal; el dueño, todos. Aplica en todo lo que usa `scopedWarehouseIds` (Inventario, Compras, Ventas y Facturación), siempre con el tránsito de sus sucursales.
+- [x] **Bloqueo de cambio de sucursal** mientras se captura o edita un documento que depende de ella (cotizaciones y pedidos, órdenes de compra, movimientos y conteos de inventario, facturas, anticipos, pagos, factura global, factura y pago de proveedor). El selector muestra un candado y avisa.
+- [x] **Duplicar usuario**: botón en la ficha que abre el alta con puesto, sucursales, almacenes y permisos copiados (los permisos se recortan a los de quien duplica).
+- [x] **Condiciones de pago en la O.C.**: copia editable del tabulador de pronto pago del proveedor mientras es cotización; al **confirmar** quedan fijas y se guarda el presupuesto (`paymentPlan`) desde la fecha de confirmación. Pasan a la **factura del proveedor** (de la primera O.C. elegida) y ahí se calculan desde la fecha de su factura; Cuentas por pagar sugiere el descuento con ellas.
+- [x] **Producto → pestañas Compras y Ventas**: encabezado **Por llegar** (O.C. confirmadas o recibidas parcial) y **Por salir** (pedidos confirmados o facturados parcial); historial **desde la facturación**: facturas de proveedor registradas (proveedor, fecha de factura, cantidad, precio unitario neto, total sin IVA) y facturas a clientes timbradas (atendió, cliente, lista de precio, precio neto, cantidad, total sin IVA, devuelto). Últimos 100, en los almacenes del usuario.
+- [x] **Conteos → Actualizar cantidades**: vuelve a leer las existencias del alcance del conteo; actualiza la columna Sistema y agrega lo nuevo. Lo contado no cambia.
+- [x] **Atribución por sesión (cambio de paradigma)**: Surtió, Recibió, Acomodó, Liberó, Mandó a Merma, Revisó, Preparó, Embarcó y Entregó quedan a nombre del **usuario de la sesión**; ya no se eligen de una lista ni se filtran por puesto (se quitaron los «Puestos de almacenistas» de la configuración). Quién puede hacer cada paso lo deciden solo los permisos. Se mantiene que quien surtió no revisa su propio surtido (interruptor «Puede revisar quien surtió»). Por surtir: «Tomar pedido» y «Quedármelo» (operación `assign`, ahora «Reasignar surtido»). Los documentos anteriores conservan su almacenista.
+
+### Progreso del 17/12/2026
 
 - [x] **Ajustes por empresa**: acceso fijo al pie del menú y en móvil, independiente de los módulos contratados. Ruta `/app/settings`; «Configuración» se conserva para las opciones de los módulos.
 - [x] **Ajustes → Correo** (`/app/settings/email`): SMTP general del tenant, fuera de Configuración de Facturación. Solo el dueño consulta, guarda y prueba la cuenta. Se conserva la contraseña cifrada y el almacenamiento existente; no requiere migración.
@@ -25,6 +37,7 @@ Actualizado: **17/12/2026**.
 
 ### Validación registrada
 
+- **18–19/12:** pasaron `tsc` en ambos repositorios y ESLint de los archivos modificados del frontend. El build de Docker del front falló por `usePathname` fuera de `Suspense` en el layout raíz; se corrigió. Las pruebas `purchases.test.ts` e `inventory.test.ts` se ajustaron a la atribución por sesión (las corrió el desarrollador). Nada de lo del 18–19/12 se ha verificado aún en navegador con el comité.
 - Pasaron `npm run typecheck` en ambos repositorios y ESLint de los archivos modificados del frontend.
 - No se enviaron correos reales ni se verificaron visualmente estas pantallas durante la implementación.
 - Hubo una ejecución anterior de `tenant-email-settings.test.ts` e `invoices.test.ts` (18 pruebas aprobadas), previa al traslado de Timbrado fiscal y al correo de órdenes. Ese resultado **no valida los últimos cambios**.
@@ -33,6 +46,14 @@ Actualizado: **17/12/2026**.
 
 ### Pendientes inmediatos de validación (desarrollador)
 
+- [ ] **Pruebas en navegador con el comité (18–19/12):**
+  1. Atribución por sesión: cada paso de almacén a nombre de quien lo hace; quien surtió no revisa; Tomar pedido / Quedármelo; traspaso entre sucursales (cada lado lo hace su sucursal).
+  2. Condiciones de pago: cotización → ajustar condiciones → confirmar (presupuesto desde hoy) → recibir → factura de proveedor desde la O.C. (desde la fecha de la factura) → programar pago (descuento sugerido).
+  3. Producto: pestañas Compras y Ventas (solo facturas registradas/timbradas; Por llegar / Por salir).
+  4. Usuarios: almacenes permitidos (ver Existencias y selectores con ese usuario) y Duplicar usuario.
+  5. Bloqueo de sucursal al capturar; barra de carga al cambiar de pantalla; Actualizar cantidades en un conteo abierto.
+  6. Zephyr y demás plantillas: formularios, pestañas, modales, modo oscuro y pantallas con colores fijos.
+- [ ] Correr `sales.test.ts` (revisión de envíos, devoluciones y surtido con la atribución por sesión) y el resto de la suite de integración.
 - [ ] **Ajustes y acceso:** revisar menú de escritorio/móvil, tarjetas y rutas directas; dueño con acceso y usuario/empleado sin acceso a la administración de SMTP y timbrado. Confirmar que funcionan sin módulos contratados y que el perfil ya no muestra timbrado.
 - [ ] **SMTP existente:** comprobar que aparece la cuenta guardada y que guardar sin contraseña nueva conserva la actual. Probar conexión/envío con la cuenta real y el aviso al desactivar SMTP o usar credenciales incorrectas.
 - [ ] **Compra al proveedor y venta al cliente:** enviar cotización y orden confirmada, editar destinatarios y copias, agregar mensaje y reenviar; verificar Responder a, copia oculta e historial de éxito/error. Revisar que el estado se conserve.
@@ -42,7 +63,7 @@ Actualizado: **17/12/2026**.
 - [ ] **Servicios, USD, anticipos y proveedores:** validar los cambios anteriores con XML reales y los flujos de facturas/notas de proveedor, programación → autorización → pago, complemento de proveedor y cuentas por pagar. Siguen pendientes de validación; no son funcionalidades por comenzar.
 - [ ] Revisar las rutas del menú y permisos de `supplier-invoices`, `supplier-credit-notes`, `supplier-payments`, `payables`, `customer-advances` y `statements` bajo `/app/invoicing/`.
 - [ ] **Confirmar y factura de proveedor sin XML:** correr `invoices.test.ts` (caso «confirmar…») y `supplier-invoicing.test.ts` (ya pasó tras corregir el orden de las órdenes); asignar la operación «Confirmar» en facturas, notas y anticipos de cliente; probar en navegador confirmar → timbrar, cancelar confirmada, «Crear factura» desde la OC y adjuntar el XML.
-- [ ] **Mañana — pruebas de Flota:**
+- [ ] **Pruebas de Flota** (siguen pendientes):
   1. En el admin, dar de alta el módulo `fleet` con sus rutas (`/app/fleet/vehicles`, `/app/fleet/trailers`, `/app/fleet/drivers`, `/app/fleet/settings`), asignarlo a la empresa y otorgar los permisos `fleet-vehicles`, `fleet-drivers` y `fleet-settings` (acciones Mandar a taller, Suspender, Dar de baja, Importar).
   2. Correr `tests/integration/fleet.test.ts`.
   3. En navegador: alta de chofer, remolque y vehículo (código automático, placa sin guiones, C2 sin remolque, arrendado pide arrendador), aviso de Carta Porte, vencimientos (vence pronto / vencido según los días de aviso), taller / suspender / baja / reactivar, filtros y orden, exportar e importar la plantilla, acciones en lote y Configuración de Flota.
@@ -54,7 +75,11 @@ Actualizado: **17/12/2026**.
 - [ ] Mostrar las retenciones del cliente en los renglones nuevos del pedido antes de guardar.
 - [ ] Definir con el comité los permisos por campo pendientes; decidir el tratamiento del saldo de facturas con cancelación solicitada.
 - [ ] **Siguiente: Carta Porte** (usa Flota). Antes de programar, definir sus políticas y propiedades como en Flota. Evidencia de entrega y KPI siguen en la planificación.
-- [ ] **Propuesta por aprobar: «Apariencia»** en Ajustes de la empresa (solo dueño): 6–8 plantillas al estilo Bootswatch hechas como temas de daisyUI, cada una en claro y oscuro (el usuario conserva su interruptor), con vista previa; opcional, color de marca validando contraste. Revisar antes pantallas con colores fijos.
+- [ ] **Apariencia:** guardar la plantilla por empresa en el back (hoy solo en el navegador); decidir si Zephyr pasa a ser la predeterminada; revisar pantallas con colores fijos; ¿más plantillas o color de marca?
+- [ ] **Condiciones de pago:** confirmar la regla de una factura de proveedor con varias O.C. de condiciones distintas (hoy toma las de la primera); decidir si los días de crédito también se pactan por O.C.
+- [ ] **Historial del producto:** confirmar si «fecha de factura (empresa)» es la fecha del CFDI del proveedor (implementado) o la fecha en que la empresa la registró; ¿paginar más allá de los últimos 100?
+- [ ] **Almacenes permitidos:** confirmar la regla por sucursal (sin elegir = todos los de esa sucursal) o si debe ser «sin acceso».
+- [ ] **Atribución por sesión:** los campos `stockKeeperPositionIds` / `stockKeeperUserPositions` de la configuración de Inventario quedaron sin uso (se pueden retirar del back cuando se confirme el cambio).
 - [ ] Confirmar el catálogo de **tipos de licencia federal** (A–F) que se usa en Choferes; los demás catálogos se tomaron de los catálogos de Carta Porte.
 - [ ] Cerrar el manual de usuario de Facturación; marca de agua para CFDI de pruebas, personalización de PDFs y folio inicial por serie.
 - [ ] Pendientes heredados por revisar: sesión expirada/errores cuando la API no responde, cierre de sesiones al cambiar contraseña, «Olvidé mi contraseña», filtros favoritos, compras por empaque/unidad de compra y kardex avanzado. No se trabajaron en esta sesión.
@@ -658,6 +683,27 @@ Módulo `sale-sale`. En el admin, hijos `/app/sales/quotations`, `/app/sales/ord
   - `FleetPage` (lista, ficha y alta por colección), `FleetList` (buscador, filtros de sucursal/estado/vencimientos/propiedad/configuración/tipo, orden, columna Carta Porte, selección con baja, reactivar y cambiar de sucursal, exportar e importar), `FleetForm` (vehículo, remolque y chofer con FormLayout; botones de taller/suspender/baja/reactivar, aviso de Carta Porte y vencimientos) y `FleetSettingsForm`.
   - Descargas de plantilla y exportación en `app/tenant/app/fleet/download/route.ts`.
 - **Menú**: `MenuIcon` pone íconos de lucide-react por módulo (`MODULE_ICONS`) y por ruta (`ROUTE_ICONS`) cuando el admin no capturó la «Clase del ícono»; `SidebarNav` de `w-52` a `w-64`, desplegable móvil a `w-64` y títulos con `whitespace-normal`.
+
+### 18/12/2026: Apariencia (experimental)
+
+- **Ajustes → Apariencia** (`app/tenant/app/settings/appearance/page.tsx`, `components/settings/AppearanceSettings.tsx`, solo dueño): vista previa de cada plantilla en claro y oscuro y botón «Usar». La elección se guarda en el navegador (`erp-palette`, `lib/theme.ts`); el interruptor de sol y luna sigue cambiando entre claro y oscuro.
+- **Plantillas** (temas de daisyUI en `app/globals.css`, estilos en `app/appearance.css`): Corporativo (oficial), Litera, Versa, Cyborg y Zephyr, cada una con su versión clara y oscura. El marco usa las clases `app-navbar`, `app-sidebar`, `app-title`, `app-page-header` y `app-form`. Fuentes Inter y Roboto (`next/font`, sin precarga) y Montserrat en el título de Corporativo.
+
+### 19/12/2026: observaciones del comité
+
+- **Zephyr completo** (`app/appearance.css`): encabezado de página en tarjeta con franja, formularios en panel, títulos de grupo, campos con anillo de enfoque, pestañas segmentadas, pasos con palomita y halo, badges con punto, alertas con franja, migas en píldora, menús con animación, modales con pie gris, tablas, indicadores y botones estilizados. Correcciones generales: la barra y el menú lateral toman el color del marco (íconos de Cyborg claro) y la barra queda sobre el contenido; el menú activo no se deslava al hacer clic o al pasar el mouse.
+- **Carga al navegar**: `components/ui/navigation/NavigationProgress.tsx` (en `Suspense` en el layout raíz) y spinner con `useLinkStatus` en `NavItem`.
+- **Bloqueo de sucursal**: `hooks/useBranchLock.ts`, opción `lockBranch` de `FormLayout` (ventas, compras, inventario) y llamado directo en facturación y cuentas por pagar; `BranchSwitcher` muestra el candado.
+- **Usuarios**: campo «Almacenes permitidos» (por sucursal elegida, agrupado) y botón **Duplicar** (`?view_type=form&copy=<id>`; permisos recortados a los de quien duplica).
+- **Condiciones de pago**: `components/suppliers/PaymentTerms.tsx` (editor del tabulador y tabla de presupuesto, compartido con Proveedores); pestaña «Condiciones de pago» en `PurchaseOrderForm`; sección de pronto pago en `SupplierInvoiceView`.
+- **Producto**: pestañas Compras y Ventas (`components/products/ProductHistory.tsx`, `lib/products/history.ts`), visibles con los módulos y permisos de Compras / Ventas; se cargan al abrirlas.
+- **Conteos**: botón «Actualizar cantidades» en `CountForm`.
+- **Atribución por sesión**: sin selectores de almacenista en `InventoryDocumentForm` / `StaffPanel` / `TransferReceipt`, `PutawayList`, `ReceiveDialog`, `PurchaseReceiptView`, `ToPickList` («Tomar pedido» y «Quedármelo»), `ShipmentView`, `ReturnDialog` y `SaleReturnView`; se quitaron los puestos de almacenistas de la configuración de Inventario.
+
+**Pendientes**
+
+- [ ] Validar con el comité en navegador (ver «Pendientes inmediatos de validación»).
+- [ ] Apariencia: guardar la plantilla por empresa; decidir si Zephyr es la predeterminada.
 
 ---
 

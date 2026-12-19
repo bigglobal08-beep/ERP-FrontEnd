@@ -2,7 +2,7 @@
 
 import { KeyRound } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useWatch } from "react-hook-form";
 import { createTenantUser, resetTenantUserPassword, updateTenantUser } from "@/app/actions/tenant-users-actions";
 import ConditionalRender from "@/components/ui/ConditionalRender";
@@ -14,7 +14,7 @@ import FieldRestricted from "@/components/ui/form/FieldRestricted";
 import FieldSelect from "@/components/ui/form/FieldSelect";
 import FieldText from "@/components/ui/form/FieldText";
 import FormFields from "@/components/ui/form/FormFields";
-import FormGroup from "@/components/ui/form/FormGroup";
+import FormGroup, { FormCol } from "@/components/ui/form/FormGroup";
 import FormLayout from "@/components/ui/form/FormLayout";
 import FormTabs from "@/components/ui/form/FormTabs";
 import { modalConfirm, modalError, withLoading } from "@/components/ui/modal/modal";
@@ -22,10 +22,11 @@ import SecretDialog from "@/components/ui/modal/SecretDialog";
 import useActionError from "@/hooks/useActionError";
 import useZodForm from "@/hooks/useZodForm";
 import type { IBranch } from "@/lib/branches/interface";
-import type { IPermissionModule, ITenantPermissions, ITenantUser } from "@/lib/tenantUsers/interface";
+import type { IPermissionModule, ITenantPermissions, ITenantUser, IUserWarehouseOption } from "@/lib/tenantUsers/interface";
 import { tenantUserHref } from "@/lib/tenantUsers/routes";
 import {
   tenantUserSchema,
+  toCopiedTenantUserValues,
   toTenantUserInput,
   toTenantUserValues,
   type TenantUserSchemaInput,
@@ -43,7 +44,9 @@ type Values = TenantUserSchemaInput;
  */
 export default function TenantUserForm({
   user,
+  copyOf,
   branches,
+  warehouses = [],
   withBranches,
   selfId,
   catalog,
@@ -54,7 +57,11 @@ export default function TenantUserForm({
   fieldAccess,
 }: {
   user?: ITenantUser;
+  // Alta copiando a otro usuario (puesto, sucursales, almacenes y permisos)
+  copyOf?: ITenantUser;
   branches: IBranch[];
+  // Almacenes elegibles como permitidos (todos los de la empresa; aquí se filtran por las sucursales elegidas)
+  warehouses?: IUserWarehouseOption[];
   // La empresa tiene Sucursales
   withBranches: boolean;
   // Usuario de la sesión: no se desactiva ni restablece su propia contraseña aquí
@@ -80,7 +87,9 @@ export default function TenantUserForm({
   const editPermissions = !isOwner && !isSelf && !fieldAccess.permissions;
   const [tab, setTab] = useState("general");
   const router = useRouter();
-  const methods = useZodForm(tenantUserSchema(pickBranches), { defaultValues: toTenantUserValues(user, catalog) });
+  const methods = useZodForm(tenantUserSchema(pickBranches), {
+    defaultValues: copyOf && !user ? toCopiedTenantUserValues(copyOf, catalog, actor) : toTenantUserValues(user, catalog),
+  });
   const showError = useActionError(methods.setError);
   const selected = (useWatch({ control: methods.control, name: "branchIds" }) ?? []) as string[];
   // Contraseña temporal recién generada (y a dónde ir al cerrar el diálogo)
@@ -91,6 +100,31 @@ export default function TenantUserForm({
     .filter((branch) => branch.active || user?.branchIds.includes(branch.id))
     .map((branch) => ({ value: branch.id, label: branch.name, hint: branch.active ? branch.code : `${branch.code} · archivada` }));
   const defaultOptions = branchOptions.filter((option) => selected.includes(option.value)).map(({ value, label }) => ({ value, label }));
+
+  // Almacenes de las sucursales elegidas (activos, más los archivados que ya tenía), agrupados por sucursal
+  const branchNames = new Map(branches.map((branch) => [branch.id, branch.name]));
+  const warehouseOptions = warehouses
+    .filter((warehouse) => selected.includes(warehouse.branchId) && (warehouse.active || user?.warehouseIds.includes(warehouse.id)))
+    .map((warehouse) => ({
+      value: warehouse.id,
+      label: warehouse.name,
+      hint: warehouse.active ? warehouse.code : `${warehouse.code} · archivado`,
+      group: branchNames.get(warehouse.branchId) ?? "Sucursal",
+    }));
+  const pickedWarehouses = (useWatch({ control: methods.control, name: "warehouseIds" }) ?? []) as string[];
+  // Al quitar una sucursal se quitan sus almacenes
+  const branchOf = new Map(warehouses.map((warehouse) => [warehouse.id, warehouse.branchId]));
+  const stale = pickedWarehouses.filter((id) => branchOf.has(id) && !selected.includes(branchOf.get(id)!)).join(",");
+  useEffect(() => {
+    if (!stale) return;
+    const remove = stale.split(",");
+    const current = (methods.getValues("warehouseIds") ?? []) as string[];
+    methods.setValue(
+      "warehouseIds",
+      current.filter((id) => !remove.includes(id)),
+      { shouldDirty: true },
+    );
+  }, [stale, methods]);
 
   const onSubmit = async (values: TenantUserSchemaType) => {
     const input = toTenantUserInput(values, { withBranches: pickBranches, withPermissions: editPermissions });
@@ -189,6 +223,17 @@ export default function TenantUserForm({
                     options={defaultOptions}
                     placeholder="La primera de la lista"
                   />
+                  <FormCol md={2}>
+                    <FieldMany2many<Values>
+                      name="warehouseIds"
+                      label="Almacenes permitidos"
+                      options={warehouseOptions}
+                      max={200}
+                      placeholder={selected.length ? "Todos los de sus sucursales" : "Elige primero sus sucursales"}
+                      emptyText="Todos los de sus sucursales"
+                      info="En cada sucursal donde elijas almacenes, solo ve y opera esos; en las sucursales donde no elijas ninguno, todos. Siempre recibe los traspasos en tránsito de sus sucursales."
+                    />
+                  </FormCol>
                 </FormGroup>
               )}
             </ConditionalRender>

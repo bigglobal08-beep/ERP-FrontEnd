@@ -478,7 +478,7 @@ export interface IPendingPutaway {
 
 export interface PutawayInput {
   warehouseId: string;
-  pickerId: string;
+  pickerId?: string;
   notes?: string | null;
   lines: {
     productId: string;

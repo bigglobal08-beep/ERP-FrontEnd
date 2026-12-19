@@ -23,6 +23,15 @@ export interface IPermissionModule {
   fields: { key: string; label: string; required?: boolean }[];
 }
 
+/** Almacén elegible como permitido de un usuario (GET /tenant/users/warehouse-options). */
+export interface IUserWarehouseOption {
+  id: string;
+  name: string;
+  code: string;
+  branchId: string;
+  active: boolean;
+}
+
 /** Body de alta y edición de un usuario de la empresa. */
 export interface TenantUserInput {
   name: string;
@@ -31,6 +40,7 @@ export interface TenantUserInput {
   phone: string;
   branchIds: string[];
   defaultBranchId: string | null;
+  warehouseIds?: string[];
   active?: boolean;
   // Solo al dar de alta o al editar a otro usuario que no sea el dueño
   permissions?: ITenantPermissions;

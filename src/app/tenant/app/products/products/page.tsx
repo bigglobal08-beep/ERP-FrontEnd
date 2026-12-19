@@ -8,6 +8,8 @@ import ProductForm from "@/components/products/ProductForm";
 import ProductsList from "@/components/products/ProductsList";
 import { parseProductFilters } from "@/lib/products/filters";
 import { PRODUCTS_PATH } from "@/lib/products/routes";
+import { PURCHASES_PERMISSION, PURCHASES_REQUIRED_MODULES } from "@/lib/purchases/routes";
+import { SALES_PERMISSION, SALES_REQUIRED_MODULES } from "@/lib/sales/routes";
 import LoadingPage from "@/components/ui/LoadingPage";
 import PageTitle from "@/components/ui/PageTitle";
 import StateMessage from "@/components/ui/StateMessage";
@@ -32,7 +34,17 @@ const Breadcrumbs = ({ current, params = {} }: { current: string; params?: RawSe
   </div>
 );
 
-async function ProductDetail({ id, access, params }: { id: string; access: IModuleAccess; params: RawSearchParams }) {
+async function ProductDetail({
+  id,
+  access,
+  params,
+  history,
+}: {
+  id: string;
+  access: IModuleAccess;
+  params: RawSearchParams;
+  history: { purchases: boolean; sales: boolean };
+}) {
   const [res, labels, uoms, taxes, neighbors] = await Promise.all([
     findProductById(id),
     fetchProductLabels(),
@@ -74,6 +86,7 @@ async function ProductDetail({ id, access, params }: { id: string; access: IModu
         satProductKey={satKey?.success ? (satKey.data ?? null) : null}
         canEdit={access.update}
         fieldAccess={access.fields}
+        history={history}
       />
       </PendingSwap>
     </PendingNavigationRoot>
@@ -105,7 +118,13 @@ async function ProductsView({ searchParams }: { searchParams: Promise<RawSearchP
 
   // ?id= ficha | ?view_type=form (sin id) alta | sin nada la lista
   const { id, page, limit, view } = parseListParams(params);
-  if (id) return <ProductDetail id={id} access={access} params={params} />;
+  // Pestañas Compras y Ventas de la ficha: con sus módulos contratados y permiso de ver (el back también lo valida)
+  const contracted = new Set(modules.map((module) => module.key));
+  const history = {
+    purchases: PURCHASES_REQUIRED_MODULES.every((key) => contracted.has(key)) && moduleAccess(user, PURCHASES_PERMISSION).read,
+    sales: SALES_REQUIRED_MODULES.every((key) => contracted.has(key)) && moduleAccess(user, SALES_PERMISSION).read,
+  };
+  if (id) return <ProductDetail id={id} access={access} params={params} history={history} />;
   if (params.view_type === "form") return <NewProduct access={access} />;
 
   const [res, uoms, taxes] = await Promise.all([fetchProducts({ page, limit }, parseProductFilters(params), parseListOrder(params)), fetchUoms(), fetchTaxes()]);

@@ -16,6 +16,7 @@ import {
   type SubmitHandler,
   type UseFormReturn,
 } from "react-hook-form";
+import useBranchLock from "@/hooks/useBranchLock";
 import useUnsavedChangesGuard from "@/hooks/useUnsavedChangesGuard";
 import { ErrorModeContext, type ErrorMode } from "./errorMode";
 import { FieldAccessContext, type FieldAccess } from "./fieldAccess";
@@ -49,6 +50,9 @@ type FormLayoutProps<
   fullHeight?: boolean;
   // Campos ocultos o de solo lectura para el usuario de la sesión (permisos del módulo; ver fieldAccess.ts)
   fieldAccess?: FieldAccess;
+  // Documento que depende de la sucursal actual (cotización, orden de compra, movimiento...): mientras se captura
+  // o edita, no se puede cambiar de sucursal en la barra superior
+  lockBranch?: boolean;
   children: ReactNode;
 };
 
@@ -69,6 +73,7 @@ export default function FormLayout<
   resetAfterSave = false,
   fieldAccess = NO_RESTRICTIONS,
   fullHeight = false,
+  lockBranch = false,
   children,
   className = "flex flex-col gap-2",
   ...props
@@ -94,6 +99,7 @@ export default function FormLayout<
   );
 
   useErrorToasts(methods.control, errorMode === "toast");
+  useBranchLock(lockBranch && editing);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -175,7 +181,7 @@ export default function FormLayout<
         <FieldAccessContext value={fieldAccess}>
           <form
             noValidate
-            className={fullHeight ? `${className} md:min-h-0 md:flex-1` : className}
+            className={`app-form ${fullHeight ? `${className} md:min-h-0 md:flex-1` : className}`}
             onSubmit={submit()}
             // Solo lectura: los campos bloqueados se ven como texto normal (globals.css), no grises
             data-readonly={withModes && !editing ? "true" : undefined}

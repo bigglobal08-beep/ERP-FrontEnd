@@ -1,5 +1,7 @@
 "use client";
 
+import useBranchLock from "@/hooks/useBranchLock";
+
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { fetchAvailableAdvances, fetchInvoiceable, fetchInvoiceClients, saveInvoice } from "@/app/actions/invoices-actions";
@@ -16,6 +18,8 @@ const key = (orderId: string, saleLineId: string) => `${orderId}:${saleLineId}`;
  * partida (se marca y se ajusta la cantidad) y los datos fiscales (por defecto los del primer pedido).
  */
 export default function InvoiceForm({ invoice }: { invoice: IInvoice | null }) {
+  // Documento de la sucursal actual: no se cambia de sucursal mientras se captura
+  useBranchLock(true);
   const router = useRouter();
   const [clients, setClients] = useState<IInvoiceClientOption[]>([]);
   const [clientId, setClientId] = useState(invoice?.client.id ?? "");

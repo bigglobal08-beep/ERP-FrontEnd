@@ -112,17 +112,17 @@ export async function findPurchaseReceipt(id: string) {
   return runAction(() => apiRequest<IInventoryDocument>("GET", `/tenant/purchases/receipts/${pathId(id)}`));
 }
 
-export async function releaseInspection(id: string, body: { lineId: string; quantity: number; serials?: string[]; pickerId: string }) {
+export async function releaseInspection(id: string, body: { lineId: string; quantity: number; serials?: string[]; pickerId?: string }) {
   return runAction(() => apiRequest<IInventoryDocument>("POST", `/tenant/purchases/receipts/${pathId(id)}/release`, { body: { ...body } }), revalidate);
 }
 
-export async function rejectInspection(id: string, body: { lineId: string; quantity: number; serials?: string[]; reason: string; pickerId: string }) {
+export async function rejectInspection(id: string, body: { lineId: string; quantity: number; serials?: string[]; reason: string; pickerId?: string }) {
   return runAction(() => apiRequest<IInventoryDocument>("POST", `/tenant/purchases/receipts/${pathId(id)}/reject`, { body: { ...body } }), revalidate);
 }
 
 export async function returnToSupplier(
   id: string,
-  body: { reason: string; pickerId: string; lines: { lineId: string; quantity: number; serials?: string[]; locationId?: string }[] },
+  body: { reason: string; pickerId?: string; lines: { lineId: string; quantity: number; serials?: string[]; locationId?: string }[] },
 ) {
   return runAction(() => apiRequest<IInventoryDocument>("POST", `/tenant/purchases/receipts/${pathId(id)}/return`, { body: { ...body } }), revalidate);
 }

@@ -600,6 +600,7 @@ export default function SaleOrderForm({
         </div>
       )}
       <FormLayout
+        lockBranch
         fullHeight
         methods={methods}
         onSubmit={onSubmit}

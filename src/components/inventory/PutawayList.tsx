@@ -3,7 +3,7 @@
 import { PackageCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { fetchInventoryLocations, fetchStockKeepers, putawayStock } from "@/app/actions/inventory-actions";
+import { fetchInventoryLocations, putawayStock } from "@/app/actions/inventory-actions";
 import ListLayout, { ListBody, STICKY_HEAD, TABLE_WRAPPER } from "@/components/ui/list/ListLayout";
 import ListToolbar from "@/components/ui/list/ListToolbar";
 import FormDialog from "@/components/ui/modal/FormDialog";
@@ -52,8 +52,6 @@ export default function PutawayList({
   );
   const [locations, setLocations] = useState<Record<string, IInventoryLocation[]>>({});
   const [confirming, setConfirming] = useState(false);
-  const [keepers, setKeepers] = useState<{ id: string; name: string; position: string | null }[]>([]);
-  const [pickerId, setPickerId] = useState("");
 
   // Ubicaciones de almacenaje y surtido de cada almacén con pendientes
   useEffect(() => {
@@ -81,14 +79,10 @@ export default function PutawayList({
       if (row.lotKind === "serial" && quantity !== 1) return modalError(`${row.product?.name ?? "Un renglón"}: una serie es una pieza.`);
     }
     if (branches.length > 1) return modalError("Acomoda una sucursal a la vez.");
-    const res = await fetchStockKeepers(branches[0]);
-    setKeepers(res.data ?? []);
-    setPickerId("");
     setConfirming(true);
   };
 
   const submit = async () => {
-    if (!pickerId) return modalError("Elige quién acomodó.");
     setConfirming(false);
     // Un acomodo por almacén
     const byWarehouse = new Map<string, IPendingPutaway[]>();
@@ -99,7 +93,6 @@ export default function PutawayList({
       const res = await withLoading(
         putawayStock({
           warehouseId,
-          pickerId,
           lines: list.map((row) => ({
             productId: row.productId,
             ...(row.lotKind === "serial" ? { serials: [row.lotName ?? ""] } : { lotName: row.lotName }),
@@ -141,18 +134,7 @@ export default function PutawayList({
       {confirming && (
         <FormDialog title="Acomodar" onClose={() => setConfirming(false)}>
           <p className="mb-3 text-sm">Se mueven {picked.length} renglones de Recepción a su ubicación y quedan disponibles.</p>
-          <label className="mb-4 flex flex-col gap-1 text-sm">
-            <span className="font-medium">Acomodó *</span>
-            <select className="select select-sm w-full" value={pickerId} onChange={(event) => setPickerId(event.target.value)}>
-              <option value="">Elige</option>
-              {keepers.map((keeper) => (
-                <option key={keeper.id} value={keeper.id}>
-                  {keeper.name}
-                  {keeper.position ? ` · ${keeper.position}` : ""}
-                </option>
-              ))}
-            </select>
-          </label>
+          <p className="text-base-content/60 mb-4 text-xs">Queda registrado que tú lo acomodaste.</p>
           <div className="flex justify-end gap-2">
             <button type="button" className="btn btn-sm" onClick={() => setConfirming(false)}>
               Cancelar

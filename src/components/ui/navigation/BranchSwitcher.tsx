@@ -1,16 +1,20 @@
 "use client";
 
-import { Check, ChevronDown, Store } from "lucide-react";
+import { Check, ChevronDown, Lock, Store } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { useSyncExternalStore, useTransition } from "react";
+import toast from "react-hot-toast";
 import { setCurrentBranch } from "@/app/actions/session-branch-actions";
+import { isBranchLocked, subscribeBranchLock } from "@/hooks/useBranchLock";
 import type { ISessionBranch } from "@/lib/tenantAuth/interface";
 
 // Selector de sucursal actual (barra superior). Los documentos (ventas, entradas, traspasos...) se crean en ella.
-// Con una sola sucursal solo se muestra su nombre.
+// Con una sola sucursal solo se muestra su nombre. Mientras se captura un documento de la sucursal (useBranchLock),
+// queda bloqueado con un candado y avisa por qué.
 export default function BranchSwitcher({ branches, currentBranchId }: { branches: ISessionBranch[]; currentBranchId: string | null }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const locked = useSyncExternalStore(subscribeBranchLock, isBranchLocked, () => false);
   const current = branches.find((branch) => branch.id === currentBranchId) ?? branches[0];
   if (!current) return null;
 
@@ -22,6 +26,27 @@ export default function BranchSwitcher({ branches, currentBranchId }: { branches
   );
   if (branches.length === 1) {
     return <span className="text-base-content/70 hidden items-center gap-2 text-sm sm:flex" title="Sucursal actual">{label}</span>;
+  }
+
+  if (locked) {
+    return (
+      <button
+        type="button"
+        className="btn btn-ghost btn-sm gap-2 opacity-70"
+        title="Termina o cancela el documento para cambiar de sucursal"
+        aria-label="Cambio de sucursal bloqueado mientras capturas un documento"
+        onClick={() =>
+          toast("Estás capturando un documento de esta sucursal. Guárdalo o cancélalo para cambiar de sucursal.", {
+            id: "branch-locked",
+            icon: "🔒",
+          })
+        }
+      >
+        <Store className="size-4 shrink-0" aria-hidden="true" />
+        <span className="max-w-40 truncate">{current.name}</span>
+        <Lock className="size-3" aria-hidden="true" />
+      </button>
+    );
   }
 
   const choose = (id: string) => {

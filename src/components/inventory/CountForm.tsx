@@ -1,13 +1,13 @@
 "use client";
 
-import { Ban, ClipboardCheck, Plus, Trash2 } from "lucide-react";
+import { Ban, ClipboardCheck, Plus, RefreshCw, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useFieldArray, useFormContext, useWatch } from "react-hook-form";
 import toast from "react-hot-toast";
 import { z } from "zod";
-import { cancelCount, fetchInventoryLocations, finishCount, saveCount, searchInventoryProducts } from "@/app/actions/inventory-actions";
+import { cancelCount, fetchInventoryLocations, finishCount, refreshCount, saveCount, searchInventoryProducts } from "@/app/actions/inventory-actions";
 import FieldDate from "@/components/ui/form/FieldDate";
 import FieldMany2one from "@/components/ui/form/FieldMany2one";
 import FieldNumber from "@/components/ui/form/FieldNumber";
@@ -235,6 +235,20 @@ export default function CountForm({
     router.refresh();
   };
 
+  // Lo que se movió en el almacén mientras se contaba: actualiza la columna Sistema (lo contado se respeta)
+  const refresh = async () => {
+    if (methods.formState.isDirty) return modalError("Guarda lo contado antes de actualizar las cantidades del sistema.");
+    const ok = await modalConfirm(
+      "Se vuelven a leer las existencias del almacén: la columna Sistema toma lo que hay ahora (entradas, salidas o traspasos de mientras se contaba) y se agrega lo que llegó. Lo contado no cambia.",
+      { title: "¿Actualizar cantidades del sistema?", confirmText: "Actualizar" },
+    );
+    if (!ok) return;
+    const res = await withLoading(refreshCount(count.id), "Actualizando cantidades...");
+    if (!res.success) return modalError(res.message);
+    toast.success(res.message);
+    router.refresh();
+  };
+
   const cancel = async () => {
     const ok = await modalConfirm("Lo capturado se pierde y no genera ajuste.", {
       title: "¿Cancelar el conteo?",
@@ -267,6 +281,17 @@ export default function CountForm({
         </p>
         {counting && (
           <div className="flex gap-2">
+            {canUpdate && !initial && (
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={refresh}
+                title="Vuelve a leer lo que dice el sistema; lo contado no cambia"
+              >
+                <RefreshCw className="size-4" />
+                Actualizar cantidades
+              </button>
+            )}
             {canCancel && (
               <button type="button" className="btn btn-outline btn-error btn-sm" onClick={cancel}>
                 <Ban className="size-4" />
@@ -283,7 +308,8 @@ export default function CountForm({
         )}
       </div>
       {/* Contando: abre listo para capturar (sin Editar); terminado, cancelado o sin permiso: solo lectura */}
-      <FormLayout fullHeight methods={methods} onSubmit={onSubmit} readMode={!editable} canEdit={editable} submitLabel="Guardar conteo" guardUnsaved={editable}>
+      <FormLayout
+        lockBranch fullHeight methods={methods} onSubmit={onSubmit} readMode={!editable} canEdit={editable} submitLabel="Guardar conteo" guardUnsaved={editable}>
         <FormFields disabled={!editable}>
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <input

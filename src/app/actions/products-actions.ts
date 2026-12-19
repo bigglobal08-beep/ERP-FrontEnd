@@ -4,6 +4,7 @@ import { apiRequest, listQuery, pathId, runAction } from "@/lib/api";
 import type { ActionResponse, ListArgs } from "@/lib/definitions";
 import { productFiltersQuery, type IProductFilters } from "@/lib/products/filters";
 import type { IProductBlocked, ProductTarget } from "@/lib/products/interface";
+import type { IProductPurchaseHistory, IProductSalesHistory } from "@/lib/products/history";
 import { MAX_IMPORT_FILE_BYTES, XLSX_TYPE, type IImportSummary } from "@/lib/import/interface";
 import {
   MAX_PRODUCT_IMAGE_BYTES,
@@ -146,4 +147,14 @@ export async function setProductsActive(target: ProductTarget, active: boolean) 
     () => apiRequest<{ updated: number }>("POST", "/tenant/products/bulk-active", { body: { ...target, active } }),
     revalidate,
   );
+}
+
+/** Pestaña Compras de la ficha: por llegar y lo facturado por los proveedores. */
+export async function fetchProductPurchaseHistory(id: string) {
+  return runAction(() => apiRequest<IProductPurchaseHistory>("GET", `/tenant/products/${pathId(id)}/purchase-history`));
+}
+
+/** Pestaña Ventas de la ficha: por salir y los pedidos confirmados. */
+export async function fetchProductSalesHistory(id: string) {
+  return runAction(() => apiRequest<IProductSalesHistory>("GET", `/tenant/products/${pathId(id)}/sales-history`));
 }

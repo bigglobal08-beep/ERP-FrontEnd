@@ -1,5 +1,7 @@
 "use client";
 
+import useBranchLock from "@/hooks/useBranchLock";
+
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { createGlobalInvoice, fetchGlobalCandidates } from "@/app/actions/invoices-actions";
@@ -64,6 +66,8 @@ export default function GlobalInvoiceForm({
   currentBranchId: string | null;
   periodicity: GlobalPeriodicity;
 }) {
+  // Documento de la sucursal actual: no se cambia de sucursal mientras se captura
+  useBranchLock(true);
   const router = useRouter();
   const [branchId, setBranchId] = useState(currentBranchId ?? branches[0]?.id ?? "");
   const [periodicity, setPeriodicity] = useState<GlobalPeriodicity>(defaultPeriodicity);

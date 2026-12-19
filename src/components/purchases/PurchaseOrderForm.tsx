@@ -29,6 +29,9 @@ import FieldTextarea from "@/components/ui/form/FieldTextarea";
 import FormFields from "@/components/ui/form/FormFields";
 import FormGroup from "@/components/ui/form/FormGroup";
 import FormLayout from "@/components/ui/form/FormLayout";
+import FormTabs from "@/components/ui/form/FormTabs";
+import { PaymentPlanTable, PaymentTermsField } from "@/components/suppliers/PaymentTerms";
+import { toPaymentTermRows } from "@/schemas/supplier.schema";
 import StatusHistory from "@/components/ui/history/StatusHistory";
 import { modalConfirm, modalError, modalPrompt, modalSuccess, modalWarning, withLoading } from "@/components/ui/modal/modal";
 import useActionError from "@/hooks/useActionError";
@@ -186,6 +189,7 @@ export default function PurchaseOrderForm({
   const showError = useActionError(methods.setError);
   const editable = isCreate || (canEdit && isQuotation(order.status));
   const [supplierId, supplierLabel, currency] = useWatch({ control: methods.control, name: ["supplierId", "supplierLabel", "currency"] });
+  const [tab, setTab] = useState("order");
 
   // Productos y proveedores de las búsquedas (para proponer nombre, impuestos, moneda y comprador al elegir)
   const products = useRef(new Map<string, IPurchaseProductOption>()).current;
@@ -373,6 +377,7 @@ export default function PurchaseOrderForm({
         </div>
       )}
       <FormLayout
+        lockBranch
         fullHeight
         methods={methods}
         onSubmit={onSubmit}
@@ -381,8 +386,48 @@ export default function PurchaseOrderForm({
         resetAfterSave={false}
         submitLabel="Guardar cotización"
       >
+        <FormTabs
+          tabs={[
+            { id: "order", label: "Orden" },
+            { id: "terms", label: "Condiciones de pago" },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
         <FormFields disabled={!editable}>
-          <div className="flex flex-col gap-6">
+          {/* Las pestañas se ocultan sin desmontar: sus campos siguen en la validación */}
+          <div className={tab === "terms" ? "flex flex-col gap-6" : "hidden"}>
+            <div role="note" className="alert alert-info alert-soft text-sm">
+              <span>
+                Descuentos por pronto pago de esta orden: se copian del proveedor al elegirlo y se ajustan mientras es cotización. Al confirmar la orden quedan
+                fijos, se calcula el presupuesto desde la fecha de confirmación y pasan a la factura del proveedor, donde se calculan con la fecha de su
+                factura.
+              </span>
+            </div>
+            <PaymentTermsField<Values>
+              name="paymentTerms"
+              currency={currency ?? "MXN"}
+              hint="Solo para esta orden; el tabulador del proveedor no cambia. Los días no pasan los días de crédito del proveedor."
+            />
+            <section>
+              <h3 className="mb-2 text-sm font-semibold">{order?.paymentPlanSaved ? "Presupuesto de pronto pago" : "Proyección de pronto pago"}</h3>
+              {order?.paymentPlan ? (
+                <>
+                  <PaymentPlanTable
+                    plan={order.paymentPlan}
+                    currency={order.currency}
+                    baseLabel={order.paymentPlanSaved ? "Fecha de confirmación" : isQuotation(order.status) ? "Si se confirmara hoy" : "Desde su confirmación"}
+                  />
+                  {isQuotation(order.status) && (
+                    <p className="text-base-content/60 mt-2 text-xs">Se actualiza al guardar la cotización y queda fijo al confirmar la orden.</p>
+                  )}
+                </>
+              ) : (
+                <p className="text-base-content/60 text-sm">Guarda la cotización para ver cuánto se ahorraría con cada condición.</p>
+              )}
+            </section>
+          </div>
+          <div className={tab === "order" ? "flex flex-col gap-6" : "hidden"}>
             <FormGroup md={2} lg={3}>
               <FieldMany2one<Values>
                 name="supplierId"
@@ -394,8 +439,11 @@ export default function PurchaseOrderForm({
                 onChange={(value, form) => {
                   const supplier = value ? suppliers.get(value) : undefined;
                   form.setValue("supplierLabel", supplier ? `${supplier.code} · ${supplier.name}` : "");
-                  // Propone la moneda del proveedor (el comprador es el usuario de la sesión)
-                  if (supplier) form.setValue("currency", supplier.currency);
+                  // Propone la moneda y las condiciones de pago del proveedor (el comprador es el usuario de la sesión)
+                  if (supplier) {
+                    form.setValue("currency", supplier.currency);
+                    form.setValue("paymentTerms", toPaymentTermRows(supplier.paymentTerms), { shouldDirty: true });
+                  }
                 }}
               />
               <FieldText<Values> name="supplierReference" label="Referencia del proveedor" maxLength={80} hint="Folio de su cotización" />

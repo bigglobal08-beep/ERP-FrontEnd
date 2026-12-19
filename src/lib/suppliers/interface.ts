@@ -49,6 +49,32 @@ export interface ISupplierPaymentTerm {
   notes: string | null;
 }
 
+/**
+ * Presupuesto del pronto pago (el back lo calcula): por condición, hasta qué día pagar, si aplica y cuánto se ahorra.
+ * Fecha base: la de confirmación en la orden de compra y la de la factura en Cuentas por pagar.
+ */
+export interface IPaymentPlanRow {
+  termId: string;
+  name: string;
+  days: number;
+  discount: number;
+  minimumAmount: number | null;
+  paymentForm: string | null;
+  payBy: string;
+  applies: boolean;
+  reason: string | null;
+  discountAmount: number;
+  taxDiscount: number;
+  totalToPay: number;
+}
+export interface IPaymentPlan {
+  baseDate: string;
+  subtotal: number;
+  taxTotal: number;
+  total: number;
+  rows: IPaymentPlanRow[];
+}
+
 /** Cambio de cuentas bancarias (solo lectura; before/after enmascarados por el back). */
 export interface ISupplierBankChange {
   id: string;

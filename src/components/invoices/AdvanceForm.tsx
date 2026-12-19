@@ -1,5 +1,7 @@
 "use client";
 
+import useBranchLock from "@/hooks/useBranchLock";
+
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { fetchCurrencySettings } from "@/app/actions/currency-actions";
@@ -29,6 +31,8 @@ export default function AdvanceForm({
   initialAmount?: string;
   taxes: { id: string; name: string; code: string | null; kind: string; active: boolean }[];
 }) {
+  // Documento de la sucursal actual: no se cambia de sucursal mientras se captura
+  useBranchLock(true);
   const router = useRouter();
   const [clients, setClients] = useState<{ id: string; code: string; name: string }[]>([]);
   const [clientId, setClientId] = useState(initialClientId);

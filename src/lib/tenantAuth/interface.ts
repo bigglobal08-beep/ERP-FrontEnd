@@ -43,6 +43,8 @@ export interface ITenantUser {
   // Con el módulo Sucursales: dónde trabaja y la de por defecto (el dueño trabaja en todas)
   branchIds: string[];
   defaultBranchId: string | null;
+  // Almacenes permitidos dentro de sus sucursales; en una sucursal sin ninguno elegido, todos los de ella
+  warehouseIds: string[];
   permissions: ITenantPermissions;
   createdAt: string;
   updatedAt: string;

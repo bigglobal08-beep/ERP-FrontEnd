@@ -3,12 +3,11 @@
 import { CheckCircle2, Hand, PackageOpen, UserCog, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { fetchSaleStockKeepers, pickSaleOrder, releaseSaleOrder, takeSaleOrder } from "@/app/actions/sales-actions";
-import FormDialog from "@/components/ui/modal/FormDialog";
+import { useState } from "react";
+import { pickSaleOrder, releaseSaleOrder, takeSaleOrder } from "@/app/actions/sales-actions";
 import { modalConfirm, modalError, modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import StateMessage from "@/components/ui/StateMessage";
-import { saleDeliveryCounter, type IStockKeeperOption, type IToPickOrder } from "@/lib/sales/interface";
+import { saleDeliveryCounter, type IToPickOrder } from "@/lib/sales/interface";
 import { SALE_ORDERS_PATH, shipmentHref } from "@/lib/sales/routes";
 import PickDialog from "./PickDialog";
 
@@ -17,77 +16,35 @@ const shortDate = (value: string | null) =>
 const time = (value: string) =>
   new Intl.DateTimeFormat("es-MX", { hour: "2-digit", minute: "2-digit", timeZone: "America/Mexico_City" }).format(new Date(value));
 
-/** Tomar o asignar el pedido: elegir el almacenista que lo surte. */
-function TakeDialog({
-  order,
-  branchId,
-  reassign,
-  onDone,
-  onClose,
-}: {
-  order: IToPickOrder;
-  branchId: string | null;
-  reassign: boolean;
-  onDone: (keeperId: string) => void;
-  onClose: () => void;
-}) {
-  const [keepers, setKeepers] = useState<IStockKeeperOption[]>([]);
-  const [keeperId, setKeeperId] = useState(order.picking?.keeperId ?? "");
-  useEffect(() => {
-    fetchSaleStockKeepers(branchId ?? undefined).then((res) => setKeepers(res.data ?? []));
-  }, [branchId]);
-  return (
-    <FormDialog title={`${reassign ? "Reasignar" : "Tomar"} ${order.folio}`} onClose={onClose}>
-      <p className="text-base-content/70 mb-3 text-sm">
-        {reassign ? `Lo surte ${order.picking?.keeperName}; lo palomeado se conserva.` : "El pedido queda asignado a este almacenista mientras lo surte."}
-      </p>
-      <label className="mb-4 flex flex-col gap-1 text-sm">
-        <span className="font-medium">Surtidor *</span>
-        <select className="select select-sm w-full" value={keeperId} onChange={(event) => setKeeperId(event.target.value)}>
-          <option value="">Elige</option>
-          {keepers.map((keeper) => (
-            <option key={keeper.id} value={keeper.id}>
-              {keeper.position ? `${keeper.name} · ${keeper.position}` : keeper.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="flex justify-end gap-2">
-        <button type="button" className="btn btn-sm" onClick={onClose}>
-          Cancelar
-        </button>
-        <button type="button" className="btn btn-primary btn-sm" disabled={!keeperId} onClick={() => onDone(keeperId)}>
-          {reassign ? "Reasignar" : "Tomar pedido"}
-        </button>
-      </div>
-    </FormDialog>
-  );
-}
-
 /**
- * Por surtir: pedidos confirmados con partidas pendientes, lo más urgente primero. Un almacenista toma el pedido
- * (o un encargado se lo asigna), palomea lo que va tomando y termina el surtido.
+ * Por surtir: pedidos confirmados con partidas pendientes, lo más urgente primero. Quien tiene la sesión toma el pedido
+ * (queda a su nombre), palomea lo que va tomando y termina el surtido. Con la acción Asignar surtidor puede quedarse
+ * con un pedido que surte otro (reasignar).
  */
 export default function ToPickList({
   orders,
   canPick,
   canAssign,
-  branchId,
 }: {
   orders: IToPickOrder[];
   canPick: boolean;
   canAssign: boolean;
-  branchId: string | null;
+  // Ya no se usa (antes filtraba la lista de almacenistas); se conserva para no romper a quien lo pasa
+  branchId?: string | null;
 }) {
   const router = useRouter();
   const [picking, setPicking] = useState<IToPickOrder | null>(null);
-  const [taking, setTaking] = useState<{ order: IToPickOrder; reassign: boolean } | null>(null);
 
-  const take = async (keeperId: string) => {
-    if (!taking) return;
-    const { order } = taking;
-    setTaking(null);
-    const res = await withLoading(takeSaleOrder(order.orderId, keeperId), "Guardando...");
+  // Tomar: queda a nombre del usuario de la sesión. Reasignar: se lo quita a quien lo surte (lo palomeado se conserva)
+  const take = async (order: IToPickOrder, reassign: boolean) => {
+    if (reassign) {
+      const ok = await modalConfirm(`${order.folio} lo surte ${order.picking?.keeperName}. Pasa a tu nombre y lo palomeado se conserva.`, {
+        title: "¿Quedarte con el pedido?",
+        confirmText: "Quedármelo",
+      });
+      if (!ok) return;
+    }
+    const res = await withLoading(takeSaleOrder(order.orderId), "Guardando...");
     if (!res.success) return modalError(res.message);
     router.refresh();
   };
@@ -148,10 +105,10 @@ export default function ToPickList({
                   </span>
                 )}
                 <span className="ml-auto flex gap-1">
-                  {!order.picking && (canPick || canAssign) && (
-                    <button type="button" className="btn btn-primary btn-xs" onClick={() => setTaking({ order, reassign: false })}>
+                  {!order.picking && canPick && (
+                    <button type="button" className="btn btn-primary btn-xs" onClick={() => take(order, false)}>
                       <Hand className="size-3.5" />
-                      {canAssign ? "Tomar o asignar" : "Tomar pedido"}
+                      Tomar pedido
                     </button>
                   )}
                   {order.picking && canPick && (
@@ -160,10 +117,10 @@ export default function ToPickList({
                       Surtir
                     </button>
                   )}
-                  {order.picking && canAssign && (
-                    <button type="button" className="btn btn-ghost btn-xs" onClick={() => setTaking({ order, reassign: true })}>
+                  {order.picking && canAssign && canPick && (
+                    <button type="button" className="btn btn-ghost btn-xs" title="Pasa el pedido a tu nombre" onClick={() => take(order, true)}>
                       <UserCog className="size-3.5" />
-                      Reasignar
+                      Quedármelo
                     </button>
                   )}
                   {order.picking && canPick && (
@@ -216,7 +173,6 @@ export default function ToPickList({
           );
         })}
       </div>
-      {taking && <TakeDialog order={taking.order} branchId={branchId} reassign={taking.reassign} onDone={take} onClose={() => setTaking(null)} />}
       {picking && (
         <PickDialog
           order={picking}
