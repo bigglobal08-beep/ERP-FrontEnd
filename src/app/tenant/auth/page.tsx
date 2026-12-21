@@ -9,7 +9,6 @@ export default function PageTenantLogin() {
       subtitle="Inicia sesión en tu empresa"
       tenantLoginAction={tenantLogin}
       variant="sky"
-      showFooter
     />
   );
 }

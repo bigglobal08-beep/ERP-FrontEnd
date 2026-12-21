@@ -59,7 +59,9 @@ export function proxy(request: NextRequest) {
   if (pathname === "/auth" && hasSession && isPageRequest(request)) {
     return redirectTo(request, "/app");
   }
-  if (!isAppPath(pathname) && pathname !== "/auth" && pathname !== "/auth/expired" && pathname !== CHECKER_PATH) {
+  // Olvidé mi contraseña y elegir la nueva con el enlace del correo: públicas (con o sin sesión)
+  const passwordPages = pathname === "/auth/forgot" || pathname === "/auth/reset";
+  if (!isAppPath(pathname) && pathname !== "/auth" && pathname !== "/auth/expired" && !passwordPages && pathname !== CHECKER_PATH) {
     return notFound();
   }
 

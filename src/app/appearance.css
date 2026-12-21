@@ -1060,3 +1060,488 @@ body:has(.nav-progress) main {
   opacity: 0.55;
   transition-delay: 0.25s;
 }
+
+/* ================= Arcade (estilo AI Retro Lab, elproyectox.com) =================
+   Jersey 10 (pixeles) en títulos, menú, botones, pestañas, encabezados de tabla y etiquetas; VT323 (terminal) en el
+   texto. Paneles con degradado y sombra interior, bordes de 2 px, esquinas de 8-10 px y neón con brillo: rosa para lo
+   principal y lo activo, cian para el foco y los enlaces, verde para guardar y confirmar, amarillo para el foco del
+   teclado. El oscuro es el del sitio; el claro, la misma idea sobre lavanda. */
+:is([data-theme="arcade"], [data-theme="arcade-light"]) {
+  --rx-title: var(--font-jersey), "Trebuchet MS", sans-serif;
+  --rx-text: var(--font-vt323), "Lucida Console", monospace;
+  --app-title-font: var(--rx-title);
+  --app-title-weight: 400;
+  --app-title-transform: none;
+  --app-title-tracking: 0.02em;
+  font-size: 19px;
+}
+[data-theme="arcade"] {
+  --rx-bg: #0b0516;
+  --rx-panel: #130a27;
+  --rx-panel-2: #1a0f36;
+  --rx-borde: #3a2a74;
+  --rx-tenue: #ab9fd6;
+  --rx-inset: inset 0 0 24px rgb(0 0 0 / 0.4);
+  --rx-glow: 0.35;
+  --app-title-color: #ffffff;
+  --app-nav-bg: rgb(11 5 22 / 0.92);
+  --app-nav-fg: #ece6ff;
+  --app-nav-border: #3a2a74;
+  --app-nav-hover: rgb(255 255 255 / 0.08);
+  --app-side-bg: #0b0516;
+  --app-side-fg: #ece6ff;
+  --app-side-border: #3a2a74;
+}
+[data-theme="arcade-light"] {
+  --rx-bg: #f4efff;
+  --rx-panel: #ffffff;
+  --rx-panel-2: #faf7ff;
+  --rx-borde: #c9b8f5;
+  --rx-tenue: #6b5a9e;
+  --rx-inset: inset 0 0 18px rgb(58 42 116 / 0.06);
+  --rx-glow: 0.22;
+  --app-title-color: #1a0f36;
+  --app-nav-bg: #ffffff;
+  --app-nav-fg: #1a0f36;
+  --app-nav-border: #c9b8f5;
+  --app-nav-hover: rgb(58 42 116 / 0.08);
+  --app-side-bg: #f4efff;
+  --app-side-fg: #1a0f36;
+  --app-side-border: #c9b8f5;
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"])
+  :is(body, .app-preview) {
+  font-family: var(--rx-text);
+  font-size: 1.1rem;
+  line-height: 1.2;
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"]) ::selection {
+  background: var(--color-primary);
+  color: var(--color-primary-content);
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"]) :focus-visible {
+  outline: 2px solid #ffd23f;
+  outline-offset: 2px;
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"])
+  a:not(.btn, .menu a, .tab) {
+  color: var(--color-secondary);
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"])
+  a:not(.btn, .menu a, .tab):hover {
+  color: var(--color-accent);
+}
+
+/* Fondo: noche morada con resplandor morado arriba y cian a la derecha */
+[data-theme="arcade"] main {
+  background:
+    radial-gradient(
+      ellipse 80% 40% at 50% 0%,
+      rgb(180 60 255 / 0.16),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 60% 40% at 100% 60%,
+      rgb(47 227 255 / 0.06),
+      transparent 70%
+    ),
+    #0b0516;
+}
+[data-theme="arcade-light"] main {
+  background:
+    radial-gradient(
+      ellipse 80% 40% at 50% 0%,
+      rgb(180 60 255 / 0.1),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 60% 40% at 100% 60%,
+      rgb(47 227 255 / 0.08),
+      transparent 70%
+    ),
+    #f4efff;
+}
+
+/* Títulos: letra de pixeles con resplandor */
+:is([data-theme="arcade"], [data-theme="arcade-light"]) .app-title {
+  font-size: clamp(1.9rem, 1.4rem + 1.4vw, 2.6rem);
+  line-height: 1;
+  text-shadow: 0 0 18px rgb(180 140 255 / 0.6);
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"])
+  .app-form
+  section
+  > header
+  h3,
+:is([data-theme="arcade"], [data-theme="arcade-light"])
+  :is(.card, .modal-box)
+  :is(h2, h3) {
+  font-family: var(--rx-title);
+  font-size: 1.35rem;
+  font-weight: 400;
+  color: var(--color-primary);
+  text-shadow: 0 0 12px
+    color-mix(in oklab, var(--color-primary) 50%, transparent);
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"])
+  .app-form
+  section
+  > header {
+  border-bottom-style: dashed;
+  border-bottom-color: var(--rx-borde);
+}
+
+/* Barra superior: nombre de la empresa con el degradado del logo del sitio */
+:is([data-theme="arcade"], [data-theme="arcade-light"]) .app-navbar {
+  border-bottom-width: 2px;
+  backdrop-filter: blur(6px);
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"])
+  .app-navbar
+  .navbar-start
+  > span {
+  font-family: var(--rx-title);
+  font-size: 1.7rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  background: linear-gradient(180deg, #ffe0ff 0%, #ff7ad9 45%, #b14dff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 10px rgb(255 61 187 / 0.6));
+}
+[data-theme="arcade-light"] .app-navbar .navbar-start > span {
+  background: linear-gradient(180deg, #ff4fc4 0%, #d4148f 50%, #7a1fd1 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: none;
+}
+
+/* Menú lateral: opciones como los botones de navegación del sitio; la activa con borde rosa y brillo */
+:is([data-theme="arcade"], [data-theme="arcade-light"])
+  .app-sidebar
+  .menu
+  details
+  > summary {
+  font-family: var(--rx-title);
+  font-size: 1.15rem;
+  font-weight: 400;
+  color: var(--rx-tenue);
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"])
+  .app-sidebar
+  .menu
+  li
+  > a {
+  font-family: var(--rx-title);
+  font-size: 1.05rem;
+  font-weight: 400;
+  border: 2px solid transparent;
+  border-radius: 0.5rem;
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"])
+  .app-sidebar
+  .menu
+  li
+  > a:not(.menu-active):hover {
+  border-color: var(--color-secondary);
+  background: transparent;
+  color: inherit;
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"])
+  .app-sidebar
+  .menu
+  .menu-active {
+  border: 2px solid var(--color-primary);
+  border-radius: 0.5rem;
+  background: var(--rx-panel);
+  color: var(--app-title-color);
+  box-shadow:
+    0 0 14px rgb(255 61 187 / 0.5),
+    inset 0 0 12px rgb(255 61 187 / 0.25);
+}
+
+/* Botones: contorno de neón sobre fondo oscuro translúcido con brillo; al pasar el mouse se iluminan */
+:is([data-theme="arcade"], [data-theme="arcade-light"]) .btn {
+  font-family: var(--rx-title);
+  font-size: 1.05rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  border-width: 2px;
+  border-radius: 0.5rem;
+  transition:
+    background-color 0.15s,
+    box-shadow 0.15s,
+    color 0.15s,
+    transform 0.05s;
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"])
+  .btn:not(:disabled, .btn-disabled):active {
+  transform: translateY(1px);
+}
+/* Sin color: como «Menú» del sitio (panel con borde morado) */
+:is([data-theme="arcade"], [data-theme="arcade-light"])
+  .btn:not(
+    .btn-primary,
+    .btn-secondary,
+    .btn-accent,
+    .btn-neutral,
+    .btn-info,
+    .btn-success,
+    .btn-warning,
+    .btn-error,
+    .btn-ghost,
+    .btn-link
+  ) {
+  --btn-bg: var(--rx-panel);
+  --btn-fg: var(--color-base-content);
+  border-color: var(--rx-borde);
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"])
+  .btn:not(
+    .btn-primary,
+    .btn-secondary,
+    .btn-accent,
+    .btn-neutral,
+    .btn-info,
+    .btn-success,
+    .btn-warning,
+    .btn-error,
+    .btn-ghost,
+    .btn-link
+  ):hover {
+  border-color: var(--color-secondary);
+}
+/* Guardar y confirmar (neutral) en verde, como «Explorar creaciones» */
+:is([data-theme="arcade"], [data-theme="arcade-light"]) .btn-neutral {
+  --btn-color: var(--color-accent);
+}
+/* De color (sólidos o con contorno): neón */
+:is([data-theme="arcade"], [data-theme="arcade-light"])
+  :is(
+    .btn-primary,
+    .btn-secondary,
+    .btn-accent,
+    .btn-neutral,
+    .btn-info,
+    .btn-success,
+    .btn-warning,
+    .btn-error
+  ):not(.btn-ghost, .btn-link, .btn-soft) {
+  --btn-bg: rgb(0 0 0 / 0.35);
+  --btn-fg: var(--btn-color);
+  background-color: rgb(0 0 0 / 0.35);
+  color: var(--btn-color);
+  border-color: var(--btn-color);
+  box-shadow:
+    0 0 12px
+      color-mix(
+        in oklab,
+        var(--btn-color) calc(var(--rx-glow) * 100%),
+        transparent
+      ),
+    inset 0 0 10px color-mix(in oklab, var(--btn-color) 15%, transparent);
+}
+[data-theme="arcade-light"]
+  :is(
+    .btn-primary,
+    .btn-secondary,
+    .btn-accent,
+    .btn-neutral,
+    .btn-info,
+    .btn-success,
+    .btn-warning,
+    .btn-error
+  ):not(.btn-ghost, .btn-link, .btn-soft) {
+  background-color: #ffffff;
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"])
+  :is(
+    .btn-primary,
+    .btn-secondary,
+    .btn-accent,
+    .btn-neutral,
+    .btn-info,
+    .btn-success,
+    .btn-warning,
+    .btn-error
+  ):not(.btn-ghost, .btn-link, .btn-soft, :disabled):hover {
+  background-color: color-mix(in oklab, var(--btn-color) 18%, transparent);
+  box-shadow: 0 0 20px var(--btn-color);
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"])
+  .btn-ghost:not(:disabled):hover {
+  background: rgb(255 255 255 / 0.08);
+}
+
+/* Campos: fondo de la noche, borde morado; al enfocar, cian con brillo */
+:is([data-theme="arcade"], [data-theme="arcade-light"])
+  :is(.input, .select, .textarea) {
+  background-color: var(--rx-bg);
+  border: 2px solid var(--rx-borde);
+  border-radius: 0.5rem;
+  font-family: var(--rx-text);
+  font-size: 1.1rem;
+  caret-color: var(--color-primary);
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"])
+  :is(.input, .select, .textarea):focus-within,
+:is([data-theme="arcade"], [data-theme="arcade-light"])
+  :is(.input, .select, .textarea):focus {
+  outline: none;
+  border-color: var(--color-secondary);
+  box-shadow: 0 0 10px
+    color-mix(in oklab, var(--color-secondary) 40%, transparent);
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"]) .fieldset-legend {
+  font-family: var(--rx-title);
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--rx-tenue);
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"])
+  :is(.checkbox, .toggle) {
+  border-width: 2px;
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"])
+  :is(.checkbox, .radio):checked,
+:is([data-theme="arcade"], [data-theme="arcade-light"]) .toggle:checked {
+  box-shadow: 0 0 10px
+    color-mix(in oklab, var(--color-primary) 50%, transparent);
+}
+
+/* Paneles: tarjetas, modales, listas desplegables, indicadores y formularios de página */
+:is([data-theme="arcade"], [data-theme="arcade-light"])
+  :is(.card, .modal-box, .dropdown-content, .stats) {
+  background: linear-gradient(180deg, var(--rx-panel-2), var(--rx-panel));
+  border: 2px solid var(--rx-borde);
+  border-radius: 0.625rem;
+  box-shadow:
+    var(--rx-inset),
+    0 0 18px rgb(180 140 255 / 0.18);
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"])
+  main
+  .app-form:not(
+    dialog .app-form,
+    .modal .app-form,
+    .card .app-form,
+    .app-form .app-form
+  ) {
+  padding: 1rem 1.25rem 1.25rem;
+  background: linear-gradient(180deg, var(--rx-panel-2), var(--rx-panel));
+  border: 2px solid var(--rx-borde);
+  border-radius: 0.625rem;
+  box-shadow: var(--rx-inset);
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"]) .modal {
+  background-color: rgb(6 0 18 / 0.88);
+  backdrop-filter: blur(4px);
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"])
+  .dropdown-content
+  .menu
+  li
+  > :is(a, button):not(.menu-title):hover {
+  background: color-mix(in oklab, var(--color-primary) 20%, transparent);
+  color: inherit;
+}
+
+/* Pestañas: como los filtros del sitio (chips); la activa en rosa con brillo */
+:is([data-theme="arcade"], [data-theme="arcade-light"]) .tabs {
+  gap: 0.4rem;
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"]) .tabs .tab {
+  font-family: var(--rx-title);
+  font-size: 1rem;
+  font-weight: 400;
+  border: 2px solid var(--rx-borde);
+  border-radius: 0.375rem;
+  background: var(--rx-panel);
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"]) .tabs .tab::before {
+  display: none;
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"]) .tabs .tab:hover {
+  border-color: var(--color-secondary);
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"]) .tabs .tab.tab-active {
+  border-color: var(--color-primary);
+  background: color-mix(in oklab, var(--color-primary) 20%, var(--rx-panel));
+  color: var(--app-title-color);
+  box-shadow: 0 0 10px
+    color-mix(in oklab, var(--color-primary) 40%, transparent);
+}
+
+/* Tablas: marco morado con brillo; encabezado en letra de pixeles */
+:is([data-theme="arcade"], [data-theme="arcade-light"]) .table {
+  font-size: 1.05rem;
+  background: var(--rx-panel);
+  border: 2px solid var(--rx-borde);
+  border-radius: 0.625rem;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  box-shadow: 0 0 18px rgb(180 140 255 / 0.18);
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"]) .table thead th {
+  font-family: var(--rx-title);
+  font-size: 0.95rem;
+  font-weight: 400;
+  color: var(--rx-tenue);
+  background: rgb(0 0 0 / 0.25);
+  border-bottom: 2px solid var(--rx-borde);
+}
+[data-theme="arcade-light"] .table thead th {
+  background: #f4efff;
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"]) .table tbody td {
+  border-bottom: 1px solid color-mix(in oklab, var(--rx-borde) 60%, transparent);
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"]) .table tbody tr:hover {
+  background: rgb(255 61 187 / 0.07);
+}
+
+/* Etiquetas, alertas, pasos, migas e indicadores */
+:is([data-theme="arcade"], [data-theme="arcade-light"]) .badge {
+  font-family: var(--rx-title);
+  font-size: 0.9rem;
+  font-weight: 400;
+  border-width: 2px;
+  border-radius: 0.375rem;
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"]) .alert {
+  border: 2px solid currentColor;
+  border-radius: 0.625rem;
+  box-shadow: 0 0 14px color-mix(in oklab, currentColor 25%, transparent);
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"]) .steps .step {
+  font-family: var(--rx-title);
+  font-size: 1rem;
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"])
+  .steps
+  .step-primary::after {
+  box-shadow: 0 0 10px
+    color-mix(in oklab, var(--color-primary) 60%, transparent);
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"]) .breadcrumbs {
+  font-size: 1.05rem;
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"]) .stat-value {
+  font-family: var(--rx-title);
+  font-weight: 400;
+  color: var(--color-primary);
+  text-shadow: 0 0 12px
+    color-mix(in oklab, var(--color-primary) 50%, transparent);
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"]) .stat-title {
+  font-family: var(--rx-title);
+  color: var(--rx-tenue);
+}
+
+/* Barra de carga: rosa a cian con brillo */
+:is([data-theme="arcade"], [data-theme="arcade-light"]) .nav-progress > span {
+  background: linear-gradient(90deg, #ff3dbb, #b48cff, #2fe3ff);
+  box-shadow: 0 0 12px #ff3dbb;
+}

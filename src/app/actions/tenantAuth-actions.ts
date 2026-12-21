@@ -85,25 +85,27 @@ export async function tenantLogoutSuspended() {
   await clearTenantSessionCookie();
 }
 
-// Primer inicio de sesión: cambia la temporal sin pedirla. Un 401 lo redirige apiRequest
+// Primer inicio de sesión: cambia la temporal sin pedirla. Un 401 lo redirige apiRequest. Cambiar la contraseña
+// cierra las demás sesiones: el back manda un token nuevo para esta y se guarda en la cookie
 export async function replaceTemporaryPassword(data: TemporaryPasswordSchemaType) {
   const res = await runAction(
     () =>
-      apiRequest<{ user: ITenantUser }>("PUT", "/tenant/auth/me/temporary-password", {
+      apiRequest<{ user: ITenantUser; token?: string }>("PUT", "/tenant/auth/me/temporary-password", {
         body: { newPassword: data.newPassword, confirmPassword: data.confirmPassword },
       }),
     // Ruta real en disco: el proxy reescribe /app hacia /tenant/app
     { path: "/tenant/app", type: "layout" },
   );
+  if (res.success && res.data?.token) await setTenantSessionCookie(res.data.token);
   // Al navegador solo le sirve saber que ya no es temporal
   return { ...res, data: undefined };
 }
 
-// Cambio desde el perfil: pide la actual
+// Cambio desde el perfil: pide la actual. Cierra las demás sesiones; esta sigue con el token nuevo
 export async function changeTenantPassword(data: ChangePasswordSchemaType) {
   const res = await runAction(
     () =>
-      apiRequest<{ user: ITenantUser }>("PATCH", "/tenant/auth/me/password", {
+      apiRequest<{ user: ITenantUser; token?: string }>("PATCH", "/tenant/auth/me/password", {
         body: {
           currentPassword: data.currentPassword,
           newPassword: data.newPassword,
@@ -112,6 +114,28 @@ export async function changeTenantPassword(data: ChangePasswordSchemaType) {
       }),
     // Ruta real en disco: el proxy reescribe /app hacia /tenant/app
     { path: "/tenant/app", type: "layout" },
+  );
+  if (res.success && res.data?.token) await setTenantSessionCookie(res.data.token);
+  return { ...res, data: undefined };
+}
+
+// Olvidé mi contraseña: el back manda el enlace al correo (si existe) por el SMTP de la empresa. La empresa sale del
+// host, nunca del navegador. Responde lo mismo exista o no el correo
+export async function requestPasswordReset(email: string): Promise<ActionResponse<undefined>> {
+  const context = await getHostContext();
+  if (context.type !== "tenant") return { success: false, status: 404, message: "Esta página no está disponible." };
+  const res = await runAction(() =>
+    apiRequest<null>("POST", "/tenant/auth/forgot-password", { body: { tenant: context.slug, email }, auth: false }),
+  );
+  return { ...res, data: undefined };
+}
+
+// Elegir la contraseña nueva con el enlace del correo (cierra todas las sesiones del usuario)
+export async function resetPasswordWithToken(data: { token: string; newPassword: string; confirmPassword: string }): Promise<ActionResponse<undefined>> {
+  const context = await getHostContext();
+  if (context.type !== "tenant") return { success: false, status: 404, message: "Esta página no está disponible." };
+  const res = await runAction(() =>
+    apiRequest<null>("POST", "/tenant/auth/reset-password", { body: { tenant: context.slug, ...data }, auth: false }),
   );
   return { ...res, data: undefined };
 }

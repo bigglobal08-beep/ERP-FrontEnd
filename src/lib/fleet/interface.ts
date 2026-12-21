@@ -1,6 +1,8 @@
 // Flota: vehículos, remolques y choferes (lo esencial para la Carta Porte). La flota es compartida; branchId solo dice
 // a qué sucursal pertenece cada uno.
 
+import type { IWaybillSettings } from "./trips";
+
 export type FleetKind = "vehicles" | "trailers" | "drivers";
 export type FleetStatus = "active" | "maintenance" | "suspended" | "retired";
 export type ExpiryState = "ok" | "soon" | "expired";
@@ -83,6 +85,7 @@ export interface IDriver extends IFleetBase {
   licenseType: string | null;
   licenseExpires: string | null;
   phone: string | null;
+  email?: string | null;
   external: boolean;
 }
 
@@ -107,6 +110,9 @@ export interface IFleetSettings {
   expiredPolicy: "block" | "warn";
   autoCode: boolean;
   prefixes: Record<FleetKind, string>;
+  /** Carta Porte (submódulo premium); waybillContracted = la empresa tiene Viajes o Cartas Porte. */
+  waybill: IWaybillSettings;
+  waybillContracted?: boolean;
   updatedAt: string | null;
 }
 
