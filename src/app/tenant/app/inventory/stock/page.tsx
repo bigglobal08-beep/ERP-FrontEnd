@@ -38,6 +38,8 @@ import { branchFilterGroup, INVENTORY_PERMISSION, INVENTORY_REQUIRED_MODULES, in
 import { parseListParams, type RawSearchParams } from "@/lib/listParams";
 import { canOperate, moduleAccess } from "@/lib/tenantAuth/access";
 import { getCurrentTenantUser } from "@/lib/tenantSession";
+import WaybillCoverageBox from "@/components/fleet/trips/WaybillCoverageBox";
+import { FLEET_TRIPS_PERMISSION } from "@/lib/fleet/trips";
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 const objectId = (value: string | undefined) => (value && /^[a-f0-9]{24}$/i.test(value) ? value : undefined);
@@ -106,6 +108,10 @@ async function InventoryView({ searchParams }: { searchParams: Promise<RawSearch
             {doc.backorderOf && <BackorderBadge stage={doc.backorderStage} folio={doc.backorderOf.folio} />}
             <DocumentStatusBar steps={documentStatusSteps(doc.type, interBranch)} current={doc.status} offLabel={DOCUMENT_STATUS_LABELS[doc.status]} />
           </PageTitle>
+          {/* Carta Porte (Flota): traspaso entre sucursales confirmado que aún no se envía */}
+          {interBranch && doc.status === "confirmed" && (
+            <WaybillCoverageBox source="transfer" id={doc.id} canCreateTrip={!!moduleAccess(user, FLEET_TRIPS_PERMISSION).create} />
+          )}
           <PendingSwap skeleton={<FormSkeleton />}>
             <InventoryDocumentForm
               key={`${doc.id}-${doc.updatedAt}`}

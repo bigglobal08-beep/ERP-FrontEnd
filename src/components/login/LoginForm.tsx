@@ -165,9 +165,12 @@ export default function LoginForm({
           Iniciar sesión
         </button>
 
-        <Link href="/" className="text-xs underline">
-          Olvidé mi contraseña
-        </Link>
+        {/* Empresa: enlace por correo. Admin: aún no tiene (lo restablece otro administrador) */}
+        {isTenant && (
+          <Link href="/auth/forgot" className="text-xs underline" title="Solo usuarios con correo; los empleados piden su NIP a Recursos Humanos">
+            Olvidé mi contraseña
+          </Link>
+        )}
       </FormGroup>
     </FormLayout>
   );

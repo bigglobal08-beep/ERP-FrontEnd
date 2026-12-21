@@ -10,16 +10,21 @@ function subscribe(onChange: () => void) {
   return () => observer.disconnect();
 }
 
-/** Muestra con un tema: barra, menú, título y componentes, como se verá el ERP con esa plantilla. */
-function Preview({ theme }: { theme: string }) {
+/**
+ * Muestra con un tema: barra, menú, título y componentes, como se verá el ERP con esa plantilla. Lleva el nombre de la
+ * empresa y la sucursal de la sesión (el ERP es de muchas empresas: nada fijo).
+ */
+function Preview({ theme, companyName, branchName }: { theme: string; companyName: string; branchName: string | null }) {
   return (
     <div data-theme={theme} className="rounded-box overflow-hidden border border-base-300">
       <div className="app-preview bg-base-100 text-base-content flex flex-col">
         <div className="app-navbar flex items-center justify-between border-b px-3 py-2 text-sm">
-          <span className="font-semibold">Gama Consumibles</span>
-          <span className="flex items-center gap-2 opacity-80">
-            <Store className="size-4" /> Matriz
-          </span>
+          <span className="min-w-0 truncate font-semibold">{companyName}</span>
+          {branchName && (
+            <span className="flex shrink-0 items-center gap-2 opacity-80">
+              <Store className="size-4" /> {branchName}
+            </span>
+          )}
         </div>
         <div className="flex min-h-0">
           <ul className="app-sidebar menu menu-sm hidden w-40 shrink-0 gap-0.5 border-r p-2 sm:flex">
@@ -120,7 +125,7 @@ function Preview({ theme }: { theme: string }) {
  * Apariencia (prueba): plantillas al estilo Bootswatch hechas con temas de daisyUI. Por ahora se aplica solo en este
  * navegador; cuando se apruebe, se guardará para toda la empresa.
  */
-export default function AppearanceSettings() {
+export default function AppearanceSettings({ companyName, branchName = null }: { companyName: string; branchName?: string | null }) {
   const mode = useSyncExternalStore(subscribe, currentTheme, () => "light" as const);
   // La plantilla vive en el navegador (en el servidor no hay ninguna elegida)
   const selected = useSyncExternalStore(subscribe, currentPalette, () => null);
@@ -166,7 +171,7 @@ export default function AppearanceSettings() {
                     </button>
                   )}
                 </div>
-                <Preview theme={previewTheme(key, shownMode)} />
+                <Preview theme={previewTheme(key, shownMode)} companyName={companyName} branchName={branchName} />
               </div>
             </div>
           );

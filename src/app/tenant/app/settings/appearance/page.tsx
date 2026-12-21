@@ -6,7 +6,7 @@ import { getCurrentTenantUser } from "@/lib/tenantSession";
 
 // Ajustes → Apariencia (prueba): plantillas de colores para el ERP.
 export default async function AppearancePage() {
-  const { user } = await getCurrentTenantUser();
+  const { user, company, branches, currentBranchId } = await getCurrentTenantUser();
   if (user.role !== "owner") return <StateMessage variant="forbidden" message="Solo el dueño de la empresa puede cambiar la apariencia." />;
   return (
     <>
@@ -19,7 +19,8 @@ export default async function AppearancePage() {
         </ul>
       </div>
       <PageTitle title="Apariencia" />
-      <AppearanceSettings />
+      {/* La vista previa lleva el nombre de la empresa y la sucursal actual de la sesión */}
+      <AppearanceSettings companyName={company.nameCompany} branchName={branches.find((branch) => branch.id === currentBranchId)?.name ?? null} />
     </>
   );
 }

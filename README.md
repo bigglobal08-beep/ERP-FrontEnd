@@ -4,9 +4,18 @@ Front del ERP multiempresa: panel del administrador (`admin.<BASE_DOMAIN>`) y ap
 
 ## Estado actual y pendientes
 
-Actualizado: **19/12/2026**.
+Actualizado: **21/12/2026**.
 
-**Criterio de lectura:** este resumen reúne el estado vigente al cierre del 19/12/2026. Las entradas de la bitácora conservan el historial; sus listas antiguas pueden mencionar como pendientes funciones implementadas después. Implementado no significa validado en navegador, con servicios reales o desplegado.
+**Criterio de lectura:** este resumen reúne el estado vigente al cierre del 21/12/2026. Las entradas de la bitácora conservan el historial; sus listas antiguas pueden mencionar como pendientes funciones implementadas después. Implementado no significa validado en navegador, con servicios reales o desplegado.
+
+### Progreso 21/12/2026 (front)
+
+- [x] **Plantilla Arcade** (Ajustes → Apariencia): réplica del estilo de [AI Retro Lab](https://elproyectox.com/) con sus colores y letras (Jersey 10 y VT323): noche morada, paneles con degradado, bordes de 2 px, esquinas de 8–10 px y neón rosa, cian, verde y amarillo con brillo. Oscuro fiel al sitio; claro inventado sobre lavanda. Ya son seis plantillas: Corporativo, Litera, Versa, Cyborg, Zephyr y Arcade.
+- [x] **Vista previa de Apariencia sin datos fijos**: muestra el nombre de la empresa y la sucursal actual de la sesión (antes decía «Gama Consumibles» y «Matriz»).
+- [x] **Login de empresa sin pie de página**: se quitó `SiteFooter` (decía fijo «Gama Consumibles Especiales» y enlaces sin página) y la opción `showFooter` de `LoginScreen`.
+- [x] **Cierre de sesiones al cambiar la contraseña**: el token del usuario lleva su versión de sesiones (`ver` = `sessionVersion`). Cambiarla (perfil o temporal), restablecerla con el enlace del correo o que la restablezca quien administra usuarios incrementa la versión: las demás sesiones responden 401. Quien la cambió desde su sesión recibe un token nuevo (el front lo guarda en la cookie). Los tokens anteriores sin `ver` siguen sirviendo hasta el primer cambio.
+- [x] **Olvidé mi contraseña** (usuarios con correo; empleados siguen con su NIP de RH): `/auth/forgot` manda por el SMTP de la empresa un enlace de un solo uso que vence en 30 minutos (en la base solo su hash; uno por minuto; misma respuesta exista o no el correo); `/auth/reset` elige la nueva (mínimo 12), anula el enlace, quita el bloqueo y cierra todas las sesiones. Sin SMTP no se envía: lo restablece quien administra usuarios. Liga del correo: `TENANT_APP_URL` (vacía = `https://{tenant}.<BASE_DOMAIN>`; en local `http://{tenant}.localhost:3000`).
+- [x] **Límite de intentos en el login de usuarios**: 5 contraseñas equivocadas seguidas bloquean 15 minutos (429, «usa Olvidé mi contraseña»); se reinicia al entrar, al pasar el bloqueo o al restablecer la contraseña. Cada empresa lleva su cuenta.
 
 ### Progreso 18–19/12/2026 (observaciones del comité)
 
@@ -37,6 +46,7 @@ Actualizado: **19/12/2026**.
 
 ### Validación registrada
 
+- **21/12 (seguridad de cuentas):** `tsc` sin errores en ambos repos y ESLint del front. Pruebas nuevas en `tenant-password.test.ts` (sesiones, enlace del correo, intentos); el desarrollador corrió la suite tras ajustar el caso de la temporal que reusaba el token. Sin prueba en navegador ni envío real del enlace.
 - **18–19/12:** pasaron `tsc` en ambos repositorios y ESLint de los archivos modificados del frontend. El build de Docker del front falló por `usePathname` fuera de `Suspense` en el layout raíz; se corrigió. Las pruebas `purchases.test.ts` e `inventory.test.ts` se ajustaron a la atribución por sesión (las corrió el desarrollador). Nada de lo del 18–19/12 se ha verificado aún en navegador con el comité.
 - Pasaron `npm run typecheck` en ambos repositorios y ESLint de los archivos modificados del frontend.
 - No se enviaron correos reales ni se verificaron visualmente estas pantallas durante la implementación.
@@ -46,6 +56,7 @@ Actualizado: **19/12/2026**.
 
 ### Pendientes inmediatos de validación (desarrollador)
 
+- [ ] **Seguridad de cuentas (21/12):** poner `TENANT_APP_URL=http://{tenant}.localhost:3000` en el `.env` local del back; con SMTP configurado, pedir el enlace, usarlo, reusarlo y dejarlo vencer; entrar con el mismo usuario en dos navegadores y cambiar la contraseña en uno (el otro cae al login); 5 contraseñas equivocadas → bloqueo y mensaje. Correr `tenant-password.test.ts` y `tenant-users.test.ts`.
 - [ ] **Pruebas en navegador con el comité (18–19/12):**
   1. Atribución por sesión: cada paso de almacén a nombre de quien lo hace; quien surtió no revisa; Tomar pedido / Quedármelo; traspaso entre sucursales (cada lado lo hace su sucursal).
   2. Condiciones de pago: cotización → ajustar condiciones → confirmar (presupuesto desde hoy) → recibir → factura de proveedor desde la O.C. (desde la fecha de la factura) → programar pago (descuento sugerido).
@@ -69,20 +80,80 @@ Actualizado: **19/12/2026**.
   3. En navegador: alta de chofer, remolque y vehículo (código automático, placa sin guiones, C2 sin remolque, arrendado pide arrendador), aviso de Carta Porte, vencimientos (vence pronto / vencido según los días de aviso), taller / suspender / baja / reactivar, filtros y orden, exportar e importar la plantilla, acciones en lote y Configuración de Flota.
   4. Revisar el menú: íconos y ancho, en escritorio y celular.
 
+### Carta Porte: alcance operativo acordado
+
+- Mercancía propia de la empresa: entregas a clientes y traspasos entre almacenes; autotransporte nacional de mercancía general no peligrosa.
+- Un viaje puede reunir varios pedidos y destinos, con recolecciones en varios almacenes u otros puntos.
+- Cuando se requiera Carta Porte, bloquear cada salida hasta tener el comprobante timbrado que ampare la carga y el tramo. El timbrado no mueve inventario.
+- Se distinguirán viajes operativos y comprobantes fiscales; no se presupone un único CFDI para todos los orígenes/clientes/destinos.
+- Reglas, propuesta de estados, validaciones y casos de aceptación en `ERP-Backend/docs/especificacion-dominio-carta-porte.md`. Agrupación fiscal y ubicación comercial cerradas el 21/12; implementación en el Punto de reanudación.
+
+### Punto de reanudación: Carta Porte
+
+Actualizado: **21/12/2026, 12:40**. Implementado no significa validado: nada de Carta Porte se ha probado en navegador, contra SW ni desplegado. Sin commits ni push.
+
+**Decisiones cerradas**
+
+- **Comité:** submódulo **premium dentro de Flota**, con los submenús **Viajes** (`/app/fleet/trips`) y **Cartas Porte** (`/app/fleet/waybills`). Se contrata asignándole esos submenús a la empresa en el admin; agregarlos al catálogo no los asigna a quien ya tiene Flota.
+- **Contador:** Carta Porte y factura son documentos separados: **CFDI T** con complemento Carta Porte 3.1 (emisor = receptor = la empresa, valor cero, clientes como destinos; una T puede llevar varios clientes) y la venta en su **factura I** sin complemento, con su flujo de siempre.
+- **Agrupación:** una Carta Porte por viaje por defecto; separable por zona o por destino, y mover cargas a «Carta Porte N» si la configuración lo permite. No es un documento interno: acompaña a la mercancía. Timbrado multiubicación probado por el desarrollador en SW pruebas (antes de este código).
+- **ERP agnóstico:** lo que depende de cada empresa va en **Configuración de Flota → Carta Porte**, con valor por defecto.
+
+**Hecho (código)**
+
+- [x] **Contratación por submenú:** `requireSubmodule` (`middlewares/require-tenant.ts`), `hasSubmodule` / `modulesHaveSubmodule` (`helpers/tenant-modules.ts`), rutas en `FLEET_TRIPS_HREF` / `FLEET_WAYBILLS_HREF` (`helpers/fleet.ts`; si el href cambia en el admin, cambiar la constante).
+- [x] **Configuración → Carta Porte** (solo con el submódulo): agrupación y si se puede cambiar, exigir en entregas y/o traspasos, bloquear o avisar al embarcar sin comprobante, capacidad por tramo, horas reales obligatorias, serie, prefijo de viajes, copia agrupada a clientes, PDF al chofer, XML al cliente y zonas (estado o inicio de CP).
+- [x] **Viajes** (`helpers/fleet-trips.ts`, `routes/fleet/trips.ts`): envíos de entrega propia surtidos/revisados y traspasos confirmados entre sucursales, de los almacenes del usuario; reserva atómica (`fleetTripClaims`); paradas automáticas, peso a bordo por tramo, validación de recursos de Flota y capacidad; borrador → confirmado (copia de recursos) → en ruta (horas reales) → finalizado, o cancelado (libera la carga). Con Cartas Porte vigentes no regresa a borrador ni se cancela.
+- [x] **Timbrado** (`helpers/waybills.ts`, `helpers/waybill-xml.ts`, `routes/fleet/waybills.ts`): una Carta Porte vigente por grupo; revisión previa con todos los faltantes; reintento con el mismo folio e IdCCP; sin respuesta de SW queda «incierta» y el reintento pide confirmar; sin timbrado configurado se simula; cancelación 01/02/03.
+- [x] **Catálogo c_ClaveProdServCP:** `npm run sat:import-cp -- ruta/catCartaPorte.xls` (master `satCartaPorteKeys`). Sin él se timbra sin revisar material peligroso (con aviso). Clave «1» se rechaza; «0,1» lleva `MaterialPeligroso="No"`.
+- [x] **PDF** (`helpers/waybill-pdf.ts`) desde el XML timbrado, con QR, sellos y marcas «SIN VALIDEZ FISCAL» / «CANCELADA». Revisado con un ejemplo de 40 destinos (3 páginas).
+- [x] **Correo** (`helpers/waybill-email.ts`): chofer (campo nuevo **Correo** en Choferes) y cliente solo si la Carta Porte es de un solo destino; agrupada según configuración; XML al cliente según configuración; PDF automático al chofer al timbrar; bitácora de 50 envíos.
+- [x] **Bloqueo de salidas** (`helpers/waybill-coverage.ts`): al embarcar un envío de entrega propia (`routes/sales/shipments.ts`) y al enviar un traspaso entre sucursales (`routes/inventory/documents.ts`). Bloquea (409) o avisa según configuración. Al embarcar, chofer y unidad salen del viaje si no se capturan. El timbrado no mueve inventario.
+- [x] **Almacén (front):** aviso de cobertura en la ficha del envío y del traspaso, con «Crear viaje desde este envío/traspaso».
+- [x] **Permisos:** `fleet-trips` (Confirmar, Operar el viaje, Cancelar) y `fleet-waybills` (Timbrar, Cancelar, Enviar por correo).
+- [x] **Front:** lista, formulario y ficha de Viajes; encabezado por grupo con Revisar/Timbrar/PDF/XML/Correo/Cancelar; lista de Cartas Porte; sección de Configuración; rutas proxy `/app/fleet/waybills/pdf` y `/xml`.
+- [x] **Revisión:** `tsc` en ambos repos y ESLint de los archivos del front sin errores. Pruebas unitarias nuevas (`tenant-submodules`, `fleet-trips`, `waybill-xml`) pasaron compiladas con `tsc` y un ejecutor mínimo; con Jest las corre el desarrollador (en el entorno del agente `node_modules` es de Windows).
+
+**Pendiente (código)**
+
+- [ ] Confirmar en SW la figura **03 (arrendador)** con `PartesTransporte PT01`; ajustar si SW la rechaza.
+- [ ] Opción por cliente **«Exige factura con Carta Porte»** (CFDI I con complemento, timbrado antes de salir). Segunda etapa, solo si un cliente lo pide.
+- [ ] Clave de Carta Porte propia por producto (hoy se usa la clave SAT de facturación, validada contra c_ClaveProdServCP) y colonia/municipio/localidad con catálogos SAT (hoy se omiten; son opcionales).
+- [ ] Al asignar permisos, no ofrecer `fleet-trips` / `fleet-waybills` a empresas sin esos submenús (el back ya rechaza sus rutas).
+- [ ] Choferes: agregar la columna Correo a la plantilla de Excel.
+- [ ] Prueba de integración de viajes y Cartas Porte (`tests/integration`), y aviso de cambios sin guardar en el formulario de viaje.
+- [ ] La distancia de cada destino es la del tramo capturado en el viaje; con varios grupos, revisar si conviene recalcularla por Carta Porte.
+
+**Validación pendiente (desarrollador)**
+
+1. Admin: asignar Viajes y Cartas Porte a una empresa de prueba; otra con solo Flota debe recibir 403 en `/tenant/fleet/trips` y `/tenant/fleet/waybills`. Permisos `fleet-trips` y `fleet-waybills` con sus operaciones.
+2. Cargar el catálogo: `npm run sat:import-cp -- ruta/catCartaPorte.xls`.
+3. Viajes: dos almacenes y tres clientes; el mismo envío en dos viajes; confirmar con vehículo sin capacidad o póliza; regresar a borrador; salir a ruta, horas reales y finalizar; cancelar y ver la carga libre; zonas y agrupación por zona.
+4. SW pruebas: timbrar un viaje de varios clientes, uno con remolque (C2R2/C3R2), uno con vehículo arrendado, y cancelar con 01, 02 y 03. Revisar PDF y XML.
+5. Correo: chofer con correo y «PDF al chofer» activado; Carta Porte agrupada a un cliente con «no permitir» y «permitir con aviso».
+6. Bloqueo: embarcar sin Carta Porte con «Bloquear» y «Solo avisar»; lo mismo con un traspaso entre sucursales; «Crear viaje desde este envío».
+7. Correr con Jest `tenant-submodules.test.ts`, `fleet-trips.test.ts` y `waybill-xml.test.ts`.
+8. Borrar la carpeta `ERP-Backend/_to_delete` (archivos temporales de pruebas del agente).
+
+**Para retomar:** leer `ERP-Backend/docs/especificacion-dominio-carta-porte.md` (secciones 12 y 13) y empezar por la validación pendiente; los cambios de código siguientes dependen de lo que responda SW.
+
 ### Pendientes de producto y decisiones
 
 - [ ] Decidir con el comité si una factura confirmada (sin timbrar) puede regresar a borrador con el mismo folio; hoy solo se cancela.
 - [ ] Mostrar las retenciones del cliente en los renglones nuevos del pedido antes de guardar.
 - [ ] Definir con el comité los permisos por campo pendientes; decidir el tratamiento del saldo de facturas con cancelación solicitada.
-- [ ] **Siguiente: Carta Porte** (usa Flota). Antes de programar, definir sus políticas y propiedades como en Flota. Evidencia de entrega y KPI siguen en la planificación.
+- [ ] **Carta Porte** (submódulo premium de Flota): implementada de punta a punta; falta validarla con SW y en navegador (ver Punto de reanudación). Evidencia de entrega y KPI siguen en la planificación.
 - [ ] **Apariencia:** guardar la plantilla por empresa en el back (hoy solo en el navegador); decidir si Zephyr pasa a ser la predeterminada; revisar pantallas con colores fijos; ¿más plantillas o color de marca?
+- [ ] **Arcade:** revisar en navegador el tamaño (letra base de 19 px por VT323: todo crece un poco), tablas anchas y menú lateral, y el modo claro (sin referencia en el sitio).
 - [ ] **Condiciones de pago:** confirmar la regla de una factura de proveedor con varias O.C. de condiciones distintas (hoy toma las de la primera); decidir si los días de crédito también se pactan por O.C.
 - [ ] **Historial del producto:** confirmar si «fecha de factura (empresa)» es la fecha del CFDI del proveedor (implementado) o la fecha en que la empresa la registró; ¿paginar más allá de los últimos 100?
 - [ ] **Almacenes permitidos:** confirmar la regla por sucursal (sin elegir = todos los de esa sucursal) o si debe ser «sin acceso».
 - [ ] **Atribución por sesión:** los campos `stockKeeperPositionIds` / `stockKeeperUserPositions` de la configuración de Inventario quedaron sin uso (se pueden retirar del back cuando se confirme el cambio).
 - [ ] Confirmar el catálogo de **tipos de licencia federal** (A–F) que se usa en Choferes; los demás catálogos se tomaron de los catálogos de Carta Porte.
 - [ ] Cerrar el manual de usuario de Facturación; marca de agua para CFDI de pruebas, personalización de PDFs y folio inicial por serie.
-- [ ] Pendientes heredados por revisar: sesión expirada/errores cuando la API no responde, cierre de sesiones al cambiar contraseña, «Olvidé mi contraseña», filtros favoritos, compras por empaque/unidad de compra y kardex avanzado. No se trabajaron en esta sesión.
+- [ ] **Siguiente (desarrollo):** sesión expirada / API caída (qué ve el usuario y que no pierda lo capturado sin aviso); retenciones del cliente en los renglones nuevos del pedido; Carta Porte (no ofrecer `fleet-trips`/`fleet-waybills` a empresas sin esos submenús, columna Correo en la plantilla de Choferes, aviso de cambios sin guardar en el viaje); pruebas de integración de historial del producto, condiciones de pago, almacenes por usuario, conteos y viajes.
+- [ ] Login del admin (GI): sin «Olvidé mi contraseña» ni límite de intentos (por ahora lo restablece otro administrador).
+- [ ] Pendientes heredados: filtros favoritos, compras por empaque/unidad de compra y kardex avanzado. (Cierre de sesiones y «Olvidé mi contraseña» quedaron el 21/12.)
 - [ ] Cobro del ERP a las empresas con Stripe: definir primero el modelo comercial. Es distinto del timbrado fiscal del tenant.
 
 ### Archivos de referencia para retomar
@@ -704,6 +775,28 @@ Módulo `sale-sale`. En el admin, hijos `/app/sales/quotations`, `/app/sales/ord
 
 - [ ] Validar con el comité en navegador (ver «Pendientes inmediatos de validación»).
 - [ ] Apariencia: guardar la plantilla por empresa; decidir si Zephyr es la predeterminada.
+
+
+### 21/12/2026: plantilla Arcade (estilo AI Retro Lab) y limpieza de nombres fijos
+
+- **Arcade** (`app/globals.css`: temas `arcade` y `arcade-light`; `app/appearance.css`: bloque Arcade; `lib/theme.ts`): colores tomados del sitio (`--bg #0b0516`, `--panel #130a27`, `--borde #3a2a74`, rosa `#ff3dbb`, cian `#2fe3ff`, verde `#3dff8f`, amarillo `#ffd23f`, texto `#ece6ff`). Fondo con resplandor morado y cian; nombre de la empresa con el degradado del logo; menú lateral con opciones de borde (activa en rosa con brillo); botones con contorno de neón (neutral = verde para Guardar/Confirmar); campos con foco cian; pestañas tipo chip; tablas, tarjetas, modales y formularios en panel con sombra interior; foco de teclado amarillo; barra de carga rosa → cian. Una primera versión con Press Start 2P, líneas de monitor y sombras de bloque se reemplazó por esta.
+- **Letras** (`app/layout.tsx`): Jersey 10 (`--font-jersey`) y VT323 (`--font-vt323`) con `next/font`, sin precarga (solo se descargan con la plantilla).
+- **Apariencia** (`components/settings/AppearanceSettings.tsx`, `app/tenant/app/settings/appearance/page.tsx`): la vista previa recibe `companyName` y `branchName` de la sesión.
+- **Login** (`components/login/LoginScreen.tsx`, `app/tenant/auth/page.tsx`): sin pie de página; se eliminó `components/ui/SiteFooter.tsx`.
+
+**Pendientes**
+
+- [ ] Revisar Arcade en navegador (tamaño, tablas, menú y modo claro).
+
+### 21/12/2026 (tarde): seguridad de cuentas
+
+- **Olvidé mi contraseña**: páginas públicas `app/tenant/auth/forgot` y `app/tenant/auth/reset` (permitidas en `proxy.ts` con o sin sesión), componentes `ForgotPasswordForm`, `ResetPasswordForm` y `AuthCardScreen` (mismo marco que el login de empresa). Acciones `requestPasswordReset` y `resetPasswordWithToken` (la empresa sale del host). El enlace «Olvidé mi contraseña» del login va a `/auth/forgot` solo en empresa; en el admin se ocultó.
+- **Token nuevo al cambiar la contraseña**: `replaceTemporaryPassword` y `changeTenantPassword` guardan en la cookie el token que regresa el back (las demás sesiones quedan cerradas).
+- **Límite de intentos**: sin cambios en el front; `LoginForm` muestra el mensaje 429 del back tal cual.
+
+**Pendientes**
+
+- [ ] Probar en navegador el enlace del correo (con SMTP), dos sesiones al cambiar la contraseña y el bloqueo por intentos.
 
 ---
 

@@ -78,6 +78,7 @@ export const driverSchema = z.object({
   licenseType: z.string(),
   licenseExpires: z.string(),
   phone: text(30),
+  email: text(120).refine((value) => !value || z.email().safeParse(value).success, "Ingresa un correo válido"),
   external: z.boolean(),
 });
 
@@ -140,6 +141,7 @@ export const toDriverValues = (driver: IDriver | undefined, branchId: string): D
   licenseType: s(driver?.licenseType),
   licenseExpires: s(driver?.licenseExpires),
   phone: s(driver?.phone),
+  email: s(driver?.email),
   external: driver?.external ?? false,
 });
 

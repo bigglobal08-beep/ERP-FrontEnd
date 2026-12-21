@@ -14,6 +14,8 @@ import { canOperate, moduleAccess } from "@/lib/tenantAuth/access";
 import { getCurrentTenantUser } from "@/lib/tenantSession";
 import ShipmentsList from "./ShipmentsList";
 import ShipmentView from "./ShipmentView";
+import WaybillCoverageBox from "@/components/fleet/trips/WaybillCoverageBox";
+import { FLEET_TRIPS_PERMISSION } from "@/lib/fleet/trips";
 import ToPickList from "./ToPickList";
 
 const TABS = [
@@ -71,6 +73,10 @@ export default async function ShipmentsPage({ searchParams }: { searchParams: Pr
         <PageTitle title={`Envío ${shipment.folio}`}>
           <span className={`badge badge-soft badge-sm ${SHIPMENT_STATUS_BADGE[shipment.status]}`}>{SHIPMENT_STATUS_LABELS[shipment.status]}</span>
         </PageTitle>
+        {/* Carta Porte (Flota): entrega propia que aún no sale */}
+        {shipment.shippingMethod?.kind === "own_delivery" && (shipment.status === "picked" || shipment.status === "checked") && (
+          <WaybillCoverageBox source="shipment" id={shipment.id} canCreateTrip={!!moduleAccess(user, FLEET_TRIPS_PERMISSION).create} />
+        )}
         <ShipmentView key={shipment.updatedAt} shipment={shipment} can={can} />
       </>
     );

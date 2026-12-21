@@ -299,6 +299,7 @@ function DriverForm({ driver, catalogs, ...common }: Common & { driver?: IDriver
           <FieldSelect<V> name="branchId" label="Sucursal *" options={common.branches} hint="La flota es de toda la empresa; esto dice de qué sucursal es" />
           <FieldText<V> name="rfc" label="RFC" maxLength={13} hint="Lo pide la Carta Porte (figura de transporte)" />
           <FieldText<V> name="phone" label="Teléfono" maxLength={30} inputMode="tel" />
+          <FieldText<V> name="email" label="Correo" maxLength={120} inputMode="email" hint="Para mandarle el PDF de la Carta Porte" />
           <FieldText<V> name="licenseNumber" label="Licencia federal" maxLength={20} />
           <FieldSelect<V> name="licenseType" label="Tipo de licencia" options={catalogs.licenseTypes} placeholder="Elige el tipo" />
           <FieldDate<V> name="licenseExpires" label="Vence la licencia" />

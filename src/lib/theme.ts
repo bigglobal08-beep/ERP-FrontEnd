@@ -17,6 +17,12 @@ export const PALETTES = {
   litera: { label: "Litera", description: "Estilo Bootswatch Litera: blanco limpio, azul brillante y botones en píldora.", light: "litera", dark: "litera-dark" },
   versa: { label: "Versa", description: "Estilo Bootswatch Versa: blanco y negro minimalista, acentos de color solo en estados.", light: "versa", dark: "versa-dark" },
   cyborg: { label: "Cyborg", description: "Estilo Bootswatch Cyborg: negro profundo, azul eléctrico y campos blancos (pensado para oscuro).", light: "cyborg-light", dark: "cyborg" },
+  arcade: {
+    label: "Arcade",
+    description: "Estilo AI Retro Lab: noche morada, letra de pixeles y neón rosa, cian y verde con brillo (pensado para oscuro).",
+    light: "arcade-light",
+    dark: "arcade",
+  },
   zephyr: { label: "Zephyr", description: "Estilo Bootswatch Zephyr: Inter, azul intenso y todo flota con sombras suaves sobre fondo gris claro.", light: "zephyr", dark: "zephyr-dark" },
 } as const;
 export type PaletteKey = keyof typeof PALETTES;
