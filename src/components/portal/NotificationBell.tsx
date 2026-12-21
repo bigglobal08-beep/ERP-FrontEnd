@@ -15,6 +15,7 @@ import {
   MY_PERMITS_PATH,
   MY_VACATIONS_PATH,
   myAbsenceActHref,
+  myCertificateHref,
   myPenaltyHref,
   NOTIFICATIONS_POLL_MS,
   openOvertimeHref,
@@ -91,6 +92,11 @@ export default function NotificationBell() {
     // Penalización: firma y "cancelada" llevan a su detalle en el portal
     if (item.ref.type === "penalty") {
       router.push(myPenaltyHref(item.ref.id));
+      return;
+    }
+    // Constancia: firma y "cancelada" llevan a su detalle en el portal
+    if (item.ref.type === "certificate") {
+      router.push(myCertificateHref(item.ref.id));
       return;
     }
     if (item.ref.type === "overtime") {

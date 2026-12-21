@@ -7,8 +7,8 @@ import type { RawSearchParams } from "@/lib/listParams";
 import { portalTimeZone } from "@/lib/portal/timeZone";
 import { getCurrentPerson } from "@/lib/tenantSession";
 
-// ?back=: de dónde llegó (un acta o una penalización que pedía la firma). Solo esas rutas del portal, para no abrir redirecciones
-const BACK = /^\/app\/me\/(absence-acts|penalties)\/[a-f0-9]{24}$/i;
+// ?back=: de dónde llegó (un acta, penalización o constancia que pedía la firma). Solo esas rutas del portal, para no abrir redirecciones
+const BACK = /^\/app\/me\/(absence-acts|penalties|certificates)\/[a-f0-9]{24}$/i;
 
 async function MySignatureView({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
   const [params, me] = await Promise.all([searchParams, getCurrentPerson()]);

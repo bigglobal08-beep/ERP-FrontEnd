@@ -52,9 +52,35 @@ export interface IEmployeeSettingsSections {
   acts: { witnesses: number; hearingHours: number };
   // Días de castigo de cada penalización y regla de retardos por periodo de calendario (meses)
   penalties: { days: number; lates: { count: number; periodMonths: PenaltyPeriodMonths; thenEach: number } };
+  // Constancias: si llevan firmas (se toma al crearla), testigos que elige RH y catálogo de artículos del reglamento
+  certificates: { requireSignatures: boolean; witnesses: number; articles: string[] };
   // Firmantes por tipo de incidencia; se guarda completa con los 6 tipos
   approvers: IApprovers;
+  // Vales de despensa: monto por periodo y descuentos fijos por día u hora de las incidencias de la prenómina
+  vouchers: {
+    enabled: boolean;
+    amount: number;
+    dayDiscount: number;
+    hourDiscount: number;
+    discounts: Record<VoucherDiscountKind, boolean>;
+    // Montos especiales: sus descuentos van en proporción; 0 = no recibe vales
+    employeeAmounts: { employeeId: string; amount: number }[];
+  };
+  // Bono de asistencia y puntualidad perfecta
+  attendanceBonus: {
+    enabled: boolean;
+    amount: number;
+    frequency: AttendanceBonusFrequency;
+    requiredDays: WeekDay[];
+    lostBy: Record<AttendanceBonusRule, boolean>;
+  };
 }
+
+export const VOUCHER_DISCOUNT_KINDS = ["late", "absence", "dayPermit", "hourlyPermit", "vacation", "disability", "penalty"] as const;
+export type VoucherDiscountKind = (typeof VOUCHER_DISCOUNT_KINDS)[number];
+export const ATTENDANCE_BONUS_RULES = ["absence", "penalty", "late", "notEarly", "vacation", "disability", "permit"] as const;
+export type AttendanceBonusRule = (typeof ATTENDANCE_BONUS_RULES)[number];
+export type AttendanceBonusFrequency = "monthly" | "period";
 
 export type EmployeeSettingsSection = keyof IEmployeeSettingsSections;
 
@@ -132,18 +158,24 @@ export interface IShiftDayInput {
   lunch: { start: string; end: string } | null;
 }
 
-export interface IShiftTolerances {
-  bonusEarlyMinutes: number;
-  lateToleranceMinutes: number;
+export type IShiftDayView = IShiftDayInput & { crossesMidnight: boolean; minutes: number };
+
+/** Cambio programado de un turno: su horario desde `from` (YYYY-MM-DD, de mañana en adelante). */
+export interface IShiftUpcoming {
+  from: string;
+  days: IShiftDayView[];
+  weeklyHours: number;
 }
 
+/** Turno = plantilla de horario. Las tolerancias son siempre las de la pestaña Checador. */
 export interface IShift {
   id: string;
   name: string;
-  days: (IShiftDayInput & { crossesMidnight: boolean; minutes: number })[];
+  // El horario vigente hoy
+  days: IShiftDayView[];
   weeklyHours: number;
-  // null = las de la pestaña Checador
-  tolerances: IShiftTolerances | null;
+  // Opcional por si el back aún no lo manda
+  upcoming?: IShiftUpcoming[];
   active: boolean;
   createdAt: string;
   updatedAt: string;
@@ -152,9 +184,11 @@ export interface IShift {
 export interface ShiftInput {
   name: string;
   days: IShiftDayInput[];
-  tolerances: IShiftTolerances | null;
   active: boolean;
 }
+
+/** PATCH del turno: al cambiar days, `from` dice desde cuándo aplica (hoy o después). Sin days no va `from`. */
+export type ShiftUpdateInput = Partial<ShiftInput> & { from?: string };
 
 export interface IPermissionType {
   id: string;
@@ -223,6 +257,16 @@ export const TIMEZONES: { value: string; label: string }[] = [
   { value: "America/Hermosillo", label: "Hermosillo (Sonora)" },
   { value: "America/Tijuana", label: "Tijuana (Noroeste)" },
 ];
+
+/** "Ciudad de México (Centro)"; una zona fuera de la lista, tal cual. */
+export const timezoneLabel = (value: string) => TIMEZONES.find((zone) => zone.value === value)?.label ?? value;
+
+/** Nombre corto para chips: "Cancún" (sin el paréntesis); fuera de la lista, la ciudad de la zona ("Mexico City"). */
+export const timezoneShortLabel = (value: string) => {
+  const known = TIMEZONES.find((zone) => zone.value === value);
+  if (known) return known.label.replace(/\s*\(.*\)$/, "");
+  return (value.split("/").pop() ?? value).replace(/_/g, " ");
+};
 
 export const PREPAYROLL_CODES: { key: keyof IEmployeeSettingsSections["prepayroll"]["codes"]; label: string; info: string }[] = [
   { key: "late", label: "Retardo", info: "Clave de un retardo (1 hora de descuento)." },
@@ -400,7 +444,12 @@ export interface IEmployee {
   positionId: string | null;
   position: { id: string; name: string } | null;
   branchId: string | null;
+  // Turno del horario vigente hoy (null si es personalizado o no tiene)
   shiftId: string | null;
+  // Horario vigente hoy; null = sin horario (o el campo Horario oculto por permiso)
+  schedule?: IEmployeeSchedule | null;
+  // Historial completo, incluidos los cambios programados (from mayor que hoy)
+  schedules?: IEmployeeSchedule[];
   hireDate: string;
   status: EmployeeStatus;
   termination: ITermination | null;
@@ -422,6 +471,23 @@ export interface IEmployee {
   updatedAt: string;
 }
 
+/** Tramo del horario de un empleado desde `from` (YYYY-MM-DD): sigue un turno o es personalizado. */
+export interface IEmployeeSchedule {
+  from: string;
+  shiftId: string | null;
+  shift: { id: string; name: string } | null;
+  // true = horario personalizado (solo suyo)
+  custom: boolean;
+  days: IShiftDayInput[];
+}
+
+/** PUT /employees/{id}/schedule: de hoy en adelante; exactamente uno de shiftId o days (el otro en null). */
+export interface EmployeeScheduleInput {
+  from: string;
+  shiftId: string | null;
+  days: IShiftDayInput[] | null;
+}
+
 /** Body del alta; el PATCH manda solo lo que cambió. Sin employeeNumber toma el siguiente. */
 export interface EmployeeInput {
   employeeNumber?: number;
@@ -437,7 +503,10 @@ export interface EmployeeInput {
   departmentId: string | null;
   positionId: string | null;
   branchId: string | null;
+  // Horario del alta: un turno (shiftId) o uno personalizado (customDays), exactamente uno. En la edición no van:
+  // el horario se cambia con PUT /employees/{id}/schedule
   shiftId: string | null;
+  customDays?: IShiftDayInput[] | null;
   hireDate: string;
   dailyWage: number | null;
   payrollKey: string | null;

@@ -9,13 +9,15 @@ import {
 import EmployeeActions, { EmployeeHistory, NoNipAlert } from "@/components/adminEmployees/employees/EmployeeActions";
 import EmployeeForm from "@/components/adminEmployees/employees/EmployeeForm";
 import VacationBalanceButton from "@/components/adminEmployees/vacations/EmployeeVacationBalance";
-import EmployeesList, { EmployeeStatusBadge, NoNipBadge } from "@/components/adminEmployees/employees/EmployeesList";
+import EmployeesList, { EmployeeStatusBadge, NoNipBadge, NoScheduleBadge } from "@/components/adminEmployees/employees/EmployeesList";
 import LoadingPage from "@/components/ui/LoadingPage";
 import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/PendingNavigation";
 import PageTitle from "@/components/ui/PageTitle";
 import { FormSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StateMessage from "@/components/ui/StateMessage";
 import { fetchEmployeeDocs } from "@/app/actions/records-actions";
+import { fetchShifts } from "@/app/actions/employee-settings-actions";
+import type { ScheduleShiftOption } from "@/components/adminEmployees/schedules/SchedulePicker";
 import {
   EMPLOYEE_LIST_ROLE_OPTIONS,
   GENDER_OPTIONS,
@@ -24,12 +26,15 @@ import {
 } from "@/lib/adminEmployees/interface";
 import {
   ABSENCE_ACTS_PERMISSION,
+  CERTIFICATES_PERMISSION,
+  EMPLOYEE_CONFIG_PERMISSION,
   EMPLOYEES_MODULE,
   EMPLOYEES_PATH,
   EMPLOYEES_PERMISSION,
   PENALTIES_PERMISSION,
   VACATIONS_PERMISSION,
 } from "@/lib/adminEmployees/routes";
+import { todayIn } from "@/lib/adminEmployees/attendance";
 import { companyTimeZone } from "@/lib/adminEmployees/companyTimeZone";
 import { RECORDS_PERMISSION } from "@/lib/adminEmployees/records";
 import { BRANCHES_MODULE } from "@/lib/branches/routes";
@@ -77,16 +82,23 @@ async function EmployeesView({ searchParams }: { searchParams: Promise<RawSearch
     // Expediente (pestaña Documentos): su propia sección de permisos; sin leerla no se pide
     const recordsAccess = moduleAccess(user, RECORDS_PERMISSION);
     const withRecords = !!id && recordsAccess.read;
-    const [detail, optionsRes, usersRes, docs, timeZone] = await Promise.all([
+    // Los días de cada turno (para verlos al elegirlo y "Partir de un turno") vienen de la Configuración: sin
+    // permiso de verla solo se tienen los nombres de form-options
+    const withShiftDays = access.fields.shiftId !== "hidden" && moduleAccess(user, EMPLOYEE_CONFIG_PERMISSION).read;
+    const [detail, optionsRes, usersRes, docs, timeZone, shiftsRes] = await Promise.all([
       id ? findEmployeeById(id) : null,
       fetchEmployeeFormOptions(),
       withUsers ? fetchUserOptions() : null,
       withRecords ? fetchEmployeeDocs(id) : null,
-      withRecords ? companyTimeZone() : null,
+      companyTimeZone(),
+      withShiftDays ? fetchShifts({ active: true }) : null,
     ]);
     const options = optionsRes.success ? (optionsRes.data ?? EMPTY_OPTIONS) : EMPTY_OPTIONS;
     const users = usersRes?.success ? (usersRes.data ?? []) : null;
-    const formProps = { options, users, withBranches, fieldAccess: access.fields };
+    const scheduleShifts: ScheduleShiftOption[] = shiftsRes?.success
+      ? (shiftsRes.data ?? []).map((shift) => ({ id: shift.id, name: shift.name, days: shift.days }))
+      : options.shifts;
+    const formProps = { options, users, withBranches, fieldAccess: access.fields, scheduleShifts, today: todayIn(timeZone) };
 
     if (!detail) {
       return (
@@ -108,6 +120,7 @@ async function EmployeesView({ searchParams }: { searchParams: Promise<RawSearch
           <span className="badge badge-ghost badge-sm">#{employee.employeeNumber}</span>
           <EmployeeStatusBadge status={employee.status} />
           <NoNipBadge employee={employee} />
+          {access.fields.shiftId !== "hidden" && <NoScheduleBadge employee={employee} />}
           <EmployeeActions employee={employee} canUpdate={access.update} fieldAccess={access.fields} />
           {/* Saldo de vacaciones: su propia sección de permisos; sin leerla no se muestra */}
           {vacationsAccess.read && (
@@ -129,7 +142,7 @@ async function EmployeesView({ searchParams }: { searchParams: Promise<RawSearch
             {...formProps}
             canEdit={access.update}
             records={
-              docs && timeZone
+              docs
                 ? {
                     employeeId: employee.id,
                     initial: docs,
@@ -138,6 +151,7 @@ async function EmployeesView({ searchParams }: { searchParams: Promise<RawSearch
                     // "Ver acta" en los documentos generados, solo con permiso de ver actas
                     canSeeActs: moduleAccess(user, ABSENCE_ACTS_PERMISSION).read,
                     canSeePenalties: moduleAccess(user, PENALTIES_PERMISSION).read,
+                    canSeeCertificates: moduleAccess(user, CERTIFICATES_PERMISSION).read,
                   }
                 : null
             }
@@ -160,6 +174,7 @@ async function EmployeesView({ searchParams }: { searchParams: Promise<RawSearch
       branchId: first(params.branchId) || undefined,
       gender: pick(GENDER_OPTIONS, first(params.gender)),
       role: pick(EMPLOYEE_LIST_ROLE_OPTIONS, first(params.role)),
+      withoutSchedule: first(params.withoutSchedule) === "true" || undefined,
     }),
     fetchEmployeeFormOptions(),
   ]);
@@ -172,6 +187,9 @@ async function EmployeesView({ searchParams }: { searchParams: Promise<RawSearch
       limit={list.limit ?? limit}
       options={optionsRes.success ? (optionsRes.data ?? EMPTY_OPTIONS) : EMPTY_OPTIONS}
       canCreate={access.create}
+      withoutSchedule={typeof list.dataExtra?.withoutSchedule === "number" ? list.dataExtra.withoutSchedule : 0}
+      // Con el campo Horario oculto, schedule llega en null: no se marca "Sin horario"
+      scheduleHidden={access.fields.shiftId === "hidden"}
     />
   );
 }

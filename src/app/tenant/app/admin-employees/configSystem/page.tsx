@@ -7,14 +7,16 @@ import {
   fetchPermissionTypes,
   fetchShifts,
 } from "@/app/actions/employee-settings-actions";
+import { fetchFixedBonuses } from "@/app/actions/benefits-actions";
 import { fetchEmployeeOptions, findEmployeeById } from "@/app/actions/employees-actions";
 import { fetchDocTypes } from "@/app/actions/records-actions";
 import EmployeeConfig from "@/components/adminEmployees/config/EmployeeConfig";
 import LoadingPage from "@/components/ui/LoadingPage";
 import PageTitle from "@/components/ui/PageTitle";
 import StateMessage from "@/components/ui/StateMessage";
+import { DEFAULT_TIMEZONE, todayIn } from "@/lib/adminEmployees/attendance";
 import { DOCUMENTS_FIELD } from "@/lib/adminEmployees/documentSettings";
-import type { IApprovers, IEmployeeRef } from "@/lib/adminEmployees/interface";
+import type { IEmployeeRef, IEmployeeSettings } from "@/lib/adminEmployees/interface";
 import { EMPLOYEE_CONFIG_PERMISSION, EMPLOYEES_MODULE } from "@/lib/adminEmployees/routes";
 import type { RawSearchParams } from "@/lib/listParams";
 import { moduleAccess } from "@/lib/tenantAuth/access";
@@ -29,19 +31,20 @@ const parseYear = (value: string | undefined) => {
 };
 
 /**
- * Nombre y número de los aprobadores guardados: los activos salen de employees/options (hasta 50) y solo los que
- * falten se piden uno por uno. Si uno no se puede leer (ej. ya no está activo), su selector lo marca como no disponible.
+ * Nombre y número de los empleados guardados (aprobadores y montos especiales de vales): los activos salen de
+ * employees/options (hasta 50) y solo los que falten se piden uno por uno. Si uno no se puede leer (ej. ya no está
+ * activo), su selector lo marca como no disponible.
  */
-async function approverRefs(approvers: IApprovers | null): Promise<IEmployeeRef[]> {
-  if (!approvers) return [];
-  const ids = new Set(
-    Object.values(approvers).flatMap((rule) => [
+async function approverRefs({ approvers, vouchers }: Pick<IEmployeeSettings, "approvers" | "vouchers">): Promise<IEmployeeRef[]> {
+  const ids = new Set<string | null>([
+    ...Object.values(approvers ?? {}).flatMap((rule) => [
       rule.dohEmployeeId,
       rule.leadersApproverEmployeeId,
       rule.managementEmployeeId,
       ...rule.alternateEmployeeIds,
     ]),
-  );
+    ...(vouchers?.employeeAmounts ?? []).map((item) => item.employeeId),
+  ]);
   ids.delete(null);
   if (!ids.size) return [];
   const options = await fetchEmployeeOptions();
@@ -68,7 +71,7 @@ async function EmployeeConfigView({ searchParams }: { searchParams: Promise<RawS
   const requestedYear = parseYear(first(params.year));
   // Formatos de incidencias: con el campo documents oculto no se piden (el back responde 403)
   const showDocuments = access.fields[DOCUMENTS_FIELD] !== "hidden";
-  const [settings, periods, holidays, shifts, permissionTypes, documents, docTypes] = await Promise.all([
+  const [settings, periods, holidays, shifts, permissionTypes, documents, docTypes, fixedBonuses] = await Promise.all([
     fetchEmployeeSettings(),
     fetchPayPeriods(requestedYear),
     fetchHolidays(requestedYear),
@@ -76,9 +79,10 @@ async function EmployeeConfigView({ searchParams }: { searchParams: Promise<RawS
     fetchPermissionTypes(),
     showDocuments ? fetchDocumentSettings() : null,
     fetchDocTypes(),
+    fetchFixedBonuses(),
   ]);
   if (!settings.success || !settings.data) return <StateMessage variant="error" message={settings.message} />;
-  const refs = await approverRefs(settings.data.approvers);
+  const refs = await approverRefs(settings.data);
 
   // "Hoy" en la zona de la empresa lo da el back con los periodos
   const today = typeof periods.dataExtra?.today === "string" ? periods.dataExtra.today : null;
@@ -95,10 +99,12 @@ async function EmployeeConfigView({ searchParams }: { searchParams: Promise<RawS
       access={access}
       year={year}
       currentYear={currentYear}
+      today={today ?? todayIn(settings.data.general?.timezone || DEFAULT_TIMEZONE)}
       initialTab={first(params.tab)}
       approverRefs={refs}
       documents={documents}
       docTypes={docTypes}
+      fixedBonuses={fixedBonuses}
     />
   );
 }

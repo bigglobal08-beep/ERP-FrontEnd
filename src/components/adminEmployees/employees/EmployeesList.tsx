@@ -1,6 +1,6 @@
 "use client";
 
-import { Lock, Network, Upload } from "lucide-react";
+import { Lock, Network, TriangleAlert, Upload } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -42,7 +42,7 @@ function AccessCell({ employee }: { employee: IEmployee }) {
   );
 }
 
-/** Filtros de la lista: Estado (Activos por defecto), Departamento, Puesto (del departamento), Sucursal (con el módulo), Sexo y Rol. */
+/** Filtros de la lista: Estado (Activos por defecto), Departamento, Puesto (del departamento), Sucursal (con el módulo), Sexo, Horario y Rol. */
 function EmployeeFilters({ options }: { options: IEmployeeFormOptions }) {
   const { navigate } = usePendingNavigation();
   const pathname = usePathname();
@@ -128,6 +128,15 @@ function EmployeeFilters({ options }: { options: IEmployeeFormOptions }) {
           </option>
         ))}
       </select>
+      <select
+        aria-label="Filtrar por horario"
+        className="select select-sm w-40"
+        value={searchParams.get("withoutSchedule") === "true" ? "true" : ""}
+        onChange={(event) => update({ withoutSchedule: event.target.value })}
+      >
+        <option value="">Horario: todos</option>
+        <option value="true">Sin horario</option>
+      </select>
       <span className="inline-flex items-center gap-1">
         <select
           aria-label="Filtrar por rol"
@@ -156,6 +165,8 @@ export default function EmployeesList({
   limit,
   options,
   canCreate,
+  withoutSchedule,
+  scheduleHidden,
 }: {
   employees: IEmployee[];
   total: number;
@@ -163,6 +174,10 @@ export default function EmployeesList({
   limit: number;
   options: IEmployeeFormOptions;
   canCreate: boolean;
+  // Activos sin horario (dataExtra.withoutSchedule)
+  withoutSchedule: number;
+  // El campo Horario está oculto para el usuario (schedule llega en null)
+  scheduleHidden: boolean;
 }) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -198,6 +213,23 @@ export default function EmployeesList({
         actions={<EmployeeFilters options={options} />}
         searchPlaceholder="Buscar por nombre, número, CURP, RFC o correo..."
       />
+      {withoutSchedule > 0 && !scheduleHidden && (
+        <div role="alert" className="alert alert-warning alert-soft mb-3 text-sm">
+          <TriangleAlert className="size-4" aria-hidden="true" />
+          <span>
+            <strong>
+              {withoutSchedule === 1 ? "1 empleado sin horario" : `${withoutSchedule} empleados sin horario`}
+            </strong>
+            : no generan faltas ni cuentan en prenómina, vales ni bonos hasta que se les asigne uno.{" "}
+            <Link
+              href={listHref(EMPLOYEES_PATH, searchParams, { withoutSchedule: "true", status: null, page: null })}
+              className="link font-medium"
+            >
+              Ver
+            </Link>
+          </span>
+        </div>
+      )}
       <PendingSwap skeleton={<TableSkeleton columns={7} rows={8} />}>
         {!employees.length ? (
           <StateMessage message="No se encontraron empleados." />
@@ -232,6 +264,7 @@ export default function EmployeesList({
                         <span className="inline-flex flex-wrap gap-1">
                           <EmployeeStatusBadge status={employee.status} />
                           <NoNipBadge employee={employee} />
+                          {!scheduleHidden && <NoScheduleBadge employee={employee} />}
                         </span>
                       </td>
                       <td className="whitespace-nowrap">
@@ -248,6 +281,12 @@ export default function EmployeesList({
       </PendingSwap>
     </PendingNavigationRoot>
   );
+}
+
+/** Activo sin horario: no participa en faltas, prenómina, vales ni bonos. Sin el dato (back anterior) no se muestra. */
+export function NoScheduleBadge({ employee }: { employee: IEmployee }) {
+  if (employee.status !== "active" || employee.schedule !== null) return null;
+  return <span className="badge badge-soft badge-warning badge-sm whitespace-nowrap">Sin horario</span>;
 }
 
 /** Dado de alta por carga masiva y todavía sin NIP: no puede checar ni entrar. Sin el dato no se muestra. */

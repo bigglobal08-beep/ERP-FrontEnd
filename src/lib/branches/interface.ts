@@ -22,6 +22,8 @@ export interface IBranch {
   responsibleUserId: string | null;
   schedule: IBranchScheduleDay[];
   expeditionZipCode: string | null;
+  // Zona horaria (ej. America/Cancun); null = la de la empresa. Opcional por si el back aún no la manda
+  timezone?: string | null;
   role: BranchRole;
   supplyMode: BranchSupplyMode;
   supplyBranchId: string | null;
@@ -43,6 +45,8 @@ export interface BranchInput {
   responsibleUserId: string | null;
   schedule: { day: WeekDay; closed: boolean; open: string | null; close: string | null }[];
   expeditionZipCode: string;
+  // null = la de la empresa
+  timezone: string | null;
   role: BranchRole;
   supplyMode: BranchSupplyMode;
   supplyBranchId: string | null;

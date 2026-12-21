@@ -23,6 +23,9 @@ export interface IChecker {
   pairedAt: string | null;
   lastSeenAt: string | null;
   device: { label: string | null; userAgent: string | null } | null;
+  // Zona con que trabaja: la de su sucursal o, si no tiene, la de la empresa (se edita en Sucursales).
+  // Opcional por si el back aún no la manda
+  timezone?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -84,6 +87,9 @@ export interface IAttendanceDay {
   date: string;
   employee: IEmployeeRef;
   shiftId: string | null;
+  // Zona con que se calculó el día (la de la sucursal del empleado en ese momento). Opcional por si el back aún
+  // no la manda: sin ella, la de la empresa
+  timezone?: string;
   checks: ICheckView[];
   summary: IAttendanceSummary;
   updatedAt: string;

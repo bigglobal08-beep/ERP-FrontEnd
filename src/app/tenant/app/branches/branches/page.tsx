@@ -16,6 +16,8 @@ import { FormSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StateMessage from "@/components/ui/StateMessage";
 import StatusBadge from "@/components/ui/StatusBadge";
 import { BRANCHES_MODULE, BRANCHES_PATH } from "@/lib/branches/routes";
+import { companyTimeZoneOrNull } from "@/lib/adminEmployees/companyTimeZone";
+import { EMPLOYEE_CONFIG_PERMISSION, EMPLOYEES_MODULE } from "@/lib/adminEmployees/routes";
 import { listHref, parseListParams, type RawSearchParams } from "@/lib/listParams";
 import { moduleAccess } from "@/lib/tenantAuth/access";
 import { getCurrentTenantUser } from "@/lib/tenantSession";
@@ -44,13 +46,17 @@ async function BranchesView({ searchParams }: { searchParams: Promise<RawSearchP
 
   // Todas: para elegir de cuál se surte y para el nombre de la que surte a cada una (son pocas)
   const warehouseAccess = moduleAccess(user, WAREHOUSES_PERMISSION);
-  const [all, users, detail, filtered, warehouses] = await Promise.all([
+  // Zona de la empresa para la opción "La de la empresa (…)": pide el módulo de empleados y ver su Configuración
+  const withCompanyZone =
+    (!!id || isNew) && modules.some((module) => module.key === EMPLOYEES_MODULE) && moduleAccess(user, EMPLOYEE_CONFIG_PERMISSION).read;
+  const [all, users, detail, filtered, warehouses, companyTimezone] = await Promise.all([
     fetchBranches(),
     fetchTenantUserOptions(),
     id ? findBranchById(id) : null,
     filters ? fetchBranches({ search, active }) : null,
     // Almacenes de la sucursal abierta (quien ve Sucursales también los ve), solo con el módulo Inventario
     id && modules.some((module) => module.key === INVENTORY_MODULE) ? fetchWarehouses({ branchId: id }) : null,
+    withCompanyZone ? companyTimeZoneOrNull() : null,
   ]);
   if (!all.success) return <StateMessage variant="error" message={all.message} />;
   const branches = all.data ?? [];
@@ -87,6 +93,7 @@ async function BranchesView({ searchParams }: { searchParams: Promise<RawSearchP
             users={userOptions}
             canEdit={canEdit}
             fieldAccess={access.fields}
+            companyTimezone={companyTimezone}
             warehouses={
               warehouses?.success ? (
                 <BranchWarehouses
@@ -113,7 +120,7 @@ async function BranchesView({ searchParams }: { searchParams: Promise<RawSearchP
       <>
         <Breadcrumbs current="Nueva" />
         <PageTitle title="Nueva sucursal" />
-        <BranchForm key="new" branches={branches} users={userOptions} canEdit fieldAccess={access.fields} />
+        <BranchForm key="new" branches={branches} users={userOptions} canEdit fieldAccess={access.fields} companyTimezone={companyTimezone} />
       </>
     );
   }

@@ -1,6 +1,8 @@
 import { z } from "zod";
 import {
+  ATTENDANCE_BONUS_RULES,
   INCIDENCE_TYPES,
+  VOUCHER_DISCOUNT_KINDS,
   WEEK_DAYS,
   type IncidenceType,
   type HolidayInput,
@@ -8,6 +10,7 @@ import {
   type IHoliday,
   type IPermissionType,
   type IShift,
+  type IShiftDayInput,
   type PermissionTypeInput,
   type ShiftInput,
 } from "@/lib/adminEmployees/interface";
@@ -136,6 +139,20 @@ export const penaltiesSchema = z.object({
   }),
 });
 
+// Artículos del reglamento: sin vacíos ni repetidos (sin importar mayúsculas ni espacios), igual que el back
+export const certificatesSchema = z.object({
+  requireSignatures: z.boolean(),
+  witnesses: int(0, 4),
+  articles: z
+    .array(z.string().trim().max(300, "Cada artículo: máximo 300 caracteres"))
+    .max(200, "Máximo 200 artículos")
+    .refine((list) => list.every((article) => article.length > 0), "Hay artículos vacíos: escríbelos o quítalos")
+    .refine(
+      (list) => new Set(list.map((article) => article.replace(/\s+/g, " ").toLowerCase())).size === list.length,
+      "Hay artículos repetidos",
+    ),
+});
+
 // Un renglón por tipo de incidencia; los empleados se eligen de la lista de activos (el back revisa que lo sigan)
 const approverRuleSchema = z.object({
   dohEmployeeId: z.string().nullable(),
@@ -148,6 +165,36 @@ export const approversSchema = z.object(
   Object.fromEntries(INCIDENCE_TYPES.map((type) => [type, approverRuleSchema])) as Record<IncidenceType, typeof approverRuleSchema>,
 );
 
+// Montos en pesos con hasta 3 decimales (igual que money() del back)
+const money = (label = "el monto") =>
+  z
+    .number({ error: `Captura ${label}` })
+    .min(0, "No puede ser negativo")
+    .max(1_000_000, "Máximo $1,000,000")
+    .refine((value) => Math.abs(value * 1000 - Math.round(value * 1000)) < 1e-6, "Máximo 3 decimales");
+
+const switches = <K extends string>(keys: readonly K[]) => z.object(Object.fromEntries(keys.map((key) => [key, z.boolean()])) as Record<K, z.ZodBoolean>);
+
+export const vouchersSchema = z.object({
+  enabled: z.boolean(),
+  amount: money(),
+  dayDiscount: money("el descuento"),
+  hourDiscount: money("el descuento"),
+  discounts: switches(VOUCHER_DISCOUNT_KINDS),
+  employeeAmounts: z
+    .array(z.object({ employeeId: z.string({ error: "Elige el empleado" }).min(1, "Elige el empleado"), amount: money() }))
+    .max(1000, "Máximo 1000 montos especiales")
+    .refine((list) => new Set(list.map((item) => item.employeeId)).size === list.length, "Un empleado está repetido en los montos especiales"),
+});
+
+export const attendanceBonusSchema = z.object({
+  enabled: z.boolean(),
+  amount: money(),
+  frequency: z.enum(["monthly", "period"], { error: "Elige la periodicidad" }),
+  requiredDays: z.array(weekDay).min(1, "Elige al menos un día"),
+  lostBy: switches(ATTENDANCE_BONUS_RULES),
+});
+
 export const settingsSectionSchemas = {
   general: generalSchema,
   payroll: payrollSchema,
@@ -158,7 +205,10 @@ export const settingsSectionSchemas = {
   prepayroll: prepayrollSchema,
   acts: actsSchema,
   penalties: penaltiesSchema,
+  certificates: certificatesSchema,
   approvers: approversSchema,
+  vouchers: vouchersSchema,
+  attendanceBonus: attendanceBonusSchema,
 };
 
 export type VacationsSchemaType = z.output<typeof vacationsSchema>;
@@ -219,57 +269,71 @@ export function shiftDayInfo(day: { works: boolean; start: string; end: string; 
   return { crossesMidnight: minutesOf(day.end) < start, minutes: Math.max(end - start - lunch, 0) };
 }
 
-const shiftDaySchema = z
-  .object({
-    day: weekDay,
-    works: z.boolean(),
-    start: z.string(),
-    end: z.string(),
-    hasLunch: z.boolean(),
-    lunchStart: z.string(),
-    lunchEnd: z.string(),
-  })
-  .superRefine((value, ctx) => {
-    if (!value.works) return;
-    if (!TIME.test(value.start)) ctx.addIssue({ code: "custom", path: ["start"], message: "Hora de entrada" });
-    if (!TIME.test(value.end)) ctx.addIssue({ code: "custom", path: ["end"], message: "Hora de salida" });
-    if (!TIME.test(value.start) || !TIME.test(value.end)) return;
-    const start = minutesOf(value.start);
-    const end = sinceStart(start, value.end);
-    if (end === start) {
-      ctx.addIssue({ code: "custom", path: ["end"], message: "La entrada y la salida no pueden ser a la misma hora" });
-      return;
-    }
-    if (!value.hasLunch) return;
-    if (!TIME.test(value.lunchStart)) ctx.addIssue({ code: "custom", path: ["lunchStart"], message: "Inicio de comida" });
-    if (!TIME.test(value.lunchEnd)) ctx.addIssue({ code: "custom", path: ["lunchEnd"], message: "Fin de comida" });
-    if (!TIME.test(value.lunchStart) || !TIME.test(value.lunchEnd)) return;
-    const lunchStart = sinceStart(start, value.lunchStart);
-    const lunchEnd = sinceStart(start, value.lunchEnd);
-    if (!(start < lunchStart && lunchStart < lunchEnd && lunchEnd < end)) {
-      ctx.addIssue({ code: "custom", path: ["lunchEnd"], message: "La comida debe quedar dentro del turno" });
-    }
-  });
+/** Valores de un día en el formulario (la comida en dos horas sueltas para los inputs). */
+const shiftDayValueSchema = z.object({
+  day: weekDay,
+  works: z.boolean(),
+  start: z.string(),
+  end: z.string(),
+  hasLunch: z.boolean(),
+  lunchStart: z.string(),
+  lunchEnd: z.string(),
+});
 
-export const shiftSchema = z
-  .object({
-    name: z.string().trim().min(2, "El nombre lleva al menos 2 caracteres").max(60, "Máximo 60 caracteres"),
-    days: z.array(shiftDaySchema),
-    // Apagado = usa las tolerancias de la pestaña Checador
-    ownTolerances: z.boolean(),
-    tolerances: z.object({ bonusEarlyMinutes: int(0, 120), lateToleranceMinutes: int(0, 120) }),
-    active: z.boolean(),
-  })
-  .superRefine((value, ctx) => {
-    if (!value.days.some((day) => day.works)) {
-      ctx.addIssue({ code: "custom", path: ["days"], message: "El turno debe tener al menos un día laborable" });
-    }
-  });
+export type ShiftDayValues = z.input<typeof shiftDayValueSchema>;
+
+/** Reglas de un día (mismas que el back). `path` es dónde está el día en el formulario. */
+function checkShiftDay(value: ShiftDayValues, ctx: z.RefinementCtx, path: (string | number)[] = []) {
+  if (!value.works) return;
+  const issue = (field: string, message: string) => ctx.addIssue({ code: "custom", path: [...path, field], message });
+  if (!TIME.test(value.start)) issue("start", "Hora de entrada");
+  if (!TIME.test(value.end)) issue("end", "Hora de salida");
+  if (!TIME.test(value.start) || !TIME.test(value.end)) return;
+  const start = minutesOf(value.start);
+  const end = sinceStart(start, value.end);
+  if (end === start) {
+    issue("end", "La entrada y la salida no pueden ser a la misma hora");
+    return;
+  }
+  if (!value.hasLunch) return;
+  if (!TIME.test(value.lunchStart)) issue("lunchStart", "Inicio de comida");
+  if (!TIME.test(value.lunchEnd)) issue("lunchEnd", "Fin de comida");
+  if (!TIME.test(value.lunchStart) || !TIME.test(value.lunchEnd)) return;
+  const lunchStart = sinceStart(start, value.lunchStart);
+  const lunchEnd = sinceStart(start, value.lunchEnd);
+  if (!(start < lunchStart && lunchStart < lunchEnd && lunchEnd < end)) {
+    issue("lunchEnd", "La comida debe quedar dentro del horario");
+  }
+}
+
+/**
+ * Revisa los 7 días de un horario (turno o personalizado) que están en `path`. Lo usa el alta del empleado, que
+ * solo lo pide si eligió "Personalizado".
+ */
+export function checkShiftDays(days: ShiftDayValues[], ctx: z.RefinementCtx, path: (string | number)[], noDaysMessage: string) {
+  days.forEach((day, index) => checkShiftDay(day, ctx, [...path, index]));
+  if (!days.some((day) => day.works)) ctx.addIssue({ code: "custom", path, message: noDaysMessage });
+}
+
+/** Los 7 días con sus reglas: al menos uno laborable. */
+export const shiftDaysSchema = (noDaysMessage = "El horario debe tener al menos un día laborable") =>
+  z.array(shiftDayValueSchema).superRefine((days, ctx) => checkShiftDays(days, ctx, [], noDaysMessage));
+
+/** Días sin reglas: el alta del empleado las aplica solo si eligió "Personalizado". */
+export const shiftDaysValueSchema = z.array(shiftDayValueSchema);
+
+export const shiftSchema = z.object({
+  name: z.string().trim().min(2, "El nombre lleva al menos 2 caracteres").max(60, "Máximo 60 caracteres"),
+  days: shiftDaysSchema("El turno debe tener al menos un día laborable"),
+  // Desde cuándo aplica el horario nuevo; solo se pide al editar los días (se revisa al guardar)
+  from: z.string().nullable(),
+  active: z.boolean(),
+});
 
 export type ShiftSchemaInput = z.input<typeof shiftSchema>;
 export type ShiftSchemaType = z.output<typeof shiftSchema>;
 
-const DEFAULT_SHIFT_DAY = (day: (typeof WEEK_DAYS)[number]) => {
+const DEFAULT_SHIFT_DAY = (day: (typeof WEEK_DAYS)[number]): ShiftDayValues => {
   const works = day !== "sun";
   return {
     day,
@@ -282,32 +346,27 @@ const DEFAULT_SHIFT_DAY = (day: (typeof WEEK_DAYS)[number]) => {
   };
 };
 
-export const toShiftValues = (shift: IShift | null | undefined, defaults: { bonusEarlyMinutes: number; lateToleranceMinutes: number }): ShiftSchemaInput => {
-  const byDay = new Map((shift?.days ?? []).map((day) => [day.day, day]));
-  return {
-    name: shift?.name ?? "",
-    days: WEEK_DAYS.map((weekDay) => {
-      if (!shift) return DEFAULT_SHIFT_DAY(weekDay);
-      const day = byDay.get(weekDay);
-      return {
-        day: weekDay,
-        works: !!day?.works,
-        start: day?.start ?? "",
-        end: day?.end ?? "",
-        hasLunch: !!day?.lunch,
-        lunchStart: day?.lunch?.start ?? "",
-        lunchEnd: day?.lunch?.end ?? "",
-      };
-    }),
-    ownTolerances: !!shift?.tolerances,
-    tolerances: shift?.tolerances ?? defaults,
-    active: shift?.active ?? true,
-  };
+/** Días del back -> los 7 del formulario. Sin días: el horario de ejemplo (L-V 9 a 18 con comida, S 9 a 14). */
+export const toShiftDayValues = (days?: IShiftDayInput[] | null): ShiftDayValues[] => {
+  if (!days?.length) return WEEK_DAYS.map(DEFAULT_SHIFT_DAY);
+  const byDay = new Map(days.map((day) => [day.day, day]));
+  return WEEK_DAYS.map((weekDay) => {
+    const day = byDay.get(weekDay);
+    return {
+      day: weekDay,
+      works: !!day?.works,
+      start: day?.start ?? "",
+      end: day?.end ?? "",
+      hasLunch: !!day?.lunch,
+      lunchStart: day?.lunch?.start ?? "",
+      lunchEnd: day?.lunch?.end ?? "",
+    };
+  });
 };
 
-export const toShiftInput = (values: ShiftSchemaType): ShiftInput => ({
-  name: values.name,
-  days: values.days.map((day) =>
+/** Los 7 días del formulario -> los del back (un día de descanso va sin horas). */
+export const toShiftDayInputs = (days: ShiftDayValues[]): IShiftDayInput[] =>
+  days.map((day) =>
     day.works
       ? {
           day: day.day,
@@ -317,8 +376,22 @@ export const toShiftInput = (values: ShiftSchemaType): ShiftInput => ({
           lunch: day.hasLunch ? { start: day.lunchStart, end: day.lunchEnd } : null,
         }
       : { day: day.day, works: false, start: null, end: null, lunch: null },
-  ),
-  tolerances: values.ownTolerances ? values.tolerances : null,
+  );
+
+/** Errores del back en la comida (days.0.lunch.start) -> los campos del formulario (days.0.lunchStart). */
+export const mapShiftDayField = (field: string) =>
+  field.replace(/\.lunch\.start$/, ".lunchStart").replace(/\.lunch(\.end)?$/, ".lunchEnd");
+
+export const toShiftValues = (shift: IShift | null | undefined): ShiftSchemaInput => ({
+  name: shift?.name ?? "",
+  days: toShiftDayValues(shift?.days),
+  from: null,
+  active: shift?.active ?? true,
+});
+
+export const toShiftInput = (values: ShiftSchemaType): ShiftInput => ({
+  name: values.name,
+  days: toShiftDayInputs(values.days),
   active: values.active,
 });
 

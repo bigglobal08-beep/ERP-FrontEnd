@@ -65,7 +65,7 @@ export default function MySignature({
   signature: IMySignature | null;
   error: string | null;
   timeZone: string;
-  // Llegó desde un acta o una penalización que pedía la firma: al guardarla regresa ahí
+  // Llegó desde un acta, penalización o constancia que pedía la firma: al guardarla regresa ahí
   backHref?: string | null;
 }) {
   const router = useRouter();
@@ -103,7 +103,11 @@ export default function MySignature({
       {backHref && (
         <PendingLink href={backHref} className="btn btn-ghost btn-sm self-start">
           <ArrowLeft className="size-4" aria-hidden="true" />
-          {backHref.includes("/penalties/") ? "Regresar a la penalización" : "Regresar al acta"}
+          {backHref.includes("/penalties/")
+            ? "Regresar a la penalización"
+            : backHref.includes("/certificates/")
+              ? "Regresar a la constancia"
+              : "Regresar al acta"}
         </PendingLink>
       )}
       <section>

@@ -6,6 +6,11 @@ import { DEFAULT_TIMEZONE } from "./attendance";
  * falla, se usa la del back por defecto (Ciudad de México). Solo servidor.
  */
 export async function companyTimeZone(): Promise<string> {
+  return (await companyTimeZoneOrNull()) || DEFAULT_TIMEZONE;
+}
+
+/** La zona de la empresa, o null si no se pudo leer (sin permiso de ver la Configuración). Solo servidor. */
+export async function companyTimeZoneOrNull(): Promise<string | null> {
   const res = await fetchEmployeeSettings();
-  return (res.success && res.data?.general?.timezone) || DEFAULT_TIMEZONE;
+  return (res.success && res.data?.general?.timezone) || null;
 }

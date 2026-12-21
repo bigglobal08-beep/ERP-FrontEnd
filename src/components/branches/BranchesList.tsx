@@ -1,7 +1,7 @@
 "use client";
 
 import ListLayout, { ListBody } from "@/components/ui/list/ListLayout";
-import { Building2, MapPin, Phone, User } from "lucide-react";
+import { Building2, Clock, MapPin, Phone, User } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import ListToolbar from "@/components/ui/list/ListToolbar";
@@ -12,6 +12,7 @@ import StateMessage from "@/components/ui/StateMessage";
 import StatusBadge from "@/components/ui/StatusBadge";
 import { branchRoleLabel, branchSupplyLabel, type IBranch, type ITenantUserOption } from "@/lib/branches/interface";
 import { BRANCHES_PATH, newBranchHref } from "@/lib/branches/routes";
+import { timezoneLabel, timezoneShortLabel } from "@/lib/adminEmployees/interface";
 import { listHref } from "@/lib/listParams";
 
 const CARDS_GRID = "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4";
@@ -64,6 +65,13 @@ export default function BranchesList({
                       </div>
                       <div className="flex shrink-0 flex-wrap justify-end gap-1">
                         {branch.isMain && <span className="badge badge-neutral badge-sm">Matriz</span>}
+                        {/* Zona propia (sin ella usa la de la empresa) */}
+                        {branch.timezone && (
+                          <span className="badge badge-ghost badge-sm gap-1" title={`Zona horaria: ${timezoneLabel(branch.timezone)}`}>
+                            <Clock className="size-3" aria-hidden="true" />
+                            {timezoneShortLabel(branch.timezone)}
+                          </span>
+                        )}
                         <StatusBadge active={branch.active} feminine />
                       </div>
                     </div>

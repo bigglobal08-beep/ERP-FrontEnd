@@ -63,7 +63,7 @@ export interface IAbsenceRun {
     cancelled: number;
     existing: number;
     // permit, vacation y disability: un permiso, vacaciones o una incapacidad cubrían ese día (opcionales mientras el back no los mande)
-    skipped: { checked: number; restDay: number; notParticipating: number; permit?: number; vacation?: number; disability?: number; penalty?: number };
+    skipped: { checked: number; restDay: number; notParticipating: number; permit?: number; vacation?: number; disability?: number; penalty?: number; certificate?: number };
   } | null;
   error: string | null;
   startedAt: string;
@@ -147,6 +147,9 @@ export function runResultText(run: IAbsenceRun): string {
   if ((summary.skipped.vacation ?? 0) > 0) parts.push(`${summary.skipped.vacation} con vacaciones`);
   if ((summary.skipped.disability ?? 0) > 0) parts.push(`${summary.skipped.disability} con incapacidad`);
   if ((summary.skipped.penalty ?? 0) > 0) parts.push(`${summary.skipped.penalty} ${summary.skipped.penalty === 1 ? "día" : "días"} de castigo`);
+  if ((summary.skipped.certificate ?? 0) > 0) {
+    parts.push(`${summary.skipped.certificate} ${summary.skipped.certificate === 1 ? "día" : "días"} de suspensión`);
+  }
   return parts.join(" · ");
 }
 

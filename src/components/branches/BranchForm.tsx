@@ -16,7 +16,7 @@ import FormFields from "@/components/ui/form/FormFields";
 import FormGroup from "@/components/ui/form/FormGroup";
 import FormLayout from "@/components/ui/form/FormLayout";
 import FormTabs from "@/components/ui/form/FormTabs";
-import { modalSuccess, withLoading } from "@/components/ui/modal/modal";
+import { modalConfirm, modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import useActionError from "@/hooks/useActionError";
 import useZodForm from "@/hooks/useZodForm";
 import {
@@ -28,7 +28,18 @@ import {
   type ITenantUserOption,
 } from "@/lib/branches/interface";
 import { BRANCHES_PATH, branchHref } from "@/lib/branches/routes";
-import { branchSchema, toBranchInput, toBranchValues, type BranchSchemaInput, type BranchSchemaType } from "@/schemas/branch.schema";
+import { TIMEZONES, timezoneLabel } from "@/lib/adminEmployees/interface";
+import {
+  branchSchema,
+  COMPANY_TIMEZONE,
+  toBranchInput,
+  toBranchValues,
+  type BranchSchemaInput,
+  type BranchSchemaType,
+} from "@/schemas/branch.schema";
+
+const TIMEZONE_INFO =
+  "Los checadores y empleados de esta sucursal checan con esta hora: retardos, salidas y faltas se calculan aquí. Cambiarla no recalcula días ya registrados.";
 
 type Values = BranchSchemaInput;
 
@@ -43,6 +54,7 @@ export default function BranchForm({
   canEdit,
   fieldAccess,
   warehouses,
+  companyTimezone,
 }: {
   branch?: IBranch;
   // Todas las sucursales: para elegir de cuál se surte
@@ -53,6 +65,8 @@ export default function BranchForm({
   fieldAccess?: FieldAccess;
   // Pestaña Almacenes (solo en la ficha): sus tarjetas y el botón para crear uno ligado a la sucursal
   warehouses?: ReactNode;
+  // Zona de la empresa (Configuración de empleados → General); null si no se puede leer
+  companyTimezone: string | null;
 }) {
   const isCreate = !branch;
   const [tab, setTab] = useState("branch");
@@ -71,9 +85,24 @@ export default function BranchForm({
     .map((item) => ({ value: item.id, label: item.name, hint: `${item.code} · ${branchRoleLabel(item.role)}` }));
   const userOptions = users.map((user) => ({ value: user.id, label: user.name, hint: user.email }));
   const series = branchSeries(code ?? "");
+  // Mismas zonas que Configuración → General; la guardada se agrega si no es de la lista
+  const zoneOptions = [
+    { value: COMPANY_TIMEZONE, label: companyTimezone ? `La de la empresa (${timezoneLabel(companyTimezone)})` : "La de la empresa" },
+    ...TIMEZONES,
+    ...(branch?.timezone && !TIMEZONES.some((zone) => zone.value === branch.timezone) ? [{ value: branch.timezone, label: branch.timezone }] : []),
+  ];
 
   const onSubmit = async (values: BranchSchemaType) => {
     const input = toBranchInput(values);
+    // Cambiar la zona solo aplica a las checadas nuevas: se avisa antes de guardar
+    if (branch && (branch.timezone ?? null) !== input.timezone) {
+      const zone = input.timezone ?? companyTimezone;
+      const name = zone ? timezoneLabel(zone) : "la empresa";
+      const ok = await modalConfirm(`Las checadas nuevas de esta sucursal se calcularán con la hora de ${name}. Los días ya registrados no cambian.`, {
+        title: "¿Cambiar la zona horaria?",
+      });
+      if (!ok) return false;
+    }
     const res = await withLoading(branch ? updateBranch(branch.id, input) : createBranch(input), "Guardando sucursal...");
     if (!res.success) {
       await showError(res);
@@ -102,6 +131,7 @@ export default function BranchForm({
             <FieldMany2one<Values> name="responsibleUserId" label="Responsable" options={userOptions} placeholder="Usuario encargado" />
             <FieldText<Values> name="phone" label="Teléfono" maxLength={30} inputMode="tel" />
             <FieldText<Values> name="email" label="Correo" maxLength={120} inputMode="email" />
+            <FieldSelect<Values> name="timezone" label="Zona horaria" options={zoneOptions} info={TIMEZONE_INFO} />
           </FormGroup>
 
           <FieldsAddress<Values> name="address" />

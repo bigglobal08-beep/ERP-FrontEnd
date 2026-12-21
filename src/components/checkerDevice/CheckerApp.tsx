@@ -13,6 +13,7 @@ import {
   type ICheckerSelf,
   type ICheckResult,
 } from "@/lib/adminEmployees/attendance";
+import { timezoneLabel } from "@/lib/adminEmployees/interface";
 import { activationSchema, normalizeActivationCode } from "@/schemas/attendance.schema";
 import { activateChecker, clearToken, fetchCheckerSelf, isRetryable, readToken, saveToken, sendCheck } from "./checkerApi";
 import { addLog, clearQueue, enqueueCheck, queuedChecks, readLog, removeQueued, type LogEntry } from "./offlineQueue";
@@ -150,7 +151,7 @@ function SettingsScreen({ self, log, onBack, onDeactivate }: { self: ICheckerSel
         <dt className="font-medium">Sucursal</dt>
         <dd>{self?.branch?.name ?? "—"}</dd>
         <dt className="font-medium">Zona horaria</dt>
-        <dd>{self?.timezone ?? "—"}</dd>
+        <dd>{self?.timezone ? timezoneLabel(self.timezone) : "—"}</dd>
       </dl>
       <section>
         <h2 className="mb-2 font-semibold">Checadas sin conexión que no se pudieron registrar</h2>

@@ -17,20 +17,23 @@ import type {
 import type { IDocumentSettings } from "@/lib/adminEmployees/documentSettings";
 import type { IDocType } from "@/lib/adminEmployees/records";
 import { DOCUMENTS_FIELD } from "@/lib/adminEmployees/documentSettings";
+import type { IFixedBonus } from "@/lib/adminEmployees/benefits";
 import type { ActionResponse } from "@/lib/definitions";
 import type { IModuleAccess } from "@/lib/tenantAuth/interface";
 import ApproversTab from "./ApproversTab";
+import { AttendanceBonusForm, VouchersForm } from "./BenefitsForms";
 import DocTypesTab from "./DocTypesTab";
 import DocumentsTab from "./DocumentsTab";
+import FixedBonusesTab from "./FixedBonusesTab";
 import HolidaysTab from "./HolidaysTab";
 import PayrollTab from "./PayrollTab";
 import PermissionTypesTab from "./PermissionTypesTab";
-import { AbsencesForm, ActsForm, AttendanceForm, GeneralForm, OvertimeForm, PenaltiesForm, PrepayrollForm } from "./RuleForms";
+import { AbsencesForm, ActsForm, AttendanceForm, CertificatesForm, GeneralForm, OvertimeForm, PenaltiesForm, PrepayrollForm } from "./RuleForms";
 import { SettingsSavedContext } from "./SettingsSection";
 import ShiftsTab from "./ShiftsTab";
 import VacationsForm from "./VacationsForm";
 
-type TabId = EmployeeSettingsSection | "holidays" | "shifts" | "permissionTypes" | "docTypes" | "documents";
+type TabId = EmployeeSettingsSection | "holidays" | "shifts" | "permissionTypes" | "docTypes" | "documents" | "fixedBonuses";
 
 const SECTION_TABS: { id: EmployeeSettingsSection; label: string }[] = [
   { id: "general", label: "General" },
@@ -42,7 +45,10 @@ const SECTION_TABS: { id: EmployeeSettingsSection; label: string }[] = [
   { id: "prepayroll", label: "Prenómina" },
   { id: "acts", label: "Actas de inasistencia" },
   { id: "penalties", label: "Penalizaciones" },
+  { id: "certificates", label: "Constancias" },
   { id: "approvers", label: "Aprobadores" },
+  { id: "vouchers", label: "Vales" },
+  { id: "attendanceBonus", label: "Bono de asistencia" },
 ];
 
 const CATALOG_TABS: { id: TabId; label: string }[] = [
@@ -50,10 +56,8 @@ const CATALOG_TABS: { id: TabId; label: string }[] = [
   { id: "shifts", label: "Turnos" },
   { id: "permissionTypes", label: "Tipos de permiso" },
   { id: "docTypes", label: "Tipos de documento" },
+  { id: "fixedBonuses", label: "Bonos fijos" },
 ];
-
-// Tolerancias por defecto de un turno nuevo si la pestaña Checador está oculta (valores de fábrica del back)
-const FALLBACK_TOLERANCES = { bonusEarlyMinutes: 5, lateToleranceMinutes: 10 };
 
 /**
  * Configuración de Administración de empleados: una pestaña por sección de reglas (cada una guarda solo la suya)
@@ -69,10 +73,12 @@ export default function EmployeeConfig({
   access,
   year,
   currentYear,
+  today,
   initialTab,
   approverRefs,
   documents,
   docTypes,
+  fixedBonuses,
 }: {
   settings: IEmployeeSettings;
   periods: ActionResponse<IPayPeriod[]>;
@@ -82,12 +88,15 @@ export default function EmployeeConfig({
   access: IModuleAccess;
   year: number;
   currentYear: number;
+  // Hoy en la zona de la empresa (YYYY-MM-DD)
+  today: string;
   initialTab?: string;
-  // Nombre y número de los aprobadores ya guardados
+  // Nombre y número de los empleados ya guardados (aprobadores y montos especiales de vales)
   approverRefs: IEmployeeRef[];
   // Formatos de incidencias; null si el campo documents está oculto para el usuario (no se pidieron)
   documents: ActionResponse<IDocumentSettings> | null;
   docTypes: ActionResponse<IDocType[]>;
+  fixedBonuses: ActionResponse<IFixedBonus[]>;
 }) {
   const router = useRouter();
   // Lo que regresó el back al guardar: no hace falta volver a pedir la configuración
@@ -127,7 +136,8 @@ export default function EmployeeConfig({
       {content}
     </div>
   );
-  const { general, payroll, attendance, absences, vacations, overtime, prepayroll, acts, penalties, approvers } = settings;
+  const { general, payroll, attendance, absences, vacations, overtime, prepayroll, acts, penalties, certificates, approvers, vouchers, attendanceBonus } =
+    settings;
 
   return (
     <SettingsSavedContext value={onSaved}>
@@ -168,11 +178,35 @@ export default function EmployeeConfig({
       <ConditionalRender cond={!!penalties && isVisible("penalties")}>
         {penalties && panel("penalties", <PenaltiesForm key={JSON.stringify(penalties)} values={penalties} editable={isEditable("penalties")} />)}
       </ConditionalRender>
+      <ConditionalRender cond={!!certificates && isVisible("certificates")}>
+        {certificates &&
+          panel("certificates", <CertificatesForm key={JSON.stringify(certificates)} values={certificates} editable={isEditable("certificates")} />)}
+      </ConditionalRender>
       <ConditionalRender cond={!!approvers && isVisible("approvers")}>
         {approvers &&
           panel(
             "approvers",
             <ApproversTab key={JSON.stringify(approvers)} values={approvers} editable={isEditable("approvers")} known={approverRefs} />,
+          )}
+      </ConditionalRender>
+      <ConditionalRender cond={!!vouchers && isVisible("vouchers")}>
+        {vouchers &&
+          panel(
+            "vouchers",
+            <VouchersForm
+              key={JSON.stringify(vouchers)}
+              values={vouchers}
+              editable={isEditable("vouchers")}
+              payrollFrequency={payroll?.frequency ?? null}
+              known={approverRefs}
+            />,
+          )}
+      </ConditionalRender>
+      <ConditionalRender cond={!!attendanceBonus && isVisible("attendanceBonus")}>
+        {attendanceBonus &&
+          panel(
+            "attendanceBonus",
+            <AttendanceBonusForm key={JSON.stringify(attendanceBonus)} values={attendanceBonus} editable={isEditable("attendanceBonus")} />,
           )}
       </ConditionalRender>
 
@@ -184,11 +218,7 @@ export default function EmployeeConfig({
         "shifts",
         <ShiftsTab
           shifts={shifts}
-          defaultTolerances={
-            attendance
-              ? { bonusEarlyMinutes: attendance.bonusEarlyMinutes, lateToleranceMinutes: attendance.lateToleranceMinutes }
-              : FALLBACK_TOLERANCES
-          }
+          today={today}
           canCreate={access.create}
           canUpdate={access.update}
         />,
@@ -202,6 +232,7 @@ export default function EmployeeConfig({
       </ConditionalRender>
       {panel("docTypes", <DocTypesTab types={docTypes} canCreate={access.create} canUpdate={access.update} />)}
       {panel("permissionTypes", <PermissionTypesTab types={permissionTypes} canCreate={access.create} canUpdate={access.update} />)}
+      {panel("fixedBonuses", <FixedBonusesTab bonuses={fixedBonuses} canCreate={access.create} canUpdate={access.update} />)}
     </SettingsSavedContext>
   );
 }

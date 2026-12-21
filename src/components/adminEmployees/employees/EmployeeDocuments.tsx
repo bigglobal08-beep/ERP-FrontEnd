@@ -43,7 +43,7 @@ import {
   type IEmployeeDoc,
   type IGeneratedDoc,
 } from "@/lib/adminEmployees/records";
-import { absenceActHref, penaltyHref } from "@/lib/adminEmployees/routes";
+import { absenceActHref, certificateHref, penaltyHref } from "@/lib/adminEmployees/routes";
 import type { ActionResponse } from "@/lib/definitions";
 import type { IModuleAccess } from "@/lib/tenantAuth/interface";
 import {
@@ -317,11 +317,13 @@ function GeneratedDocs({
   docs,
   canSeeActs,
   canSeePenalties,
+  canSeeCertificates,
   onOpen,
 }: {
   docs: IGeneratedDoc[];
   canSeeActs: boolean;
   canSeePenalties: boolean;
+  canSeeCertificates: boolean;
   onOpen: (doc: IGeneratedDoc) => void;
 }) {
   return (
@@ -366,6 +368,12 @@ function GeneratedDocs({
                           Ver penalización
                         </PendingLink>
                       )}
+                      {doc.source.type === "certificate" && canSeeCertificates && (
+                        <PendingLink href={certificateHref(doc.source.id)} className="btn btn-ghost btn-xs">
+                          <FileText className="size-3.5" aria-hidden="true" />
+                          Ver constancia
+                        </PendingLink>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -389,6 +397,7 @@ export default function EmployeeDocuments({
   timeZone,
   canSeeActs = false,
   canSeePenalties = false,
+  canSeeCertificates = false,
 }: {
   employeeId: string;
   initial: ActionResponse<IEmployeeDoc[]>;
@@ -399,6 +408,8 @@ export default function EmployeeDocuments({
   canSeeActs?: boolean;
   // Permiso de ver penalizaciones ("Ver penalización" en los documentos generados)
   canSeePenalties?: boolean;
+  // Permiso de ver constancias ("Ver constancia" en los documentos generados)
+  canSeeCertificates?: boolean;
 }) {
   const [docs, setDocs] = useState(initial.data ?? []);
   const [generated, setGenerated] = useState(() => generatedDocsOf(initial.dataExtra));
@@ -586,7 +597,7 @@ export default function EmployeeDocuments({
         </ul>
       )}
 
-      <GeneratedDocs docs={generated} canSeeActs={canSeeActs} canSeePenalties={canSeePenalties} onOpen={(doc) => void openGenerated(doc)} />
+      <GeneratedDocs docs={generated} canSeeActs={canSeeActs} canSeePenalties={canSeePenalties} canSeeCertificates={canSeeCertificates} onOpen={(doc) => void openGenerated(doc)} />
 
       {adding && (
         <AddDocDialog

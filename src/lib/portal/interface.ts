@@ -5,7 +5,7 @@ import type { SignatureSlot } from "@/lib/adminEmployees/permits";
 export interface INotification {
   id: string;
   kind: "signature" | "result";
-  ref: { type: "permit" | "vacation" | "overtime" | "absenceAct" | "penalty"; id: string };
+  ref: { type: "permit" | "vacation" | "overtime" | "absenceAct" | "penalty" | "certificate"; id: string };
   // employee: horas extras que capturó su líder y le toca firmar
   slot: SignatureSlot | null;
   title: string;
@@ -41,6 +41,9 @@ export const myAbsenceActPdfHref = (id: string) => `${myAbsenceActHref(id)}/pdf`
 /** Penalización vista por uno de sus firmantes (solo lectura, leer y firmar). */
 export const myPenaltyHref = (id: string) => `/app/me/penalties/${encodeURIComponent(id)}`;
 export const myPenaltyPdfHref = (id: string) => `${myPenaltyHref(id)}/pdf`;
+/** Constancia vista por uno de sus firmantes (solo lectura, leer y firmar). */
+export const myCertificateHref = (id: string) => `/app/me/certificates/${encodeURIComponent(id)}`;
+export const myCertificatePdfHref = (id: string) => `${myCertificateHref(id)}/pdf`;
 
 export const PORTAL_LINKS = [
   { label: "Mis permisos", route: MY_PERMITS_PATH },

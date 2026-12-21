@@ -10,6 +10,7 @@ import type {
   IShift,
   PermissionTypeInput,
   ShiftInput,
+  ShiftUpdateInput,
 } from "@/lib/adminEmployees/interface";
 import {
   isDocumentFormat,
@@ -83,7 +84,7 @@ export async function createShift(data: ShiftInput) {
 }
 
 // Archivar = { active: false } (no hay eliminar)
-export async function updateShift(id: string, data: Partial<ShiftInput>) {
+export async function updateShift(id: string, data: ShiftUpdateInput) {
   return runAction(() => apiRequest<IShift>("PATCH", `${BASE}/shifts/${pathId(id)}`, { body: { ...data } }), revalidate);
 }
 

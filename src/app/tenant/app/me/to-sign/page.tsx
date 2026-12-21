@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import {
   fetchAbsenceActsToSign,
+  fetchCertificatesToSign,
   fetchOvertimeToSign,
   fetchPenaltiesToSign,
   fetchPermitsToSign,
@@ -10,6 +11,7 @@ import {
   findMyVacation,
 } from "@/app/actions/portal-actions";
 import AbsenceActsToSign from "@/components/portal/AbsenceActsToSign";
+import CertificatesToSign from "@/components/portal/CertificatesToSign";
 import OvertimeToSign from "@/components/portal/OvertimeToSign";
 import PenaltiesToSign from "@/components/portal/PenaltiesToSign";
 import ToSignScreen from "@/components/portal/ToSignScreen";
@@ -26,15 +28,16 @@ async function ToSignView({ searchParams }: { searchParams: Promise<RawSearchPar
   const { open } = parsePermitFilters(params);
   // ?ref=vacation u overtime: el aviso de la campana es de unas vacaciones o de horas extras (si no, de un permiso)
   const ref = Array.isArray(params.ref) ? params.ref[0] : params.ref;
-  // ?ref=absenceAct y ?ref=penalty solo eligen la pestaña (se abren en su propia página)
+  // ?ref=absenceAct, penalty y certificate solo eligen la pestaña (se abren en su propia página)
   const tab: ToSignTab =
-    ref === "vacation" ? "vacations" : ref === "overtime" ? "overtime" : ref === "absenceAct" ? "absenceActs" : ref === "penalty" ? "penalties" : "permits";
-  const [permits, vacations, overtime, acts, penalties, openedPermit, openedVacation, openedOvertime, timeZone] = await Promise.all([
+    ref === "vacation" ? "vacations" : ref === "overtime" ? "overtime" : ref === "absenceAct" ? "absenceActs" : ref === "penalty" ? "penalties" : ref === "certificate" ? "certificates" : "permits";
+  const [permits, vacations, overtime, acts, penalties, certificates, openedPermit, openedVacation, openedOvertime, timeZone] = await Promise.all([
     fetchPermitsToSign(),
     fetchVacationsToSign(),
     fetchOvertimeToSign(),
     fetchAbsenceActsToSign(),
     fetchPenaltiesToSign(),
+    fetchCertificatesToSign(),
     open && tab === "permits" ? findMyPermit(open) : null,
     open && tab === "vacations" ? findMyVacation(open) : null,
     open && tab === "overtime" ? findMyOvertime(open) : null,
@@ -52,6 +55,7 @@ async function ToSignView({ searchParams }: { searchParams: Promise<RawSearchPar
         overtime: overtime.data?.length ?? 0,
         absenceActs: acts.data?.length ?? 0,
         penalties: penalties.data?.length ?? 0,
+        certificates: certificates.data?.length ?? 0,
       }}
       panes={{
         permits: (
@@ -83,6 +87,7 @@ async function ToSignView({ searchParams }: { searchParams: Promise<RawSearchPar
         ),
         absenceActs: <AbsenceActsToSign acts={acts.data ?? []} error={acts.success ? null : acts.message} />,
         penalties: <PenaltiesToSign penalties={penalties.data ?? []} error={penalties.success ? null : penalties.message} />,
+        certificates: <CertificatesToSign certificates={certificates.data ?? []} error={certificates.success ? null : certificates.message} />,
       }}
     />
   );

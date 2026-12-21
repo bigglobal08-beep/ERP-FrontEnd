@@ -2,13 +2,21 @@ import { z } from "zod";
 import type {
   DepartmentInput,
   EmployeeInput,
+  EmployeeScheduleInput,
   IDepartment,
   IEmployee,
   IPosition,
   PositionInput,
 } from "@/lib/adminEmployees/interface";
 import type { IPhone } from "@/lib/companies/interface";
-import { isBusinessDate } from "./employee-settings.schema";
+import {
+  checkShiftDays,
+  isBusinessDate,
+  shiftDaysValueSchema,
+  toShiftDayInputs,
+  toShiftDayValues,
+  type ShiftDayValues,
+} from "./employee-settings.schema";
 
 // Mismas reglas que el validador del back (employees.validator.ts)
 
@@ -83,6 +91,52 @@ const emergencyContactSchema = z
   })
   .refine(checkPhone, { path: ["phone"], message: "El teléfono debe tener 10 dígitos" });
 
+// ---- Horario (turno o personalizado) ----
+
+/** shift = sigue un turno; custom = horario personalizado; none = no se captura aquí (edición del empleado). */
+export const SCHEDULE_MODES = ["shift", "custom", "none"] as const;
+export type ScheduleMode = (typeof SCHEDULE_MODES)[number];
+
+export const SCHEDULE_MODE_OPTIONS = [
+  { value: "shift", label: "Turno" },
+  { value: "custom", label: "Personalizado" },
+];
+
+export const SCHEDULE_REQUIRED = "Asígnale un horario: elige un turno o captura un horario personalizado";
+
+/** Con turno pide el turno; personalizado, las reglas de los días. `daysField` es donde están los días. */
+function checkSchedule(
+  value: { scheduleMode: ScheduleMode; shiftId: string | null },
+  days: ShiftDayValues[],
+  daysField: string,
+  ctx: z.RefinementCtx,
+) {
+  if (value.scheduleMode === "shift" && !value.shiftId) {
+    ctx.addIssue({ code: "custom", path: ["shiftId"], message: SCHEDULE_REQUIRED });
+  }
+  if (value.scheduleMode === "custom") checkShiftDays(days, ctx, [daysField], "El horario debe tener al menos un día laborable");
+}
+
+/** Cambio de horario de un empleado (PUT /employees/{id}/schedule): desde hoy o después. */
+export const scheduleChangeSchema = (today: string) =>
+  z
+    .object({
+      from: requiredDate("Indica desde cuándo aplica").refine((value) => value >= today, "El cambio de horario aplica de hoy en adelante"),
+      scheduleMode: z.enum(SCHEDULE_MODES),
+      shiftId: optionalId,
+      days: shiftDaysValueSchema,
+    })
+    .superRefine((value, ctx) => checkSchedule(value, value.days, "days", ctx));
+
+export type ScheduleChangeSchemaInput = z.input<ReturnType<typeof scheduleChangeSchema>>;
+export type ScheduleChangeSchemaType = z.output<ReturnType<typeof scheduleChangeSchema>>;
+
+export const toScheduleChangeInput = (values: ScheduleChangeSchemaType): EmployeeScheduleInput => ({
+  from: values.from,
+  shiftId: values.scheduleMode === "shift" ? values.shiftId : null,
+  days: values.scheduleMode === "custom" ? toShiftDayInputs(values.days) : null,
+});
+
 // ---- Empleado ----
 
 export const employeeSchema = z
@@ -113,6 +167,9 @@ export const employeeSchema = z
     positionId: optionalId,
     branchId: optionalId,
     shiftId: optionalId,
+    // Solo en el alta (en la edición es "none": el horario se cambia en su pestaña)
+    scheduleMode: z.enum(SCHEDULE_MODES),
+    customDays: shiftDaysValueSchema,
     hireDate: requiredDate("Captura la fecha de ingreso"),
     dailyWage: z
       .number({ error: "Captura un número" })
@@ -124,7 +181,8 @@ export const employeeSchema = z
     reportsParticipation: z.object({ active: z.boolean(), since: optionalDate }),
     userId: z.string(),
   })
-  .refine(checkPhone, { path: ["phone"], message: "El teléfono debe tener 10 dígitos" });
+  .refine(checkPhone, { path: ["phone"], message: "El teléfono debe tener 10 dígitos" })
+  .superRefine((value, ctx) => checkSchedule(value, value.customDays, "customDays", ctx));
 
 export type EmployeeSchemaInput = z.input<typeof employeeSchema>;
 export type EmployeeSchemaType = z.output<typeof employeeSchema>;
@@ -149,6 +207,8 @@ export const toEmployeeValues = (employee?: IEmployee | null, access: Record<str
   positionId: employee?.positionId ?? null,
   branchId: employee?.branchId ?? null,
   shiftId: employee?.shiftId ?? null,
+  scheduleMode: employee ? "none" : "shift",
+  customDays: toShiftDayValues(null),
   hireDate: employee?.hireDate ?? (employee && access.hireDate === "hidden" ? HIDDEN_FILLERS.hireDate : ""),
   dailyWage: employee?.dailyWage ?? null,
   payrollKey: employee?.payrollKey ?? "",
@@ -178,7 +238,8 @@ export const toEmployeeInput = (values: EmployeeSchemaType): EmployeeInput => ({
   departmentId: values.departmentId,
   positionId: values.positionId,
   branchId: values.branchId,
-  shiftId: values.shiftId,
+  shiftId: values.scheduleMode === "shift" ? values.shiftId : null,
+  customDays: values.scheduleMode === "custom" ? toShiftDayInputs(values.customDays) : null,
   hireDate: values.hireDate,
   dailyWage: values.dailyWage,
   payrollKey: orNull(values.payrollKey),

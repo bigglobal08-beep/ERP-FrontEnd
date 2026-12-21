@@ -28,6 +28,8 @@ import {
   type IUserOption,
 } from "@/lib/adminEmployees/interface";
 import { employeeHref } from "@/lib/adminEmployees/routes";
+import EmployeeSchedule from "@/components/adminEmployees/schedules/EmployeeSchedule";
+import SchedulePicker, { type ScheduleShiftOption } from "@/components/adminEmployees/schedules/SchedulePicker";
 import EmployeeDocuments from "./EmployeeDocuments";
 import {
   changedFields,
@@ -38,11 +40,16 @@ import {
   type EmployeeSchemaInput,
   type EmployeeSchemaType,
 } from "@/schemas/employee.schema";
+import { mapShiftDayField } from "@/schemas/employee-settings.schema";
 
 type Values = EmployeeSchemaInput;
 
-// Los errores del teléfono llegan por subcampo (phone.e164Number): se marcan en el campo de texto
-const mapField = (field: string) => field.replace(/^((?:emergencyContacts\.\d+\.)?phone)\..+$/, "$1");
+// Los errores del teléfono llegan por subcampo (phone.e164Number): se marcan en el campo de texto. Los de la comida
+// del horario (customDays.0.lunch.start), en sus dos horas
+const mapField = (field: string) => mapShiftDayField(field.replace(/^((?:emergencyContacts\.\d+\.)?phone)\..+$/, "$1"));
+
+// En la edición el horario no va en el PATCH: se cambia en su pestaña (PUT /employees/{id}/schedule)
+const SCHEDULE_FIELDS = ["shiftId", "customDays"];
 
 const newContact = () => ({ name: "", kinship: "", phone: "", phoneOriginal: null });
 
@@ -72,6 +79,8 @@ export default function EmployeeForm({
   canEdit,
   fieldAccess,
   records,
+  scheduleShifts,
+  today,
 }: {
   employee?: IEmployee;
   options: IEmployeeFormOptions;
@@ -84,6 +93,10 @@ export default function EmployeeForm({
   fieldAccess: FieldAccess;
   // Expediente (pestaña Documentos): solo en un empleado que ya existe y con permiso de leerlo
   records?: ComponentProps<typeof EmployeeDocuments> | null;
+  // Turnos activos para el horario (con sus días si el usuario puede ver la Configuración)
+  scheduleShifts: ScheduleShiftOption[];
+  // Hoy en la zona de la empresa (YYYY-MM-DD)
+  today: string;
 }) {
   const isCreate = !employee;
   const router = useRouter();
@@ -105,22 +118,26 @@ export default function EmployeeForm({
     options.positions.filter((position) => position.departmentId === departmentId),
     employee?.position && employee.departmentId === departmentId ? employee.position : null,
   );
-  const shiftOptions = options.shifts.map((shift) => ({ value: shift.id, label: shift.name }));
   const branchOptions = options.branches.map((branch) => ({ value: branch.id, label: branch.name, hint: branch.code }));
   const userOptions: Many2oneOption[] = [
     { value: NO_USER, label: "Sin usuario" },
     ...(users ?? []).map((user) => ({ value: user.id, label: user.name, hint: user.email })),
   ];
 
-  const restricted = Object.keys(fieldAccess);
+  const restricted = isCreate ? Object.keys(fieldAccess) : [...Object.keys(fieldAccess), ...SCHEDULE_FIELDS];
   const tabs: FormTab[] = [
     { id: "general", label: "Datos generales" },
     { id: "job", label: "Puesto y nómina" },
+    // Permiso del campo Horario (shiftId): oculto = sin pestaña; solo lectura = sin "Cambiar horario"
+    { id: "schedule", label: "Horario", hidden: fieldAccess.shiftId === "hidden" },
     { id: "contacts", label: "Contactos de emergencia", hidden: fieldAccess.emergencyContacts === "hidden" },
     { id: "access", label: "Acceso", hidden: fieldAccess.userId === "hidden" },
     { id: "documents", label: "Documentos", hidden: isCreate || !records },
   ];
   const onDocuments = tab === "documents" && !!records;
+  // En la edición, el horario va fuera del formulario general (guarda por su lado)
+  const onSchedule = tab === "schedule" && !isCreate;
+  const outside = onDocuments || onSchedule;
 
   const onSubmit = async (values: EmployeeSchemaType) => {
     const input = toEmployeeInput(values);
@@ -152,7 +169,7 @@ export default function EmployeeForm({
     <>
       {/* En Documentos el formulario se oculta sin desmontarse: no se pierden cambios sin guardar ni aplican sus
           botones Editar / Guardar / Cancelar (el expediente guarda cada acción por separado) */}
-      <div hidden={onDocuments}>
+      <div hidden={outside}>
       <FormLayout
         methods={methods}
         onSubmit={onSubmit}
@@ -215,13 +232,6 @@ export default function EmployeeForm({
               <ConditionalRender cond={withBranches}>
                 <FieldMany2one<Values> name="branchId" label="Sucursal" options={branchOptions} allowClear />
               </ConditionalRender>
-              <FieldMany2one<Values>
-                name="shiftId"
-                label="Turno"
-                options={shiftOptions}
-                allowClear
-                info="Horario que se usa para el checador, retardos y faltas."
-              />
               <FieldDate<Values>
                 name="hireDate"
                 label="Fecha de ingreso *"
@@ -256,6 +266,17 @@ export default function EmployeeForm({
               </ConditionalRender>
             </FormGroup>
           </div>
+
+          {/* Solo en el alta: en la edición la pestaña Horario va fuera del formulario */}
+          <ConditionalRender cond={isCreate}>
+            <div className={tab === "schedule" ? "flex flex-col gap-2" : "hidden"}>
+              <h3 className="border-base-300 flex items-center gap-1 border-b pb-1 text-base font-semibold">Horario *</h3>
+              <p className="text-base-content/70 text-sm">
+                Obligatorio. Aplica desde la fecha de ingreso y se usa para el checador, retardos, faltas, prenómina, vales y bonos.
+              </p>
+              <SchedulePicker<Values> shifts={scheduleShifts} daysName="customDays" />
+            </div>
+          </ConditionalRender>
 
           <div className={tab === "contacts" ? "" : "hidden"}>
             <FieldRestricted name="emergencyContacts">
@@ -313,6 +334,18 @@ export default function EmployeeForm({
         <div className="flex flex-col gap-2">
           <FormTabs tabs={tabs} value={tab} onChange={setTab} />
           <EmployeeDocuments {...records} />
+        </div>
+      )}
+
+      {onSchedule && employee && (
+        <div className="flex flex-col gap-2">
+          <FormTabs tabs={tabs} value={tab} onChange={setTab} />
+          <EmployeeSchedule
+            employee={employee}
+            shifts={scheduleShifts}
+            today={today}
+            canEdit={canEdit && fieldAccess.shiftId !== "readonly"}
+          />
         </div>
       )}
 

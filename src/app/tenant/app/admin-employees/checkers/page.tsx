@@ -1,12 +1,14 @@
 import { Suspense } from "react";
 import { fetchCheckers } from "@/app/actions/attendance-actions";
 import { fetchEmployeeFormOptions } from "@/app/actions/employees-actions";
+import { fetchBranches } from "@/app/actions/branches-actions";
 import CheckersScreen from "@/components/adminEmployees/checkers/CheckersScreen";
 import LoadingPage from "@/components/ui/LoadingPage";
 import StateMessage from "@/components/ui/StateMessage";
-import { companyTimeZone } from "@/lib/adminEmployees/companyTimeZone";
+import { companyTimeZoneOrNull } from "@/lib/adminEmployees/companyTimeZone";
 import { CHECKERS_PERMISSION, EMPLOYEES_MODULE } from "@/lib/adminEmployees/routes";
-import { BRANCHES_MODULE } from "@/lib/branches/routes";
+import { BRANCHES_MODULE, BRANCHES_PATH } from "@/lib/branches/routes";
+import { DEFAULT_TIMEZONE } from "@/lib/adminEmployees/attendance";
 import type { RawSearchParams } from "@/lib/listParams";
 import { moduleAccess } from "@/lib/tenantAuth/access";
 import { getCurrentTenantUser } from "@/lib/tenantSession";
@@ -22,18 +24,39 @@ async function CheckersView({ searchParams }: { searchParams: Promise<RawSearchP
   const access = moduleAccess(user, CHECKERS_PERMISSION);
   if (!access.read) return <StateMessage variant="forbidden" message="No tienes permiso para ver los checadores." />;
   const withBranches = modules.some((module) => module.key === BRANCHES_MODULE);
+  // Con permiso de ver Sucursales se piden ahí: traen su zona horaria (form-options solo trae el nombre)
+  const branchesAccess = withBranches ? moduleAccess(user, BRANCHES_MODULE) : null;
 
-  const [checkers, optionsRes, timeZone] = await Promise.all([
+  const [checkers, optionsRes, branchesRes, companyZone] = await Promise.all([
     fetchCheckers({ active: first(params.active) !== "false", branchId: first(params.branchId) || undefined }),
-    withBranches ? fetchEmployeeFormOptions() : null,
-    companyTimeZone(),
+    withBranches && !branchesAccess?.read ? fetchEmployeeFormOptions() : null,
+    branchesAccess?.read ? fetchBranches({ active: true }) : null,
+    companyTimeZoneOrNull(),
   ]);
-  // Sucursales activas para el select. Las opciones piden permiso de ver Empleados: sin él, las sucursales que ya
-  // usan los checadores de la lista
-  const used = new Map((checkers.data ?? []).flatMap((checker) => (checker.branch ? [[checker.branch.id, checker.branch] as const] : [])));
-  const branches = !withBranches ? [] : optionsRes?.success ? (optionsRes.data?.branches ?? []) : [...used.values()];
+  const list = checkers.data ?? [];
+  // Sin permiso de ver la Configuración, la zona de la empresa es la de un checador sin sucursal (si hay)
+  const companyTimezone = companyZone ?? list.find((checker) => !checker.branch && checker.timezone)?.timezone ?? null;
+  // Sucursales activas para el select. Sin permiso de ver Sucursales ni Empleados, las que ya usan los checadores
+  // de la lista. timezone undefined = no se sabe (se ve al guardar)
+  const used = new Map(list.flatMap((checker) => (checker.branch ? [[checker.branch.id, checker.branch] as const] : [])));
+  const branches = !withBranches
+    ? []
+    : branchesRes?.success
+      ? (branchesRes.data ?? []).map((branch) => ({ id: branch.id, name: branch.name, timezone: branch.timezone ?? null }))
+      : optionsRes?.success
+        ? (optionsRes.data?.branches ?? [])
+        : [...used.values()];
 
-  return <CheckersScreen checkers={checkers} branches={branches} access={access} timeZone={timeZone} />;
+  return (
+    <CheckersScreen
+      checkers={checkers}
+      branches={branches}
+      access={access}
+      timeZone={companyTimezone ?? DEFAULT_TIMEZONE}
+      companyTimezone={companyTimezone}
+      branchesHref={branchesAccess?.update ? BRANCHES_PATH : null}
+    />
+  );
 }
 
 // Se sirve en <slug>.<dominio>/app/admin-employees/checkers por el rewrite de proxy.ts

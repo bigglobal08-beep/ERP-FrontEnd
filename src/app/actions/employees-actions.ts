@@ -5,6 +5,7 @@ import type {
   EmployeeGender,
   EmployeeInput,
   EmployeeListRole,
+  EmployeeScheduleInput,
   EmployeeStatus,
   IDepartment,
   IEmployee,
@@ -40,6 +41,8 @@ export async function fetchEmployees(args: {
   branchId?: string;
   gender?: EmployeeGender;
   role?: EmployeeListRole;
+  // Solo los que no tienen horario
+  withoutSchedule?: boolean;
 }) {
   return runAction(() => apiRequest<IEmployee[]>("GET", `${BASE}/employees`, { query: args }));
 }
@@ -69,6 +72,17 @@ export async function createEmployee(data: EmployeeInput) {
 
 export async function updateEmployee(id: string, data: Partial<EmployeeInput>) {
   return runAction(() => apiRequest<IEmployee>("PATCH", `${BASE}/employees/${pathId(id)}`, { body: data }), employeesPage);
+}
+
+/** Cambia o programa el horario desde `from` (hoy o después): un turno o uno personalizado. Responde el empleado. */
+export async function setEmployeeSchedule(id: string, data: EmployeeScheduleInput) {
+  return runAction(() => apiRequest<IEmployee>("PUT", `${BASE}/employees/${pathId(id)}/schedule`, { body: { ...data } }), employeesPage);
+}
+
+/** Cancela un cambio de horario programado (409 si ya está vigente). */
+export async function cancelEmployeeScheduleChange(id: string, from: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) return { success: false, status: 400, message: "La fecha no es válida" } as ActionResponse<IEmployee>;
+  return runAction(() => apiRequest<IEmployee>("DELETE", `${BASE}/employees/${pathId(id)}/schedule/${from}`), employeesPage);
 }
 
 export async function terminateEmployee(id: string, data: { date: string; type: TerminationType; reason: string }) {

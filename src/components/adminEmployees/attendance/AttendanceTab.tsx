@@ -4,37 +4,23 @@ import { Plus } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
-import toast from "react-hot-toast";
-import { addManualCheck } from "@/app/actions/attendance-actions";
-import FieldDate from "@/components/ui/form/FieldDate";
 import FieldMany2one, { type Many2oneOption } from "@/components/ui/form/FieldMany2one";
-import FieldText from "@/components/ui/form/FieldText";
-import FieldTextarea from "@/components/ui/form/FieldTextarea";
-import FormLayout from "@/components/ui/form/FormLayout";
-import InfoTip from "@/components/ui/form/InfoTip";
 import Pagination from "@/components/ui/list/Pagination";
-import FormDialog from "@/components/ui/modal/FormDialog";
-import { modalConfirm, withLoading } from "@/components/ui/modal/modal";
 import { PendingSwap, usePendingNavigation } from "@/components/ui/navigation/PendingNavigation";
 import { TableSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StateMessage from "@/components/ui/StateMessage";
-import useActionError from "@/hooks/useActionError";
-import useZodForm from "@/hooks/useZodForm";
 import {
-  ABSENCE_CANCELLED_TOAST,
   checkStatusLabel,
   DAY_COLUMNS,
   formatTimeIn,
   TONE_TEXT,
-  todayIn,
-  zonedIso,
   type IAttendanceDay,
   type IAttendanceSummary,
 } from "@/lib/adminEmployees/attendance";
 import { formatShortDate, type IEmployeeFormOptions } from "@/lib/adminEmployees/interface";
-import { manualCheckSchema, type ManualCheckSchemaInput, type ManualCheckSchemaType } from "@/schemas/attendance.schema";
 import { searchEmployeeOptions, toEmployeeOption } from "../employeeOptions";
-import CheckDayPanel from "./CheckDayPanel";
+import CheckDayPanel, { DayZoneChip } from "./CheckDayPanel";
+import ManualCheckDialog from "./ManualCheckDialog";
 
 type Filters = Pick<IEmployeeFormOptions, "departments" | "branches">;
 
@@ -50,14 +36,14 @@ function SummaryText({ summary }: { summary: IAttendanceSummary }) {
   return <span className="text-sm">{items.join(" · ")}</span>;
 }
 
-// Hora de la primera checada vigente de ese tipo, con el color de su estado
+// Hora de la primera checada vigente de ese tipo, con el color de su estado. En la zona con que se calculó el día
 function CheckCell({ day, type, timeZone }: { day: IAttendanceDay; type: string; timeZone: string }) {
   const check = day.checks.find((item) => item.type === type && !item.voided);
   if (!check) return <span className="text-base-content/40">—</span>;
   const status = checkStatusLabel(check);
   return (
     <span className={`font-medium tabular-nums ${status ? TONE_TEXT[status.tone] : ""}`} title={status?.label}>
-      {formatTimeIn(check.timestamp, timeZone)}
+      {formatTimeIn(check.timestamp, day.timezone || timeZone)}
     </span>
   );
 }
@@ -148,55 +134,6 @@ function AttendanceFilters({ filters, range, knownEmployees }: { filters: Filter
   );
 }
 
-/** Checada manual de RH: la hora se arma con la zona de la empresa. Responde el día ya reclasificado. */
-function ManualCheckDialog({ timeZone, onClose, onDone }: { timeZone: string; onClose: () => void; onDone: (day: IAttendanceDay) => void }) {
-  const methods = useZodForm(manualCheckSchema, {
-    defaultValues: { employeeId: null as unknown as string, date: todayIn(timeZone), time: "", reason: "" },
-  });
-  // timestamp del back = la hora capturada
-  const showError = useActionError(methods.setError, (field) => (field === "timestamp" ? "time" : field));
-
-  const onSubmit = async (values: ManualCheckSchemaType) => {
-    const ok = await modalConfirm("¿Seguro que quieres agregar esta checada?");
-    if (!ok) return false;
-    const res = await withLoading(
-      addManualCheck({ employeeId: values.employeeId, timestamp: zonedIso(values.date, values.time, timeZone), reason: values.reason }),
-      "Agregando checada...",
-    );
-    if (!res.success || !res.data) {
-      await showError(res);
-      return false;
-    }
-    toast.success(res.message);
-    toast(ABSENCE_CANCELLED_TOAST);
-    onDone(res.data);
-  };
-
-  return (
-    <FormDialog title="Agregar checada" onClose={onClose}>
-      <FormLayout methods={methods} onSubmit={onSubmit} errorMode="inline" guardUnsaved={false}>
-        <p className="text-base-content/70 mb-2 flex items-start gap-1 text-sm">
-          La checada va al día de su turno y el día se vuelve a clasificar.
-          <InfoTip text="La checada va al día de su turno y el día se vuelve a clasificar. No se pueden agregar checadas en periodos con la prenómina cerrada." />
-        </p>
-        <FieldMany2one<ManualCheckSchemaInput>
-          name="employeeId"
-          label="Empleado *"
-          options={[]}
-          loadOptions={searchEmployeeOptions}
-          placeholder="Buscar por nombre o número"
-        />
-        <div className="grid gap-x-3 sm:grid-cols-2">
-          <FieldDate<ManualCheckSchemaInput> name="date" label="Fecha *" max={todayIn(timeZone)} />
-          <FieldText<ManualCheckSchemaInput> name="time" label="Hora *" type="time" />
-        </div>
-        <FieldTextarea<ManualCheckSchemaInput> name="reason" label="Motivo *" maxLength={250} hint="De 3 a 250 caracteres" />
-        <button type="submit" className="btn btn-neutral btn-sm mt-2">Agregar</button>
-      </FormLayout>
-    </FormDialog>
-  );
-}
-
 /** Un renglón por empleado y día laboral. Al abrirlo, el panel con todas sus checadas. */
 export default function AttendanceTab({
   days,
@@ -261,7 +198,10 @@ export default function AttendanceTab({
                 <tbody>
                   {days.map((day) => (
                     <tr key={day.id} className="hover:bg-base-200 cursor-pointer" onClick={() => setOpen(day)}>
-                      <td className="whitespace-nowrap">{formatShortDate(day.date)}</td>
+                      <td className="whitespace-nowrap">
+                        {formatShortDate(day.date)}
+                        <DayZoneChip day={day} companyTimeZone={timeZone} />
+                      </td>
                       <td>
                         <button type="button" className="link link-hover text-left font-medium" onClick={() => setOpen(day)}>
                           #{day.employee.employeeNumber} {day.employee.name}
@@ -285,7 +225,7 @@ export default function AttendanceTab({
         )}
       </PendingSwap>
 
-      {open && <CheckDayPanel key={open.id} day={open} timeZone={timeZone} canVoid={canVoid} onClose={() => setOpen(null)} />}
+      {open && <CheckDayPanel key={open.id} day={open} timeZone={timeZone} canVoid={canVoid} canAdd={canAdd} onClose={() => setOpen(null)} />}
       {adding && (
         <ManualCheckDialog
           timeZone={timeZone}

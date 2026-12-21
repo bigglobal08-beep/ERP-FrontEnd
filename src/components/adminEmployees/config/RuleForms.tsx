@@ -5,9 +5,11 @@ import FieldChoice from "@/components/ui/form/FieldChoice";
 import FieldNumber from "@/components/ui/form/FieldNumber";
 import FieldSelect from "@/components/ui/form/FieldSelect";
 import FieldText from "@/components/ui/form/FieldText";
+import FieldWrapper from "@/components/ui/form/FieldWrapper";
 import FormGroup from "@/components/ui/form/FormGroup";
 import useZodForm from "@/hooks/useZodForm";
-import { useWatch } from "react-hook-form";
+import { Plus, Trash2 } from "lucide-react";
+import { useController, useWatch } from "react-hook-form";
 import {
   GRID_FREQUENCIES,
   PENALTY_PERIOD_OPTIONS,
@@ -23,6 +25,7 @@ import {
   absencesSchema,
   actsSchema,
   attendanceSchema,
+  certificatesSchema,
   generalSchema,
   overtimeSchema,
   penaltiesSchema,
@@ -291,6 +294,82 @@ export function PenaltiesForm({ values, editable }: FormProps<"penalties">) {
         <FieldNumber<Values> name="lates.thenEach" label="Retardos para las siguientes del mismo periodo *" widget="integer" hint="De 1 a 30" />
       </FormGroup>
       <p className="text-base-content/70 mt-2 text-sm">{example}</p>
+    </SectionForm>
+  );
+}
+
+// ---- Constancias ----
+
+/** Catálogo de artículos: un renglón editable por artículo, con agregar y quitar. */
+function ArticlesField({ editable }: { editable: boolean }) {
+  const {
+    field: { value, onChange },
+    fieldState: { error },
+  } = useController<SettingsSectionValues<"certificates">, "articles">({ name: "articles" });
+  const articles = value ?? [];
+  const set = (index: number, text: string) => onChange(articles.map((article, i) => (i === index ? text : article)));
+
+  return (
+    <FieldWrapper name="articles" label="Artículos del reglamento" info="Se eligen al crear la constancia; ej. Artículo 12, fracción III" error={error?.message}>
+      <div className="flex flex-col gap-2">
+        {!articles.length && <p className="text-base-content/60 text-sm">Sin artículos.</p>}
+        {articles.map((article, index) => (
+          <div key={index} className="flex items-center gap-2">
+            <input
+              aria-label={`Artículo ${index + 1}`}
+              className="input input-sm w-full"
+              value={article}
+              maxLength={300}
+              disabled={!editable}
+              placeholder="Ej. Artículo 12, fracción III"
+              onChange={(event) => set(index, event.target.value)}
+            />
+            {editable && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm btn-square text-error"
+                aria-label={`Quitar artículo ${index + 1}`}
+                onClick={() => onChange(articles.filter((_, i) => i !== index))}
+              >
+                <Trash2 className="size-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        ))}
+        {editable && articles.length < 200 && (
+          <button type="button" className="btn btn-ghost btn-sm self-start" onClick={() => onChange([...articles, ""])}>
+            <Plus className="size-4" aria-hidden="true" />
+            Agregar artículo
+          </button>
+        )}
+      </div>
+    </FieldWrapper>
+  );
+}
+
+export function CertificatesForm({ values, editable }: FormProps<"certificates">) {
+  type Values = SettingsSectionValues<"certificates">;
+  const methods = useZodForm(certificatesSchema, { defaultValues: values });
+  const save = useSaveSection("certificates", "la configuración de constancias", methods.setError);
+  const requireSignatures = useWatch({ control: methods.control, name: "requireSignatures" });
+
+  return (
+    <SectionForm methods={methods} editable={editable} onSubmit={(certificates) => save({ certificates })}>
+      <FormGroup md={2}>
+        <FieldBoolean<Values>
+          name="requireSignatures"
+          label="Lleva firmas"
+          variant="toggle"
+          info="Si está apagado, la constancia queda registrada al crearla y su PDF va directo al expediente, sin firmas"
+        />
+        {requireSignatures && (
+          <FieldNumber<Values> name="witnesses" label="Testigos *" widget="integer" hint="De 0 a 4" info="Cuántos testigos elige RH en cada constancia" />
+        )}
+      </FormGroup>
+      {requireSignatures && (
+        <p className="text-base-content/70 text-sm">Quién firma por RH y quién autoriza a los líderes se configura en Aprobadores → Constancias.</p>
+      )}
+      <ArticlesField editable={editable} />
     </SectionForm>
   );
 }

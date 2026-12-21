@@ -1,7 +1,9 @@
 "use client";
 
 import { Archive, ArchiveRestore, Check, Copy, KeyRound, Pencil, Plus } from "lucide-react";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useWatch } from "react-hook-form";
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { createChecker, generateActivationCode, updateChecker } from "@/app/actions/attendance-actions";
@@ -10,6 +12,7 @@ import FieldBoolean from "@/components/ui/form/FieldBoolean";
 import FieldMany2one, { type Many2oneOption } from "@/components/ui/form/FieldMany2one";
 import FieldText from "@/components/ui/form/FieldText";
 import FieldTextarea from "@/components/ui/form/FieldTextarea";
+import InfoTip from "@/components/ui/form/InfoTip";
 import FormLayout from "@/components/ui/form/FormLayout";
 import FormDialog from "@/components/ui/modal/FormDialog";
 import { modalConfirm, modalError, withLoading } from "@/components/ui/modal/modal";
@@ -20,6 +23,8 @@ import StateMessage from "@/components/ui/StateMessage";
 import useActionError from "@/hooks/useActionError";
 import useZodForm from "@/hooks/useZodForm";
 import { formatDateTimeIn, type IChecker } from "@/lib/adminEmployees/attendance";
+import { timezoneLabel, timezoneShortLabel } from "@/lib/adminEmployees/interface";
+import { branchHref } from "@/lib/branches/routes";
 import type { ActionResponse } from "@/lib/definitions";
 import type { IModuleAccess } from "@/lib/tenantAuth/interface";
 import {
@@ -33,7 +38,24 @@ import { changedFields } from "@/schemas/employee.schema";
 import RelativeTime from "../RelativeTime";
 
 type Values = CheckerSchemaInput;
-type Branch = { id: string; name: string };
+// timezone: null = usa la de la empresa; undefined = no se sabe (sin permiso de ver Sucursales)
+type Branch = { id: string; name: string; timezone?: string | null };
+
+/**
+ * "Cancún (de la sucursal)" o "Ciudad de México (Centro) (de la empresa)" para la sucursal elegida. Se calcula en
+ * el front mientras se elige; si no se sabe la zona de esa sucursal, la que ya tiene el checador guardado.
+ */
+function zoneText(branchId: string | null, branches: Branch[], companyTimezone: string | null, checker: IChecker | null): string {
+  const company = companyTimezone ? `${timezoneLabel(companyTimezone)} (de la empresa)` : "La de la empresa";
+  if (!branchId) return company;
+  const branch = branches.find((item) => item.id === branchId);
+  if (branch?.timezone) return `${timezoneShortLabel(branch.timezone)} (de la sucursal)`;
+  if (branch?.timezone === null) return company;
+  if (checker?.timezone && checker.branchId === branchId) {
+    return checker.timezone === companyTimezone ? company : `${timezoneShortLabel(checker.timezone)} (de la sucursal)`;
+  }
+  return "La de la sucursal o, si no tiene, la de la empresa";
+}
 
 /** Lo que regresa el alta o "Generar código": el código va una sola vez en dataExtra. */
 type ActivationCode = { name: string; code: string };
@@ -100,12 +122,17 @@ function CheckerDialog({
   checker,
   branches,
   fieldAccess,
+  companyTimezone,
+  branchesHref,
   onClose,
   onCreated,
 }: {
   checker: IChecker | null;
   branches: Branch[];
   fieldAccess: FieldAccess;
+  companyTimezone: string | null;
+  // Con permiso de editar Sucursales: enlace "Cambiar en Sucursales"
+  branchesHref: string | null;
   onClose: () => void;
   onCreated: (activation: ActivationCode) => void;
 }) {
@@ -115,6 +142,7 @@ function CheckerDialog({
   if (checker && fieldAccess.name === "hidden") initialValues.name = "(oculto)";
   const methods = useZodForm(checkerSchema, { defaultValues: initialValues });
   const showError = useActionError(methods.setError);
+  const branchId = useWatch({ control: methods.control, name: "branchId" }) ?? null;
   // La sucursal guardada aunque ya no esté activa
   const branchOptions: Many2oneOption[] = [
     ...branches.map((branch) => ({ value: branch.id, label: branch.name })),
@@ -167,6 +195,17 @@ function CheckerDialog({
         {branchOptions.length > 0 && (
           <FieldMany2one<Values> name="branchId" label="Sucursal" options={branchOptions} allowClear placeholder="Sin sucursal" />
         )}
+        {/* Solo lectura: el checador no tiene zona propia, usa la de su sucursal */}
+        <p className="mb-2 flex flex-wrap items-center gap-1 text-sm">
+          <span className="font-medium">Zona horaria:</span>
+          {zoneText(branchId, branches, companyTimezone, checker)}
+          <InfoTip text="La zona se configura en la sucursal" />
+          {branchesHref && (
+            <Link href={branchId ? branchHref(branchId) : branchesHref} className="link link-primary ml-1 text-xs">
+              Cambiar en Sucursales
+            </Link>
+          )}
+        </p>
         {fieldAccess.methods !== "hidden" && (
           <fieldset className="mt-2">
             <legend className="mb-1 text-sm font-medium">Métodos de validación</legend>
@@ -238,11 +277,16 @@ export default function CheckersScreen({
   branches,
   access,
   timeZone,
+  companyTimezone,
+  branchesHref,
 }: {
   checkers: ActionResponse<IChecker[]>;
   branches: Branch[];
   access: IModuleAccess;
   timeZone: string;
+  // Zona de la empresa; null si no se sabe
+  companyTimezone: string | null;
+  branchesHref: string | null;
 }) {
   const router = useRouter();
   // undefined = cerrado, null = nuevo
@@ -320,7 +364,18 @@ export default function CheckersScreen({
                       {checker.name ?? "-"}
                       {checker.description && <p className="text-base-content/60 text-xs font-normal">{checker.description}</p>}
                     </td>
-                    {showBranch && branches.length > 0 && <td>{checker.branch?.name ?? "—"}</td>}
+                    {showBranch && branches.length > 0 && (
+                      <td>
+                        {checker.branch?.name ?? "—"}
+                        {/* La zona solo si es distinta de la de la empresa */}
+                        {checker.timezone && companyTimezone && checker.timezone !== companyTimezone && (
+                          <span className="text-base-content/60" title={`Zona horaria: ${timezoneLabel(checker.timezone)}`}>
+                            {" "}
+                            · {timezoneShortLabel(checker.timezone)}
+                          </span>
+                        )}
+                      </td>
+                    )}
                     <td>
                       <CheckerStatusBadge checker={checker} timeZone={timeZone} />
                     </td>
@@ -366,6 +421,8 @@ export default function CheckersScreen({
           checker={dialog}
           branches={branches}
           fieldAccess={fieldAccess}
+          companyTimezone={companyTimezone}
+          branchesHref={branchesHref}
           onClose={() => setDialog(undefined)}
           onCreated={setActivation}
         />

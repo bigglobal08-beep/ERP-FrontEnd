@@ -21,6 +21,9 @@ const scheduleDay = z
   });
 
 // Mismas reglas que el validador del back (branches.validator.ts)
+/** Opción "La de la empresa" del select de zona horaria (el <select> ya usa "" para su texto de relleno). */
+export const COMPANY_TIMEZONE = "company";
+
 export const branchSchema = z
   .object({
     name: z.string().trim().min(2, "El nombre lleva al menos 2 caracteres").max(80, "Máximo 80 caracteres"),
@@ -42,6 +45,8 @@ export const branchSchema = z
       .string()
       .trim()
       .refine((v) => v === "" || /^\d{5}$/.test(v), "El código postal debe tener 5 dígitos"),
+    // COMPANY_TIMEZONE = la de la empresa (se manda null)
+    timezone: z.string(),
     role: z.enum(["store", "dc", "mixed"]),
     supplyMode: z.enum(["purchase", "branch", "mixed"]),
     supplyBranchId: z.string().nullable(),
@@ -71,6 +76,7 @@ export const toBranchValues = (branch?: IBranch): BranchSchemaInput => ({
     ? branch.schedule.map((day) => ({ day: day.day, closed: day.closed, open: day.open ?? "", close: day.close ?? "" }))
     : DEFAULT_SCHEDULE,
   expeditionZipCode: branch?.expeditionZipCode ?? "",
+  timezone: branch?.timezone || COMPANY_TIMEZONE,
   role: branch?.role ?? "store",
   supplyMode: branch?.supplyMode ?? "purchase",
   supplyBranchId: branch?.supplyBranchId ?? null,
@@ -85,4 +91,5 @@ export const toBranchInput = (values: BranchSchemaType): BranchInput => ({
     day.closed ? { day: day.day, closed: true, open: null, close: null } : { day: day.day, closed: false, open: day.open, close: day.close },
   ),
   supplyBranchId: values.supplyMode === "purchase" ? null : values.supplyBranchId,
+  timezone: values.timezone && values.timezone !== COMPANY_TIMEZONE ? values.timezone : null,
 });

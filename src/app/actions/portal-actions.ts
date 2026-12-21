@@ -1,6 +1,7 @@
 "use server";
 
 import type { IAbsenceActForPerson } from "@/lib/adminEmployees/absenceActs";
+import type { ICertificateForPerson } from "@/lib/adminEmployees/certificates";
 import type { IPenaltyForPerson } from "@/lib/adminEmployees/penalties";
 import type { IPermit, IncidenceStatus, PermitMode, PermitRequestInput } from "@/lib/adminEmployees/permits";
 import type { IIncidencePerson } from "@/lib/adminEmployees/permits";
@@ -191,6 +192,22 @@ export async function findMyPenalty(id: string) {
 /** Firma con mi firma guardada (409 si no tengo) y mi NIP o contraseña (400 en secret si es incorrecto). */
 export async function signMyPenalty(id: string, data: { secret: string }) {
   return runAction(() => apiRequest<IPenaltyForPerson>("POST", `${BASE}/penalties/${pathId(id)}/sign`, { body: { secret: data.secret } }));
+}
+
+// ---- Constancias (cada firmante firma la suya, sin orden) ----
+
+export async function fetchCertificatesToSign() {
+  return runAction(() => apiRequest<ICertificateForPerson[]>("GET", `${BASE}/certificates/to-sign`));
+}
+
+/** 404 si no estoy en esa constancia. */
+export async function findMyCertificate(id: string) {
+  return runAction(() => apiRequest<ICertificateForPerson>("GET", `${BASE}/certificates/${pathId(id)}`));
+}
+
+/** Firma con mi firma guardada (409 si no tengo) y mi NIP o contraseña (400 en secret si es incorrecto). */
+export async function signMyCertificate(id: string, data: { secret: string }) {
+  return runAction(() => apiRequest<ICertificateForPerson>("POST", `${BASE}/certificates/${pathId(id)}/sign`, { body: { secret: data.secret } }));
 }
 
 /** Firma con mi firma guardada (409 si no tengo) y mi NIP o contraseña (400 en secret si es incorrecto). */
