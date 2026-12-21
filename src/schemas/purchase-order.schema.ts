@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { IPurchaseOrder, PurchaseOrderInput } from "@/lib/purchases/interface";
+import { paymentTermRow, toPaymentTermRows, toPaymentTermsInput } from "./supplier.schema";
 
 // Mismas reglas que el validador del back (purchases.validator.ts). productLabel solo es para mostrar el producto elegido.
 const lineSchema = z.object({
@@ -28,6 +29,8 @@ export const purchaseOrderSchema = z
     supplierReference: z.string().trim().max(80, "Máximo 80 caracteres"),
     notes: z.string().trim().max(2000, "Máximo 2000 caracteres"),
     lines: z.array(lineSchema).min(1, "Agrega al menos un renglón").max(500),
+    // Copia editable del tabulador de pronto pago del proveedor
+    paymentTerms: z.array(paymentTermRow).max(20, "Máximo 20 condiciones"),
   })
   .superRefine((values, ctx) => {
     if (values.currency === "USD" && !values.exchangeRate) ctx.addIssue({ code: "custom", path: ["exchangeRate"], message: "Captura el tipo de cambio" });
@@ -67,6 +70,7 @@ export const toPurchaseOrderValues = (order?: IPurchaseOrder, defaults: { wareho
   expectedDate: order?.expectedDate ?? null,
   supplierReference: order?.supplierReference ?? "",
   notes: order?.notes ?? "",
+  paymentTerms: toPaymentTermRows(order?.paymentTerms),
   lines: (order?.lines ?? []).map((line) => ({
     id: line.id,
     productId: line.productId,
@@ -90,6 +94,7 @@ export const toPurchaseOrderInput = (values: PurchaseOrderSchemaType): PurchaseO
   expectedDate: values.expectedDate || null,
   supplierReference: values.supplierReference || null,
   notes: values.notes || null,
+  paymentTerms: toPaymentTermsInput(values.paymentTerms),
   lines: values.lines.map((line) => ({
     ...(line.id && { id: line.id }),
     productId: line.productId,

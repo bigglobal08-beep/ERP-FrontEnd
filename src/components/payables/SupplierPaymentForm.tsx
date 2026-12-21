@@ -1,5 +1,7 @@
 "use client";
 
+import useBranchLock from "@/hooks/useBranchLock";
+
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { fetchPayables, fetchPayableSupplierInvoices, saveSupplierPayment } from "@/app/actions/payables-actions";
@@ -25,6 +27,8 @@ export default function SupplierPaymentForm({
   initialSupplierId: string;
   initialInvoiceId: string;
 }) {
+  // Documento de la sucursal actual: no se cambia de sucursal mientras se captura
+  useBranchLock(true);
   const router = useRouter();
   const [suppliers, setSuppliers] = useState<{ id: string; code: string; name: string }[]>([]);
   const [supplierId, setSupplierId] = useState(payment?.supplier.id ?? initialSupplierId);

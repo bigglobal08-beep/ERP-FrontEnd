@@ -186,7 +186,7 @@
 :is([data-theme="versa"], [data-theme="versa-dark"])
   .app-sidebar
   .menu
-  :is(a, summary):hover {
+  :is(a, summary):not(.menu-active):hover {
   background: color-mix(in oklab, var(--color-base-content) 6%, transparent);
 }
 :is([data-theme="versa"], [data-theme="versa-dark"])
@@ -276,7 +276,7 @@
 :is([data-theme="cyborg"], [data-theme="cyborg-light"])
   .app-sidebar
   .menu
-  :is(a, summary):hover {
+  :is(a, summary):not(.menu-active):hover {
   background: #222222;
   color: #ffffff;
 }
@@ -390,7 +390,7 @@
 :is([data-theme="zephyr"], [data-theme="zephyr-dark"])
   .app-sidebar
   .menu
-  :is(a, summary):hover {
+  :is(a, summary):not(.menu-active):hover {
   background: var(--app-nav-hover);
 }
 :is([data-theme="zephyr"], [data-theme="zephyr-dark"])
@@ -597,4 +597,466 @@
 }
 :is([data-theme="zephyr"], [data-theme="zephyr-dark"]) .badge {
   font-weight: 500;
+}
+
+/* ================= Zephyr completo: cubre todos los componentes y le da su propio carácter =================
+   Las pantallas no cambian: solo se apoyan en clases de daisyUI y en app-page-header / app-form. */
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"]) {
+  --zephyr-ring: color-mix(in oklab, var(--color-primary) 22%, transparent);
+  --zephyr-tint: color-mix(
+    in oklab,
+    var(--color-primary) 7%,
+    var(--color-base-100)
+  );
+  --zephyr-panel: var(--color-base-100);
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"]) ::selection {
+  background: color-mix(in oklab, var(--color-primary) 25%, transparent);
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"]) * {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(
+      in oklab,
+      var(--color-base-content) 25%,
+      transparent
+    )
+    transparent;
+}
+
+/* Encabezado de página: tarjeta con franja azul a la izquierda y un brillo azul que se desvanece */
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"]) .app-page-header {
+  position: relative;
+  overflow: hidden;
+  padding: 1rem 1.25rem 1rem 1.5rem;
+  border-radius: var(--radius-box);
+  background:
+    radial-gradient(
+      120% 140% at 0% 0%,
+      color-mix(in oklab, var(--color-primary) 10%, transparent),
+      transparent 55%
+    ),
+    var(--zephyr-panel);
+  box-shadow: var(--zephyr-shadow-lg);
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  .app-page-header::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: linear-gradient(
+    180deg,
+    var(--color-primary),
+    var(--color-accent)
+  );
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"]) .app-title {
+  font-size: clamp(1.5rem, 1.1rem + 1.2vw, 2.1rem);
+}
+[data-theme="zephyr"] .app-title {
+  background: linear-gradient(90deg, #212529 0%, #212529 55%, #3459e6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Formularios de página: panel blanco con sombra (no en modales ni dentro de otras tarjetas) */
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  main
+  .app-form:not(
+    dialog .app-form,
+    .modal .app-form,
+    .card .app-form,
+    .app-form .app-form
+  ) {
+  padding: 1.25rem 1.5rem 1.5rem;
+  border-radius: var(--radius-box);
+  background: var(--zephyr-panel);
+  box-shadow: var(--zephyr-shadow-lg);
+}
+/* Títulos de grupo: azul, mayúsculas chicas con subrayado corto */
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  .app-form
+  section
+  > header {
+  position: relative;
+  border-bottom-color: var(--color-base-300);
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  .app-form
+  section
+  > header
+  h3 {
+  color: var(--color-primary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  .app-form
+  section
+  > header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 2.5rem;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-primary);
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"]) .fieldset-legend {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: color-mix(in oklab, var(--color-base-content) 85%, transparent);
+}
+
+/* Campos: fondo blanco, borde gris y anillo azul al enfocar */
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  :is(.input, .select, .textarea) {
+  background-color: var(--color-base-100);
+  border-color: var(--color-base-300);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  :is(.input, .select, .textarea):hover {
+  border-color: color-mix(
+    in oklab,
+    var(--color-primary) 35%,
+    var(--color-base-300)
+  );
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  :is(.input, .select, .textarea):focus-within,
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  :is(.input, .select, .textarea):focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--zephyr-ring);
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  :is(.checkbox, .radio):focus-visible,
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"]) .toggle:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--zephyr-ring);
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"]) .toggle:checked {
+  --input-color: var(--color-primary);
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary-content);
+}
+
+/* Pestañas: control segmentado; la activa es una tarjeta blanca con texto azul */
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"]) .tabs-border {
+  gap: 0.25rem;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.25rem;
+  border-radius: calc(var(--radius-field) + 0.25rem);
+  background: color-mix(in oklab, var(--color-base-content) 6%, transparent);
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"]) .tabs-border > .tab {
+  border-radius: var(--radius-field);
+  font-weight: 500;
+  font-size: 0.875rem;
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  .tabs-border
+  > .tab::before {
+  display: none;
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  .tabs-border
+  > .tab:hover {
+  color: var(--color-primary);
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  .tabs-border
+  > .tab.tab-active {
+  background: var(--color-base-100);
+  color: var(--color-primary);
+  box-shadow: var(--zephyr-shadow-lg);
+}
+
+/* Pasos del documento: los anteriores con palomita, el actual con un halo azul */
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"]) .steps .step::after {
+  transition: box-shadow 0.2s;
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  .steps
+  .step-primary:not([aria-current="step"])::after {
+  content: "✓";
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  .steps
+  .step[aria-current="step"]::after {
+  box-shadow: 0 0 0 5px var(--zephyr-ring);
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  .steps
+  .step[aria-current="step"] {
+  color: var(--color-primary);
+}
+
+/* Badges: píldoras con un punto de color (salvo las que ya traen ícono) */
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"]) .badge {
+  border-radius: 999px;
+  font-weight: 500;
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  .badge-soft:not(:has(svg), .badge-xs)::before {
+  content: "";
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-right: 0.15rem;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+/* Alertas: franja de color a la izquierda, fondo claro y sombra */
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"]) .alert {
+  border: 0;
+  border-left: 4px solid currentColor;
+  border-radius: var(--radius-box);
+  box-shadow: var(--zephyr-shadow-lg);
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"]) .alert-soft {
+  background: color-mix(in oklab, currentColor 8%, var(--color-base-100));
+}
+
+/* Migas de pan: píldora blanca con borde y sombra */
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"]) .breadcrumbs {
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.35rem 1rem;
+  border: 1px solid var(--color-base-300);
+  border-radius: 999px;
+  background: var(--color-base-100);
+  box-shadow: var(--zephyr-shadow);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"]) .breadcrumbs a {
+  color: var(--color-primary);
+}
+
+/* Listas desplegables y menús flotantes: redondeados, sombra amplia y entrada suave; al pasar, azul con texto blanco */
+@keyframes zephyr-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"]) .dropdown-content {
+  border-radius: calc(var(--radius-box) + 0.125rem);
+  box-shadow:
+    0 10px 30px -8px rgb(0 0 0 / 0.2),
+    var(--zephyr-shadow-lg);
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  .dropdown:focus-within
+  > .dropdown-content,
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  .dropdown[open]
+  > .dropdown-content {
+  animation: zephyr-pop 0.15s ease-out;
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  .dropdown-content
+  .menu
+  li
+  > :is(a, button, label):not(.menu-title):hover {
+  background: var(--color-primary);
+  color: var(--color-primary-content);
+}
+
+/* Modales: más redondos, fondo desenfocado y pie gris como en Bootswatch */
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"]) .modal {
+  backdrop-filter: blur(3px);
+  background-color: rgb(15 23 42 / 0.35);
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"]) .modal-box {
+  border-radius: 1rem;
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  .modal-box
+  > .modal-action {
+  margin: 1.5rem -1.5rem -1.5rem;
+  padding: 0.875rem 1.5rem;
+  border-top: 1px solid var(--color-base-300);
+  border-radius: 0 0 1rem 1rem;
+  background: var(--color-base-200);
+}
+
+/* Botones agrupados (vista tabla/tarjetas): control segmentado; el activo en azul */
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"]) .join > .btn.join-item {
+  box-shadow: none;
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  .join:has(> .btn.join-item) {
+  border-radius: var(--radius-field);
+  box-shadow: var(--zephyr-shadow);
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  .join
+  > .btn.join-item.btn-active {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary-content);
+}
+
+/* Paginación: la página actual flota con sombra azul */
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  nav[aria-label="Paginación"]
+  .btn-primary {
+  box-shadow: 0 4px 10px -3px
+    color-mix(in oklab, var(--color-primary) 55%, transparent);
+}
+
+/* Tarjetas: se elevan al pasar el mouse cuando son enlaces (vista de tarjetas) */
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  :is(a.card, .card:has(> a:only-child)) {
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  :is(a.card, .card:has(> a:only-child)):hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 12px 24px -10px rgb(0 0 0 / 0.2),
+    var(--zephyr-shadow-lg);
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"]) .card-border {
+  border-color: transparent;
+}
+
+/* Indicadores (stats): tarjeta con el valor en azul */
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"]) .stats {
+  border-radius: var(--radius-box);
+  background: var(--zephyr-panel);
+  box-shadow: var(--zephyr-shadow-lg);
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"]) .stat-value {
+  color: var(--color-primary);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"]) .stat-title {
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* Tablas: filas más aireadas y la fila seleccionada teñida de azul */
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  .table:not(.table-xs, .table-sm)
+  :is(td, th) {
+  padding-block: 0.8rem;
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  .table
+  tbody
+  tr:has(.checkbox:checked) {
+  background: var(--zephyr-tint);
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"]) .progress {
+  color: var(--color-primary);
+}
+
+/* Menú lateral: el ícono de cada módulo va dentro de un cuadrito azul */
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  .app-sidebar
+  .menu
+  :is(summary, a)
+  > svg:first-child {
+  box-sizing: content-box;
+  padding: 0.3rem;
+  border-radius: 0.45rem;
+  background: color-mix(in oklab, var(--color-primary) 10%, transparent);
+  color: var(--color-primary);
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  .app-sidebar
+  .menu
+  .menu-active
+  > svg:first-child {
+  background: rgb(255 255 255 / 0.2);
+  color: currentColor;
+}
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  .app-sidebar
+  .menu
+  details
+  > summary {
+  font-weight: 600;
+}
+/* Barra superior: nombre de la empresa en azul y negrita */
+:is([data-theme="zephyr"], [data-theme="zephyr-dark"])
+  .app-navbar
+  .navbar-start
+  > span {
+  color: var(--color-primary);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* Menú lateral, todas las plantillas: al hacer clic daisyUI pinta la opción con el color "activo" (texto blanco)
+   mientras se sostiene el clic y carga la página; con los fondos de cada plantilla se veía deslavada. Ahora solo
+   se hunde un poco con el tono del texto, y queda marcada como activa al llegar a la página. */
+.app-sidebar .menu li > :is(a, summary):active:not(.menu-active),
+.app-sidebar
+  .menu
+  li
+  > :is(a, summary):focus:not(.menu-active, :focus-visible) {
+  background: color-mix(in oklab, currentColor 10%, transparent);
+  color: inherit;
+  box-shadow: none;
+  transform: scale(0.98);
+}
+
+/* Barra de carga al cambiar de pantalla (NavigationProgress): avanza rápido al inicio y se frena hasta que llega la
+   página; el contenido actual se atenúa si la espera pasa de un instante */
+.nav-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 60;
+  height: 3px;
+  pointer-events: none;
+}
+.nav-progress > span {
+  display: block;
+  height: 100%;
+  width: 90%;
+  background: var(--color-primary);
+  box-shadow: 0 0 8px var(--color-primary);
+  transform-origin: left;
+  animation: nav-progress 10s cubic-bezier(0.1, 0.7, 0.2, 1) forwards;
+}
+@keyframes nav-progress {
+  from {
+    transform: scaleX(0);
+  }
+  10% {
+    transform: scaleX(0.4);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+main {
+  transition: opacity 0.2s;
+}
+body:has(.nav-progress) main {
+  opacity: 0.55;
+  transition-delay: 0.25s;
 }

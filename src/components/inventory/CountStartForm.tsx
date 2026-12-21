@@ -72,7 +72,8 @@ export default function CountStartForm({ warehouses, canInitial }: { warehouses:
 
   // readMode={false}: alta, con el botón Iniciar conteo al final (sin readMode, FormLayout no pinta botones)
   return (
-    <FormLayout methods={methods} onSubmit={onSubmit} readMode={false} submitLabel="Iniciar conteo">
+    <FormLayout
+        lockBranch methods={methods} onSubmit={onSubmit} readMode={false} submitLabel="Iniciar conteo">
       <FormFields>
         <div className="flex flex-col gap-6">
           <FormGroup md={2} lg={3}>

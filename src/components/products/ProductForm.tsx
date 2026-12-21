@@ -25,6 +25,7 @@ import FormGroup from "@/components/ui/form/FormGroup";
 import type { FieldAccess } from "@/components/ui/form/fieldAccess";
 import FormLayout from "@/components/ui/form/FormLayout";
 import FormTabs from "@/components/ui/form/FormTabs";
+import { ProductPurchaseHistory, ProductSalesHistory } from "./ProductHistory";
 import { modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import useActionError from "@/hooks/useActionError";
 import useZodForm from "@/hooks/useZodForm";
@@ -117,6 +118,7 @@ export default function ProductForm({
   satProductKey = null,
   canEdit,
   fieldAccess = {},
+  history = { purchases: false, sales: false },
 }: {
   product?: IProduct;
   labels: ProductLabels;
@@ -129,10 +131,24 @@ export default function ProductForm({
   canEdit: boolean;
   // Campos ocultos o de solo lectura para el usuario de la sesión
   fieldAccess?: FieldAccess;
+  // Pestañas Compras y Ventas (historial): solo en la ficha, con el módulo contratado y permiso de verlo
+  history?: { purchases: boolean; sales: boolean };
 }) {
   const isCreate = !product;
   const router = useRouter();
   const [tab, setTab] = useState("general");
+  // Historiales: se cargan la primera vez que se abre su pestaña
+  const [opened, setOpened] = useState<string[]>([]);
+  const tabs = [
+    ...TABS,
+    ...(product && history.purchases ? [{ id: "purchases", label: "Compras" }] : []),
+    ...(product && history.sales ? [{ id: "sales", label: "Ventas" }] : []),
+  ];
+  const changeTab = (id: string) => {
+    setTab(id);
+    if (!opened.includes(id)) setOpened([...opened, id]);
+  };
+  const baseUnit = uoms.find((uom) => uom.id === product?.baseUomId)?.abbreviation ?? "";
   // Unidad base por defecto: Pieza (la referencia de la categoría Unidad)
   const defaultUomId = uoms.find((uom) => uom.category === "unit" && uom.isReference)?.id ?? "";
   // Impuesto por defecto: IVA 16% (el precargado con código iva16)
@@ -171,7 +187,7 @@ export default function ProductForm({
       await modalSuccess(res.message);
     }
     // El alta queda limpia para el siguiente producto (FormLayout resetAfterSave limpia los campos)
-    if (isCreate) setTab("general");
+    if (isCreate) changeTab("general");
     if (isCreate) router.push(res.data?.id ? productHref(res.data.id) : PRODUCTS_PATH);
     else router.refresh();
   };
@@ -187,7 +203,7 @@ export default function ProductForm({
       resetAfterSave={isCreate}
     >
       {/* Las pestañas van fuera de FormFields: funcionan en solo lectura */}
-      <FormTabs tabs={TABS} value={tab} onChange={setTab} />
+      <FormTabs tabs={tabs} value={tab} onChange={changeTab} />
 
       <FormFields disabled={!canEdit}>
         {/* Las pestañas se ocultan sin desmontar: sus campos siguen en la validación */}
@@ -330,6 +346,17 @@ export default function ProductForm({
             </FormGroup>
           )}
         </div>
+
+        {product && opened.includes("purchases") && (
+          <div className={tab === "purchases" ? "" : "hidden"}>
+            <ProductPurchaseHistory productId={product.id} unit={baseUnit} />
+          </div>
+        )}
+        {product && opened.includes("sales") && (
+          <div className={tab === "sales" ? "" : "hidden"}>
+            <ProductSalesHistory productId={product.id} unit={baseUnit} />
+          </div>
+        )}
 
         <div className={tab === "accounting" ? "" : "hidden"}>
           <FormGroup md={2} title="Impuestos" description="Los precios se capturan sin impuestos. El cálculo fiscal del CFDI lo hace Facturación.">

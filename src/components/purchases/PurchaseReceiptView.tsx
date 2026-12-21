@@ -4,12 +4,12 @@ import { PackageCheck, PackageX, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { fetchPurchaseLocations, fetchPurchaseStockKeepers, rejectInspection, releaseInspection, returnToSupplier } from "@/app/actions/purchases-actions";
+import { fetchPurchaseLocations, rejectInspection, releaseInspection, returnToSupplier } from "@/app/actions/purchases-actions";
 import StatusHistory from "@/components/ui/history/StatusHistory";
 import FormDialog from "@/components/ui/modal/FormDialog";
 import { modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import { DOCUMENT_STATUS_LABELS, moneyText, quantityText, type IInventoryDocument, type IInventoryLine } from "@/lib/inventory/interface";
-import type { IStockKeeperOption, PurchaseOperations } from "@/lib/purchases/interface";
+import type { PurchaseOperations } from "@/lib/purchases/interface";
 import { ORDERS_PATH, RECEIPTS_PATH } from "@/lib/purchases/routes";
 
 type Mode = "release" | "reject" | "return";
@@ -39,25 +39,21 @@ function LineActionDialog({
   // Devolución: de qué ubicación sale (por defecto, donde se recibió; si ya se acomodó, su rack)
   const [locationId, setLocationId] = useState(line.locationId ?? "");
   const [locations, setLocations] = useState<{ id: string; fullCode: string; name: string; function: string }[]>([]);
-  const [pickerId, setPickerId] = useState("");
-  const [keepers, setKeepers] = useState<IStockKeeperOption[]>([]);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    fetchPurchaseStockKeepers(doc.branchId).then((res) => setKeepers(res.data ?? []));
     if (mode === "return" && line.locationId) {
       fetchPurchaseLocations(doc.warehouseId).then((res) => setLocations((res.data ?? []).filter((item) => item.function !== "quarantine")));
     }
-  }, [doc.branchId, doc.warehouseId, mode, line.locationId]);
+  }, [doc.warehouseId, mode, line.locationId]);
 
   const submit = async () => {
     setError("");
     const amount = serialLine ? serials.length : Number(quantity);
     if (!(amount > 0)) return setError(serialLine ? "Marca las series." : "Captura la cantidad.");
     if (amount > max) return setError(`Máximo ${max}.`);
-    if (!pickerId) return setError("Elige quién lo hizo.");
     if (mode !== "release" && reason.trim().length < 3) return setError("Escribe el motivo.");
-    const common = { lineId: line.id, quantity: amount, ...(serialLine && { serials }), pickerId };
+    const common = { lineId: line.id, quantity: amount, ...(serialLine && { serials }) };
     const res = await withLoading(
       mode === "release"
         ? releaseInspection(doc.id, common)
@@ -65,7 +61,6 @@ function LineActionDialog({
           ? rejectInspection(doc.id, { ...common, reason: reason.trim() })
           : returnToSupplier(doc.id, {
               reason: reason.trim(),
-              pickerId,
               lines: [{ lineId: line.id, quantity: amount, ...(serialLine && { serials }), ...(locationId && { locationId }) }],
             }),
       "Guardando...",
@@ -127,18 +122,7 @@ function LineActionDialog({
             onChange={(event) => setReason(event.target.value)}
           />
         )}
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">{mode === "release" ? "Liberó *" : "Surtió *"}</span>
-          <select className="select select-sm w-full" value={pickerId} onChange={(event) => setPickerId(event.target.value)}>
-            <option value="">Elige</option>
-            {keepers.map((keeper) => (
-              <option key={keeper.id} value={keeper.id}>
-                {keeper.name}
-                {keeper.position ? ` · ${keeper.position}` : ""}
-              </option>
-            ))}
-          </select>
-        </label>
+        <p className="text-base-content/60 text-sm">{mode === "release" ? "Liberó" : "Surtió"}: queda registrado a tu nombre.</p>
         {error && <p className="text-error text-sm">{error}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" className="btn btn-sm" onClick={onClose}>

@@ -15,6 +15,7 @@ import {
   updateSupplierInvoice,
 } from "@/app/actions/payables-actions";
 import FormDialog from "@/components/ui/modal/FormDialog";
+import { PaymentPlanTable } from "@/components/suppliers/PaymentTerms";
 import { modalConfirm, modalError, modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import { currencyText, rateText } from "@/lib/currency";
 import {
@@ -580,6 +581,13 @@ export default function SupplierInvoiceView({ doc, can }: { doc: ISupplierInvoic
           {Math.abs(doc.difference) >= 0.005 && (
             <p className="text-warning text-sm">Diferencia contra la factura: {currencyText(doc.difference, doc.currency)}</p>
           )}
+        </div>
+      )}
+
+      {doc.paymentPlan && (
+        <div>
+          <h3 className="mb-1 font-semibold">Pronto pago (condiciones de la orden de compra)</h3>
+          <PaymentPlanTable plan={doc.paymentPlan} currency={doc.currency} baseLabel="Desde la fecha de la factura" />
         </div>
       )}
 

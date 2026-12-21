@@ -17,13 +17,10 @@ import ReceiptDifferenceDialog, { type ReceiptDifferenceChoice, type ReceiptDiff
 export default function TransferReceipt({
   document,
   destUsesLocations,
-  receiverId,
   canCloseDifference,
 }: {
   document: IInventoryDocument;
   destUsesLocations: boolean;
-  // Recibió (almacenista del destino), elegido en el panel de almacenistas
-  receiverId?: string;
   // Cerrar lo que no llegó como faltante: configuración y acción «Cerrar faltantes al recibir»
   canCloseDifference: boolean;
 }) {
@@ -94,7 +91,6 @@ export default function TransferReceipt({
 
   const receive = async () => {
     const lines = document.lines ?? [];
-    if (!receiverId && !document.receiver) return modalError("Elige quién recibió (Recibió, arriba).");
     const bad = lines.find((line) => !(receivedOf(line.id) >= 0) || receivedOf(line.id) > line.quantity);
     if (bad) return modalError("Lo recibido de cada renglón va de 0 a lo que se envió.");
     if (destUsesLocations && lines.some((line) => receivedOf(line.id) > 0 && !chosen[line.id]))
@@ -144,7 +140,7 @@ export default function TransferReceipt({
     const received = choice
       ? lines.map((line) => ({ lineId: line.id, quantity: receivedOf(line.id), ...(line.serials.length && { serials: arrivedSerials[line.id] ?? [] }) }))
       : undefined;
-    const res = await withLoading(receiveTransfer(document.id, { receiverId, received, ...choice }), "Recibiendo...");
+    const res = await withLoading(receiveTransfer(document.id, { received, ...choice }), "Recibiendo...");
     if (!res.success) return modalError(res.message);
     toast.success(res.message);
     router.refresh();

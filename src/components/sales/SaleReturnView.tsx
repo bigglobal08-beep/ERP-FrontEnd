@@ -3,13 +3,12 @@
 import { PackageCheck, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { fetchSaleStockKeepers, inspectSaleReturn } from "@/app/actions/sales-actions";
+import { useState } from "react";
+import { inspectSaleReturn } from "@/app/actions/sales-actions";
 import StatusHistory from "@/components/ui/history/StatusHistory";
 import FormDialog from "@/components/ui/modal/FormDialog";
 import { modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import { DOCUMENT_STATUS_LABELS, moneyText, quantityText, type IInventoryDocument, type IInventoryLine } from "@/lib/inventory/interface";
-import type { IStockKeeperOption } from "@/lib/sales/interface";
 import { SALE_ORDERS_PATH, shipmentHref } from "@/lib/sales/routes";
 
 type Mode = "release" | "scrap";
@@ -33,27 +32,19 @@ function InspectDialog({
   const [quantity, setQuantity] = useState(String(max));
   const [serials, setSerials] = useState<string[]>([]);
   const [reason, setReason] = useState("");
-  const [pickerId, setPickerId] = useState("");
-  const [keepers, setKeepers] = useState<IStockKeeperOption[]>([]);
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    fetchSaleStockKeepers(doc.branchId).then((res) => setKeepers(res.data ?? []));
-  }, [doc.branchId]);
 
   const submit = async () => {
     setError("");
     const amount = serialLine ? serials.length : Number(quantity);
     if (!(amount > 0)) return setError(serialLine ? "Marca las series." : "Captura la cantidad.");
     if (amount > max) return setError(`Máximo ${max}.`);
-    if (!pickerId) return setError("Elige quién lo hizo.");
     if (mode === "scrap" && reason.trim().length < 3) return setError("Escribe el motivo.");
     const res = await withLoading(
       inspectSaleReturn(doc.id, mode, {
         lineId: line.id,
         quantity: amount,
         ...(serialLine && { serials }),
-        pickerId,
         ...(mode === "scrap" && { reason: reason.trim() }),
       }),
       "Guardando...",
@@ -106,18 +97,7 @@ function InspectDialog({
             onChange={(event) => setReason(event.target.value)}
           />
         )}
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">{mode === "release" ? "Liberó *" : "Mandó a Merma *"}</span>
-          <select className="select select-sm w-full" value={pickerId} onChange={(event) => setPickerId(event.target.value)}>
-            <option value="">Elige</option>
-            {keepers.map((keeper) => (
-              <option key={keeper.id} value={keeper.id}>
-                {keeper.name}
-                {keeper.position ? ` · ${keeper.position}` : ""}
-              </option>
-            ))}
-          </select>
-        </label>
+        <p className="text-base-content/60 text-sm">{mode === "release" ? "Liberó" : "Mandó a Merma"}: queda registrado a tu nombre.</p>
         {error && <p className="text-error text-sm">{error}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" className="btn btn-sm" onClick={onClose}>

@@ -1,3 +1,4 @@
+import type { IPaymentPlan } from "@/lib/suppliers/interface";
 import type { Currency } from "@/lib/currency";
 
 // Cuentas por pagar: facturas y notas de crédito de proveedor (XML del proveedor) y pagos con autorización.
@@ -98,6 +99,10 @@ export interface ISupplierInvoice {
   dueDate: string;
   overdue: boolean;
   purchaseOrders: { id: string; folio: string }[];
+  // De dónde salen sus condiciones de pago: su orden de compra o las vigentes del proveedor; con las de la orden, el
+  // presupuesto de pronto pago desde la fecha de la factura (solo en el detalle)
+  paymentTermsSource?: "order" | "supplier";
+  paymentPlan?: IPaymentPlan;
   expenseCategory: string | null;
   related: { invoiceId: string; folio: string | null; uuid: string } | null;
   difference: number;

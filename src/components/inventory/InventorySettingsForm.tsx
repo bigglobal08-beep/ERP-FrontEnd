@@ -35,14 +35,11 @@ type Values = InventorySettingsSchemaInput;
 export default function InventorySettingsForm({
   settings,
   users,
-  positions,
   canEdit,
   fieldAccess,
 }: {
   settings: IInventorySettings;
   users: ITenantUserOption[];
-  // Puestos para el filtro de almacenistas: del catálogo de empleados (employee) o de los usuarios (user)
-  positions: { source: "employee" | "user"; options: { value: string; label: string }[] } | null;
   canEdit: boolean;
   fieldAccess?: FieldAccess;
 }) {
@@ -113,37 +110,13 @@ export default function InventorySettingsForm({
             />
           </FormGroup>
 
-          {positions && (
-            <FormGroup
-              title="Almacenistas"
-              description={
-                positions.source === "employee"
-                  ? "Quiénes aparecen en Surtió y Recibió de los documentos: empleados activos de estos puestos (Administración de empleados). Vacío = todos."
-                  : "Quiénes aparecen en Surtió y Recibió de los documentos: usuarios activos con estos puestos (campo Puesto del usuario). Vacío = todos."
-              }
-            >
-              {positions.source === "employee" ? (
-                <FieldMany2many<Values>
-                  name="stockKeeperPositionIds"
-                  label="Puestos de almacenistas"
-                  options={positions.options}
-                  max={50}
-                  placeholder="Agregar puesto"
-                  emptyText="Todos los empleados activos"
-                />
-              ) : (
-                <FieldMany2many<Values>
-                  name="stockKeeperUserPositions"
-                  label="Puestos de almacenistas (usuarios)"
-                  options={positions.options}
-                  max={50}
-                  placeholder="Agregar puesto"
-                  emptyText="Todos los usuarios activos"
-                  hint="Los puestos capturados en Usuarios; conviene escribirlos siempre igual (ej. Almacenista)"
-                />
-              )}
-            </FormGroup>
-          )}
+          {/* Almacenistas por sesión (comité, 19/12/2026): ya no se eligen de una lista por puesto */}
+          <FormGroup title="Almacenistas">
+            <p className="text-base-content/70 text-sm">
+              Surtió, Recibió, Acomodó, Revisó, Embarcó y Entregó quedan a nombre del usuario que hace el paso. Quién puede hacer cada paso se define en
+              Usuarios › Permisos (acciones de Inventario, Compras y Ventas).
+            </p>
+          </FormGroup>
 
           <FormGroup title="Traspasos sin existencia suficiente" description="Al aplicar o enviar un traspaso con faltantes se envía lo disponible y se elige qué pasa con lo que falta." md={2}>
             <FieldSelect<Values>

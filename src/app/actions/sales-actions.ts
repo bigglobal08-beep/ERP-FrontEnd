@@ -188,7 +188,7 @@ export async function shipmentStep(id: string, step: "check" | "reject" | "ready
 /** Devolución de cliente de un envío entregado: entra a Cuarentena (DVC). */
 export async function returnShipment(
   id: string,
-  body: { receiverId: string; reason: string; notes?: string | null; lines: { shipmentLineId: string; quantity: number; serials?: string[] }[] },
+  body: { receiverId?: string; reason: string; notes?: string | null; lines: { shipmentLineId: string; quantity: number; serials?: string[] }[] },
 ) {
   return runAction(() => apiRequest<IShipment>("POST", `/tenant/sales/shipments/${pathId(id)}/return`, { body: { ...body } }), revalidate);
 }
@@ -209,7 +209,7 @@ export async function findSaleReturn(id: string) {
 export async function inspectSaleReturn(
   id: string,
   action: "release" | "scrap",
-  body: { lineId: string; quantity: number; serials?: string[]; pickerId: string; reason?: string },
+  body: { lineId: string; quantity: number; serials?: string[]; pickerId?: string; reason?: string },
 ) {
   return runAction(() => apiRequest<IInventoryDocument>("POST", `/tenant/sales/returns/${pathId(id)}/${action}`, { body: { ...body } }), revalidate);
 }
@@ -223,10 +223,10 @@ export async function fetchSaleStockKeepers(branchId?: string) {
   return runAction(() => apiRequest<IStockKeeperOption[]>("GET", "/tenant/sales/options/stock-keepers", { query: { branchId } }));
 }
 
-/** Tomar el pedido o asignarlo a un almacenista (reasignar pide la acción Asignar surtidor). */
-export async function takeSaleOrder(orderId: string, keeperId: string) {
+/** Tomar el pedido: queda surtiendo el usuario de la sesión (quitárselo a otro pide la acción Asignar surtidor). */
+export async function takeSaleOrder(orderId: string) {
   return runAction(
-    () => apiRequest<{ orderId: string; picking: IPickingState | null }>("POST", `/tenant/sales/orders/${pathId(orderId)}/take`, { body: { keeperId } }),
+    () => apiRequest<{ orderId: string; picking: IPickingState | null }>("POST", `/tenant/sales/orders/${pathId(orderId)}/take`, { body: {} }),
     revalidate,
   );
 }

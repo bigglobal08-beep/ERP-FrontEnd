@@ -126,7 +126,7 @@ export default function SaleSettingsForm({
               name="allowSameChecker"
               label="Puede revisar quien surtió"
               variant="toggle"
-              hint="Apagado: la revisión la hace otro almacenista (control cruzado). Enciéndelo en sucursales con un solo almacenista."
+              hint="Apagado: la revisión la hace otro usuario, no quien surtió (control cruzado). Enciéndelo en sucursales con un solo almacenista."
             />
           </FormGroup>
           <FormGroup title="Servicios" description="Instalación, mantenimiento, fletes, mano de obra: productos de tipo servicio." md={3}>

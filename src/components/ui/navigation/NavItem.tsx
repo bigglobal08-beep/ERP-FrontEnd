@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { ReactNode } from "react";
 
@@ -24,9 +24,16 @@ export function NavItem({ label, icon, route = "#" }: NavItemProps) {
         title={label}
         className={`font-semibold in-data-[collapsed=true]:justify-center ${isActive ? "menu-active" : ""}`}
       >
-        {icon}
+        <NavIcon icon={icon} />
         <span className="min-w-0 break-words whitespace-normal leading-tight in-data-[collapsed=true]:hidden">{label}</span>
       </Link>
     </li>
   );
+}
+
+// Mientras carga la pantalla de esta opción, su ícono se cambia por un spinner (useLinkStatus va dentro del <Link>)
+function NavIcon({ icon }: { icon?: ReactNode }) {
+  const { pending } = useLinkStatus();
+  if (pending) return <span className="loading loading-spinner size-4 shrink-0" aria-label="Cargando" />;
+  return icon ?? null;
 }

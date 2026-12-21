@@ -1,5 +1,7 @@
 "use client";
 
+import useBranchLock from "@/hooks/useBranchLock";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -18,6 +20,8 @@ const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/
  * importe" reparte un total de la más antigua a la más nueva.
  */
 export default function PaymentForm({ initialClientId, initialInvoiceId }: { initialClientId: string; initialInvoiceId: string }) {
+  // Documento de la sucursal actual: no se cambia de sucursal mientras se captura
+  useBranchLock(true);
   const router = useRouter();
   const [clients, setClients] = useState<{ id: string; code: string; name: string }[]>([]);
   const [clientId, setClientId] = useState(initialClientId);

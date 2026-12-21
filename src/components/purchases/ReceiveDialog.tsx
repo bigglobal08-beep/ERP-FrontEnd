@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { fetchPurchaseStockKeepers } from "@/app/actions/purchases-actions";
+import { useState } from "react";
 import FormDialog from "@/components/ui/modal/FormDialog";
-import type { IPurchaseOrder, IStockKeeperOption, ReceiveInput } from "@/lib/purchases/interface";
+import type { IPurchaseOrder, ReceiveInput } from "@/lib/purchases/interface";
 
 const splitSerials = (text: string) =>
   text
@@ -38,16 +37,10 @@ export default function ReceiveDialog({
       lines.map((line) => [line.id, { quantity: String(Math.max(line.quantity - line.receivedQuantity, 0)), lotName: "", expiryDate: "", serials: "" }]),
     ),
   );
-  const [keepers, setKeepers] = useState<IStockKeeperOption[]>([]);
-  const [receiverId, setReceiverId] = useState("");
   const [exchangeRate, setExchangeRate] = useState(order.exchangeRate ? String(order.exchangeRate) : "");
   const [shortage, setShortage] = useState<"backorder" | "close">("backorder");
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    fetchPurchaseStockKeepers(order.branchId).then((res) => setKeepers(res.data ?? []));
-  }, [order.branchId]);
 
   const set = (id: string, change: Partial<Row>) => setRows((current) => ({ ...current, [id]: { ...current[id], ...change } }));
   const receivedOf = (id: string) => {
@@ -58,7 +51,6 @@ export default function ReceiveDialog({
 
   const submit = () => {
     setError("");
-    if (!receiverId) return setError("Elige quién recibió.");
     if (order.currency === "USD" && !(Number(exchangeRate) > 0)) return setError("Captura el tipo de cambio del día.");
     const picked = lines.filter((line) => receivedOf(line.id) > 0);
     if (!picked.length) return setError("Captura lo que llegó.");
@@ -70,7 +62,6 @@ export default function ReceiveDialog({
     }
     if (leavesPending && shortage === "close" && reason.trim().length < 3) return setError("Escribe el motivo para cerrar lo que falta.");
     onSubmit({
-      receiverId,
       exchangeRate: order.currency === "USD" ? Number(exchangeRate) : null,
       lines: picked.map((line) => ({
         purchaseLineId: line.id,
@@ -170,18 +161,7 @@ export default function ReceiveDialog({
       </div>
 
       <div className="mb-4 grid gap-3 sm:grid-cols-2">
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Recibió *</span>
-          <select className="select select-sm w-full" value={receiverId} onChange={(event) => setReceiverId(event.target.value)}>
-            <option value="">Elige</option>
-            {keepers.map((keeper) => (
-              <option key={keeper.id} value={keeper.id}>
-                {keeper.name}
-                {keeper.position ? ` · ${keeper.position}` : ""}
-              </option>
-            ))}
-          </select>
-        </label>
+        <p className="text-base-content/60 text-sm">Recibió: queda registrado a tu nombre.</p>
         {order.currency === "USD" && (
           <label className="flex flex-col gap-1 text-sm">
             <span className="font-medium">Tipo de cambio del día *</span>
