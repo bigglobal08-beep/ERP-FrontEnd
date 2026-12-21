@@ -81,6 +81,7 @@ export default function EmployeeForm({
   records,
   scheduleShifts,
   today,
+  initialTab,
 }: {
   employee?: IEmployee;
   options: IEmployeeFormOptions;
@@ -97,10 +98,12 @@ export default function EmployeeForm({
   scheduleShifts: ScheduleShiftOption[];
   // Hoy en la zona de la empresa (YYYY-MM-DD)
   today: string;
+  // Pestaña con que abre la ficha (?tab=, ej. documents desde un aviso de la campana); si no existe, Datos generales
+  initialTab?: string;
 }) {
   const isCreate = !employee;
   const router = useRouter();
-  const [tab, setTab] = useState("general");
+  const [requestedTab, setTab] = useState(initialTab || "general");
   const initialValues = toEmployeeValues(employee, fieldAccess);
   const methods = useZodForm(employeeSchema, { defaultValues: initialValues });
   const showError = useActionError(methods.setError, mapField);
@@ -134,6 +137,8 @@ export default function EmployeeForm({
     { id: "access", label: "Acceso", hidden: fieldAccess.userId === "hidden" },
     { id: "documents", label: "Documentos", hidden: isCreate || !records },
   ];
+  // Una pestaña de la URL que no existe o está oculta abre Datos generales
+  const tab = tabs.some((item) => item.id === requestedTab && !item.hidden) ? requestedTab : "general";
   const onDocuments = tab === "documents" && !!records;
   // En la edición, el horario va fuera del formulario general (guarda por su lado)
   const onSchedule = tab === "schedule" && !isCreate;

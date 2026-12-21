@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, CheckCheck } from "lucide-react";
+import { Bell, CheckCheck, FileClock, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
@@ -9,6 +9,13 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
 } from "@/app/actions/portal-actions";
+import {
+  fetchUserNotificationCount,
+  fetchUserNotifications,
+  markAllUserNotificationsRead,
+  markUserNotificationRead,
+} from "@/app/actions/notifications-actions";
+import { employeeDocsHref } from "@/lib/adminEmployees/routes";
 import { relativeTime } from "@/lib/adminEmployees/attendance";
 import {
   MY_OVERTIME_PATH,
@@ -27,11 +34,27 @@ import {
 
 const pendingOf = (extra: Record<string, unknown> | undefined) => (typeof extra?.pending === "number" ? extra.pending : null);
 
+// portal: /tenant/me/notifications (empleado con NIP). erp: /tenant/notifications (usuario del ERP; si está ligado a
+// un empleado, trae también los avisos de su empleado)
+const SOURCES = {
+  portal: { count: fetchNotificationCount, list: fetchNotifications, read: markNotificationRead, readAll: markAllNotificationsRead },
+  erp: {
+    count: fetchUserNotificationCount,
+    list: fetchUserNotifications,
+    read: markUserNotificationRead,
+    readAll: markAllUserNotificationsRead,
+  },
+};
+
+// Documento por vencer: ámbar; vencido: rojo (el back solo distingue por el título)
+const isExpired = (item: INotification) => /vencido/i.test(item.title);
+
 /**
- * Campana del portal: contador cada 60 segundos y, al abrirla, los últimos 20 avisos. Solo se monta si la persona
- * tiene portal (empleado o usuario ligado a un empleado).
+ * Campana: contador cada 60 segundos y, al abrirla, los últimos 20 avisos. En el portal del empleado usa sus avisos;
+ * en el ERP la tiene cualquier usuario.
  */
-export default function NotificationBell() {
+export default function NotificationBell({ source = "portal" }: { source?: keyof typeof SOURCES }) {
+  const { count: fetchCount, list: fetchList, read: markRead, readAll: markAllRead } = SOURCES[source];
   const router = useRouter();
   const [count, setCount] = useState(0);
   const [items, setItems] = useState<INotification[] | null>(null);
@@ -43,7 +66,7 @@ export default function NotificationBell() {
     const refresh = async () => {
       // Con la pestaña oculta no se pide: se actualiza al volver
       if (document.visibilityState !== "visible") return;
-      const res = await fetchNotificationCount();
+      const res = await fetchCount();
       if (alive && res.success && res.data) setCount(res.data.pending);
     };
     void refresh();
@@ -54,12 +77,12 @@ export default function NotificationBell() {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, []);
+  }, [fetchCount]);
 
   const load = async () => {
     if (loading) return;
     setLoading(true);
-    const res = await fetchNotifications(20);
+    const res = await fetchList(20);
     setLoading(false);
     if (!res.success) {
       setError(res.message);
@@ -83,7 +106,14 @@ export default function NotificationBell() {
       setCount((current) => Math.max(0, current - 1));
     }
     // Se marca aunque ya esté leído: el back no cambia los complete
-    void markNotificationRead(item.id);
+    void markRead(item.id);
+    // Visita: solo informa, no hay nada que abrir
+    if (item.kind === "visitor") return;
+    // Documento por vencer: el expediente del empleado, en la pestaña Documentos
+    if (item.kind === "docExpiring") {
+      if (item.employeeId) router.push(employeeDocsHref(item.employeeId));
+      return;
+    }
     // Acta: firma y resultado llevan a su detalle en el portal (ahí se lee y se firma)
     if (item.ref.type === "absenceAct") {
       router.push(myAbsenceActHref(item.ref.id));
@@ -111,7 +141,7 @@ export default function NotificationBell() {
   };
 
   const readAll = async () => {
-    const res = await markAllNotificationsRead();
+    const res = await markAllRead();
     if (!res.success) {
       setError(res.message);
       return;
@@ -168,12 +198,25 @@ export default function NotificationBell() {
                       aria-hidden="true"
                       className={`mt-1.5 size-2 shrink-0 rounded-full ${item.status === "pending" ? "bg-primary" : "bg-transparent"}`}
                     />
+                    {item.kind === "docExpiring" && (
+                      <FileClock
+                        aria-hidden="true"
+                        className={`mt-0.5 size-4 shrink-0 ${isExpired(item) ? "text-error" : "text-warning"}`}
+                      />
+                    )}
+                    {item.kind === "visitor" && <UserRound aria-hidden="true" className="text-info mt-0.5 size-4 shrink-0" />}
                     <span className="min-w-0 flex-1">
                       <span className={`block break-words ${item.status === "pending" ? "font-semibold" : ""}`}>{item.title}</span>
                       <span className="text-base-content/70 block break-words text-xs">{item.message}</span>
                       <span className="text-base-content/50 block text-xs">
                         {relativeTime(item.createdAt)}
-                        {item.status === "complete" && " · Ya atendido"}
+                        {item.status === "complete" && item.kind !== "docExpiring" && item.kind !== "visitor" && " · Ya atendido"}
+                        {item.status === "complete" && item.kind === "visitor" && (
+                          <span className="badge badge-soft badge-neutral badge-xs ml-1">Ya salió</span>
+                        )}
+                        {item.status === "complete" && item.kind === "docExpiring" && (
+                          <span className="badge badge-soft badge-success badge-xs ml-1">Renovado</span>
+                        )}
                       </span>
                     </span>
                   </button>

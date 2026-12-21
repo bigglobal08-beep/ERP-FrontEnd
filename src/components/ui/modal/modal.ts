@@ -18,6 +18,8 @@ export type ModalPromptConfig = {
   inputType?: "text" | "password";
   minLength?: number;
   maxLength?: number;
+  // Texto con que abre el campo (ej. el correo del usuario)
+  defaultValue?: string;
 };
 
 export type ModalRequest = ModalOptions & {
@@ -108,7 +110,7 @@ export const modalConfirm = (message: string, options?: ModalOptions) =>
 /** Confirmación que pide un dato (motivo, contraseña). Regresa el texto o null si cancela. */
 export const modalPrompt = (
   message: string,
-  { label, inputType, minLength, maxLength, ...options }: ModalOptions & ModalPromptConfig = {},
+  { label, inputType, minLength, maxLength, defaultValue, ...options }: ModalOptions & ModalPromptConfig = {},
 ) =>
   new Promise<string | null>((resolve) => {
     setState({
@@ -120,7 +122,7 @@ export const modalPrompt = (
           id: nextId++,
           variant: "confirm",
           message,
-          prompt: { label, inputType, minLength, maxLength },
+          prompt: { label, inputType, minLength, maxLength, defaultValue },
           resolve: (confirmed, value) => resolve(confirmed ? (value ?? "") : null),
         },
       ],

@@ -85,7 +85,56 @@ export const MAX_EMPLOYEE_DOC_BYTES = 10 * 1024 * 1024;
 // Las URL de los archivos caducan en 1 hora: pasado este tiempo se vuelve a pedir la lista antes de abrir uno
 export const DOC_URL_TTL_MS = 55 * 60 * 1000;
 
-export const EXPIRES_INFO = "El expediente pide la fecha de vencimiento y marca el documento como por vencer 30 días antes.";
+export const EXPIRES_INFO =
+  "El expediente pide la fecha de vencimiento y marca el documento como por vencer desde el mayor aviso de Configuración → Expediente (30 días por defecto).";
+
+// ---- Documentos por vencer (toda la empresa) ----
+
+export type ExpiringDocStatus = "expired" | "expiring" | "noExpiry";
+
+/** Documento con archivo de un tipo que vence, de un empleado activo. Misma forma que IExpiringDoc del back. */
+export interface IExpiringDoc {
+  id: string;
+  type: { id: string; name: string };
+  // YYYY-MM-DD
+  expiresAt: string | null;
+  status: ExpiringDocStatus;
+  // Negativo = vencido
+  daysToExpire: number | null;
+  notes: string | null;
+  // Quien subió el archivo vigente (a quien le llegan los avisos)
+  uploadedBy: { userId: string | null; name: string; at: string } | null;
+  // Último aviso enviado
+  lastNotice: { days: number; at: string } | null;
+  employee: {
+    id: string;
+    employeeNumber: number;
+    name: string;
+    department: { id: string; name: string } | null;
+    branch: { id: string; name: string } | null;
+  };
+}
+
+/** dataExtra.summary: conteo por estado con los filtros aplicados (sin el de status). */
+export type IExpiringDocsSummary = Record<ExpiringDocStatus, number>;
+
+export const EXPIRING_DOC_STATUSES: ExpiringDocStatus[] = ["expired", "expiring", "noExpiry"];
+
+/** Filtros de la lista que también van al Excel. */
+export const EXPIRING_DOCS_FILTERS = ["status", "departmentId", "branchId", "search"] as const;
+
+/** Días de un aviso de vencimiento: "30 días", "1 día" o "El día que vence" (0). */
+export const noticeDaysLabel = (days: number) => (days === 0 ? "El día que vence" : days === 1 ? "1 día" : `${days} días`);
+
+/** Chip del estado: "Vence en 5 días", "Venció hace 3 días", "Vence hoy" o "Sin fecha". */
+export function expiringDocBadge(doc: Pick<IExpiringDoc, "status" | "daysToExpire">): { label: string; badge: string } {
+  const days = doc.daysToExpire ?? 0;
+  if (doc.status === "noExpiry") return { label: "Sin fecha", badge: "badge-neutral" };
+  if (doc.status === "expired" || days < 0) {
+    return { label: -days === 1 ? "Venció hace 1 día" : `Venció hace ${-days} días`, badge: "badge-error" };
+  }
+  return { label: days === 0 ? "Vence hoy" : days === 1 ? "Vence en 1 día" : `Vence en ${days} días`, badge: "badge-warning" };
+}
 
 /** Badge del estado de un documento. */
 export function docStatusBadge(doc: Pick<IEmployeeDoc, "status" | "daysToExpire">): { label: string; badge: string } {

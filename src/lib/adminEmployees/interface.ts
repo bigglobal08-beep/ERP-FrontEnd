@@ -74,6 +74,9 @@ export interface IEmployeeSettingsSections {
     requiredDays: WeekDay[];
     lostBy: Record<AttendanceBonusRule, boolean>;
   };
+  // Avisos de documentos del expediente por vencer: días antes (0 = el día que vence; el back los guarda de mayor a
+  // menor y el mayor marca desde cuándo sale "Por vencer") y hora (zona de la empresa) desde la que salen
+  record: { expiryNoticeDays: number[]; noticeAt: string };
 }
 
 export const VOUCHER_DISCOUNT_KINDS = ["late", "absence", "dayPermit", "hourlyPermit", "vacation", "disability", "penalty"] as const;

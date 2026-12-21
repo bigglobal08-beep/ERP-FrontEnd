@@ -136,11 +136,13 @@ async function EmployeesView({ searchParams }: { searchParams: Promise<RawSearch
         </PageTitle>
         <NoNipAlert employee={employee} canUpdate={access.update} fieldAccess={access.fields} />
         <PendingSwap skeleton={<FormSkeleton fields={6} tabs={4} />}>
+          {/* Con ?tab= en la llave: un aviso de la campana abre Documentos aunque la ficha ya esté abierta */}
           <EmployeeForm
-            key={employee.updatedAt}
+            key={`${employee.updatedAt}-${first(params.tab) ?? ""}`}
             employee={employee}
             {...formProps}
             canEdit={access.update}
+            initialTab={first(params.tab)}
             records={
               docs
                 ? {

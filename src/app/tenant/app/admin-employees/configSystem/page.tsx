@@ -10,12 +10,14 @@ import {
 import { fetchFixedBonuses } from "@/app/actions/benefits-actions";
 import { fetchEmployeeOptions, findEmployeeById } from "@/app/actions/employees-actions";
 import { fetchDocTypes } from "@/app/actions/records-actions";
+import { fetchRhEmailSettings } from "@/app/actions/rh-emails-actions";
 import EmployeeConfig from "@/components/adminEmployees/config/EmployeeConfig";
 import LoadingPage from "@/components/ui/LoadingPage";
 import PageTitle from "@/components/ui/PageTitle";
 import StateMessage from "@/components/ui/StateMessage";
 import { DEFAULT_TIMEZONE, todayIn } from "@/lib/adminEmployees/attendance";
 import { DOCUMENTS_FIELD } from "@/lib/adminEmployees/documentSettings";
+import { EMAILS_FIELD } from "@/lib/adminEmployees/rhEmails";
 import type { IEmployeeRef, IEmployeeSettings } from "@/lib/adminEmployees/interface";
 import { EMPLOYEE_CONFIG_PERMISSION, EMPLOYEES_MODULE } from "@/lib/adminEmployees/routes";
 import type { RawSearchParams } from "@/lib/listParams";
@@ -71,7 +73,9 @@ async function EmployeeConfigView({ searchParams }: { searchParams: Promise<RawS
   const requestedYear = parseYear(first(params.year));
   // Formatos de incidencias: con el campo documents oculto no se piden (el back responde 403)
   const showDocuments = access.fields[DOCUMENTS_FIELD] !== "hidden";
-  const [settings, periods, holidays, shifts, permissionTypes, documents, docTypes, fixedBonuses] = await Promise.all([
+  // Correos de RH: lo mismo con el campo emails
+  const showEmails = access.fields[EMAILS_FIELD] !== "hidden";
+  const [settings, periods, holidays, shifts, permissionTypes, documents, docTypes, fixedBonuses, emails] = await Promise.all([
     fetchEmployeeSettings(),
     fetchPayPeriods(requestedYear),
     fetchHolidays(requestedYear),
@@ -80,6 +84,7 @@ async function EmployeeConfigView({ searchParams }: { searchParams: Promise<RawS
     showDocuments ? fetchDocumentSettings() : null,
     fetchDocTypes(),
     fetchFixedBonuses(),
+    showEmails ? fetchRhEmailSettings() : null,
   ]);
   if (!settings.success || !settings.data) return <StateMessage variant="error" message={settings.message} />;
   const refs = await approverRefs(settings.data);
@@ -105,6 +110,8 @@ async function EmployeeConfigView({ searchParams }: { searchParams: Promise<RawS
       documents={documents}
       docTypes={docTypes}
       fixedBonuses={fixedBonuses}
+      emails={emails}
+      userEmail={user.email}
     />
   );
 }

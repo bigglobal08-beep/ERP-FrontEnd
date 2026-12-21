@@ -65,6 +65,7 @@ const ROUTE_ICONS: Record<string, IconName> = {
   "/app/users/users": "users",
   // Empleados
   "/app/admin-employees/employees": "users-round",
+  "/app/admin-employees/expiring-documents": "file-clock",
   "/app/admin-employees/attendance": "fingerprint",
   "/app/admin-employees/absences": "user-x",
   "/app/admin-employees/vacations": "plane",
@@ -72,6 +73,9 @@ const ROUTE_ICONS: Record<string, IconName> = {
   "/app/admin-employees/overtime": "timer",
   "/app/admin-employees/disabilities": "accessibility",
   "/app/admin-employees/checkers": "tablet-smartphone",
+  "/app/admin-employees/checker-notices": "megaphone",
+  "/app/admin-employees/visitors": "id-card-lanyard",
+  "/app/admin-employees/roll-calls": "siren",
   "/app/admin-employees/departments": "briefcase-business",
   "/app/admin-employees/org-chart": "network",
   "/app/admin-employees/configSystem": "settings",

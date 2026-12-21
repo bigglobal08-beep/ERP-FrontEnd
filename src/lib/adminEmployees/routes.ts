@@ -10,6 +10,13 @@ export const EMPLOYEES_PATH = "/app/admin-employees/employees";
 export const EMPLOYEES_PERMISSION = "admin-employees-employees";
 export const newEmployeeHref = `${EMPLOYEES_PATH}?view_type=form`;
 export const employeeHref = (id: string) => `${EMPLOYEES_PATH}?id=${encodeURIComponent(id)}`;
+/** Ficha del empleado abierta en la pestaña Documentos (expediente). */
+export const employeeDocsHref = (id: string) => `${employeeHref(id)}&tab=documents`;
+
+/** Documentos por vencer de toda la empresa (permiso de leer el expediente, admin-employees-records). */
+export const EXPIRING_DOCS_PATH = "/app/admin-employees/expiring-documents";
+/** Excel con los mismos filtros (route handler que reenvía el .xlsx del API). */
+export const EXPIRING_DOCS_EXCEL_HREF = `${EXPIRING_DOCS_PATH}/download`;
 /** Plantilla de carga masiva (route handler que reenvía el .xlsx del API). */
 export const EMPLOYEES_TEMPLATE_HREF = `${EMPLOYEES_PATH}/download`;
 
@@ -20,6 +27,20 @@ export const DEPARTMENTS_PERMISSION = "admin-employees-departments";
 /** Submenú Checadores (tablets) y su sección de permisos. */
 export const CHECKERS_PATH = "/app/admin-employees/checkers";
 export const CHECKERS_PERMISSION = "admin-employees-checkers";
+
+/** Submenú Avisos del tablero (lo que muestran los checadores mientras esperan). Permiso en checkerNotices.ts. */
+export const CHECKER_NOTICES_PATH = "/app/admin-employees/checker-notices";
+
+/** Submenú Visitantes (recepción: entrada y salida con firma) y su sección de permisos. */
+export const VISITORS_PATH = "/app/admin-employees/visitors";
+export const VISITORS_PERMISSION = "admin-employees-visitors";
+
+/** Submenú Pase de lista de emergencia (historial y detalle para palomear) y su sección de permisos. */
+export const ROLL_CALLS_PATH = "/app/admin-employees/roll-calls";
+export const ROLL_CALLS_PERMISSION = "admin-employees-roll-calls";
+export const rollCallHref = (id: string) => `${ROLL_CALLS_PATH}/${encodeURIComponent(id)}`;
+/** PDF del pase de lista (route handler que lo pide con la sesión); blank = casillas vacías. */
+export const rollCallPdfHref = (id: string, blank = false) => `${rollCallHref(id)}/pdf${blank ? "?blank=true" : ""}`;
 
 /** Submenú Checadas (con la pestaña Sin conexión) y su sección de permisos. */
 export const ATTENDANCE_PATH = "/app/admin-employees/attendance";

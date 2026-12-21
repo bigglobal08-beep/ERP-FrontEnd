@@ -15,7 +15,9 @@ import {
 } from "@/lib/adminEmployees/attendance";
 import { timezoneLabel } from "@/lib/adminEmployees/interface";
 import { activationSchema, normalizeActivationCode } from "@/schemas/attendance.schema";
-import { activateChecker, clearToken, fetchCheckerSelf, isRetryable, readToken, saveToken, sendCheck } from "./checkerApi";
+import type { ICheckerNoticeSlide } from "@/lib/adminEmployees/checkerNotices";
+import { activateChecker, clearToken, fetchCheckerNotices, fetchCheckerSelf, isRetryable, readToken, saveToken, sendCheck } from "./checkerApi";
+import NoticeCarousel from "./NoticeCarousel";
 import { addLog, clearQueue, enqueueCheck, queuedChecks, readLog, removeQueued, type LogEntry } from "./offlineQueue";
 
 const SELF_KEY = "gia-checker-self";
@@ -27,6 +29,12 @@ const RESULT_MS = 4000;
 const IDLE_MS = 20000;
 const ME_EVERY_MS = 10 * 60000;
 const FLUSH_EVERY_MS = 60000;
+const NOTICES_KEY = "gia-checker-notices";
+const NOTICES_EVERY_MS = 15 * 60000;
+// setTimeout no acepta más de ~24 días: más allá basta el refresco cada 15 min
+const MAX_TIMEOUT_MS = 2 ** 31 - 1;
+
+type StoredNotices = { slides: ICheckerNoticeSlide[]; nextChangeAt: string | null };
 
 type Screen = "number" | "nip" | "result" | "settings";
 type Tone = "success" | "error" | "warning" | "neutral";
@@ -49,6 +57,19 @@ function readSelf(): ICheckerSelf | null {
     return JSON.parse(window.localStorage.getItem(SELF_KEY) ?? "null");
   } catch {
     return null;
+  }
+}
+
+// Últimos avisos recibidos, para mostrarlos sin conexión. Si ya llegó su nextChangeAt no se sabe cuáles siguen
+// vigentes (el slide no trae su fin): se descartan
+function readNotices(): StoredNotices {
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(NOTICES_KEY) ?? "null") as StoredNotices | null;
+    if (!stored || !Array.isArray(stored.slides)) return { slides: [], nextChangeAt: null };
+    if (stored.nextChangeAt && new Date(stored.nextChangeAt).getTime() <= Date.now()) return { slides: [], nextChangeAt: null };
+    return stored;
+  } catch {
+    return { slides: [], nextChangeAt: null };
   }
 }
 
@@ -200,6 +221,7 @@ export default function CheckerApp({ apiUrl, tenant }: { apiUrl: string; tenant:
   const [busy, setBusy] = useState(false);
   const [queued, setQueued] = useState(0);
   const [log, setLog] = useState<LogEntry[]>(() => readLog());
+  const [notices, setNotices] = useState<StoredNotices>(() => readNotices());
   const flushing = useRef(false);
   const timeZone = safeZone(self?.timezone ?? DEFAULT_TIMEZONE);
 
@@ -277,6 +299,54 @@ export default function CheckerApp({ apiUrl, tenant }: { apiUrl: string; tenant:
       await countQueue();
     }
   }, [apiUrl, countQueue, loadSelf]);
+
+  // Avisos del tablero. Sin conexión se quedan los últimos recibidos
+  const loadNotices = useCallback(
+    async (current: string) => {
+      const res = await fetchCheckerNotices(apiUrl, current);
+      if (!res.ok) return false;
+      const next = typeof res.dataExtra?.nextChangeAt === "string" ? res.dataExtra.nextChangeAt : null;
+      const stored: StoredNotices = { slides: Array.isArray(res.data) ? res.data : [], nextChangeAt: next };
+      setNotices(stored);
+      window.localStorage.setItem(NOTICES_KEY, JSON.stringify(stored));
+      return true;
+    },
+    [apiUrl],
+  );
+
+  // Avisos: al abrir, cada 15 min y al volver la red
+  useEffect(() => {
+    if (!token) return;
+    const refresh = () => void loadNotices(token);
+    // Igual que los datos del checador: la primera carga va en una función async
+    const start = async () => {
+      await loadNotices(token);
+    };
+    void start();
+    const timer = window.setInterval(refresh, NOTICES_EVERY_MS);
+    const online = refresh;
+    window.addEventListener("online", online);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("online", online);
+    };
+  }, [token, loadNotices]);
+
+  // Y a la hora en que empieza o termina alguno (hora del servidor). Si en ese momento no hay red, se vacía la lista
+  useEffect(() => {
+    if (!token || !notices.nextChangeAt) return;
+    const delay = new Date(notices.nextChangeAt).getTime() - (Date.now() + offset) + 1000;
+    if (delay > MAX_TIMEOUT_MS) return;
+    const timer = window.setTimeout(
+      async () => {
+        if (await loadNotices(token)) return;
+        setNotices({ slides: [], nextChangeAt: null });
+        window.localStorage.removeItem(NOTICES_KEY);
+      },
+      Math.max(delay, 0),
+    );
+    return () => window.clearTimeout(timer);
+  }, [token, notices.nextChangeAt, offset, loadNotices]);
 
   // Con token: datos del checador al cargar y cada 10 min; la cola al volver la red y cada minuto
   useEffect(() => {
@@ -390,6 +460,8 @@ export default function CheckerApp({ apiUrl, tenant }: { apiUrl: string; tenant:
       // Sin IndexedDB no hay cola que borrar
     }
     window.localStorage.removeItem(SELF_KEY);
+    window.localStorage.removeItem(NOTICES_KEY);
+    setNotices({ slides: [], nextChangeAt: null });
     setSelf(null);
     setQueued(0);
     clearToken();
@@ -407,6 +479,10 @@ export default function CheckerApp({ apiUrl, tenant }: { apiUrl: string; tenant:
     if (screen === "number") setEmployeeNumber((current) => current.slice(0, -1));
     else setNip((current) => current.slice(0, -1));
   };
+
+  const hasNotices = notices.slides.length > 0;
+  // Mientras alguien captura su número o NIP no rota el carrusel
+  const typing = screen !== "number" || !!employeeNumber || !!nip;
 
   if (!token) {
     return (
@@ -456,38 +532,46 @@ export default function CheckerApp({ apiUrl, tenant }: { apiUrl: string; tenant:
           <SettingsScreen self={self} log={log} onBack={reset} onDeactivate={deactivate} />
         </div>
       ) : (
-        <div className="mx-auto mt-4 flex w-full max-w-md flex-1 flex-col items-center justify-center gap-5">
-          <Clock timeZone={timeZone} offset={offset} />
-          <div className="w-full text-center">
-            <p className="text-lg font-medium">{screen === "number" ? "Número de empleado" : `NIP de #${employeeNumber}`}</p>
-            <p className="bg-base-200 rounded-box mt-2 flex h-16 items-center justify-center text-4xl font-semibold tracking-[0.3em] tabular-nums">
-              {screen === "number" ? employeeNumber || " " : "•".repeat(nip.length).padEnd(NIP_LENGTH, "○")}
-            </p>
-            {error && <p role="alert" className="text-error mt-2 text-lg font-medium">{error}</p>}
-          </div>
-          <Keypad onDigit={digit} onDelete={erase} />
-          <div className="grid w-full grid-cols-2 gap-3">
-            <button type="button" className="btn btn-lg h-16 text-xl" onClick={reset}>
-              Cancelar
-            </button>
-            {screen === "number" ? (
-              <button
-                type="button"
-                className="btn btn-primary btn-lg h-16 text-xl"
-                disabled={!employeeNumber || Number(employeeNumber) < 1}
-                onClick={() => {
-                  setError(null);
-                  setScreen("nip");
-                }}
-              >
-                Siguiente
+        <div className={`mt-4 flex flex-1 gap-6 ${hasNotices ? "flex-col lg:min-h-0 lg:flex-row" : "flex-col"}`}>
+          <div className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-5 lg:order-2 lg:flex-none">
+            <Clock timeZone={timeZone} offset={offset} />
+            <div className="w-full text-center">
+              <p className="text-lg font-medium">{screen === "number" ? "Número de empleado" : `NIP de #${employeeNumber}`}</p>
+              <p className="bg-base-200 rounded-box mt-2 flex h-16 items-center justify-center text-4xl font-semibold tracking-[0.3em] tabular-nums">
+                {screen === "number" ? employeeNumber || " " : "•".repeat(nip.length).padEnd(NIP_LENGTH, "○")}
+              </p>
+              {error && <p role="alert" className="text-error mt-2 text-lg font-medium">{error}</p>}
+            </div>
+            <Keypad onDigit={digit} onDelete={erase} />
+            <div className="grid w-full grid-cols-2 gap-3">
+              <button type="button" className="btn btn-lg h-16 text-xl" onClick={reset}>
+                Cancelar
               </button>
-            ) : (
-              <button type="button" className="btn btn-primary btn-lg h-16 text-xl" disabled={nip.length !== NIP_LENGTH || busy} onClick={check}>
-                {busy ? <span className="loading loading-spinner" /> : "Checar"}
-              </button>
-            )}
+              {screen === "number" ? (
+                <button
+                  type="button"
+                  className="btn btn-primary btn-lg h-16 text-xl"
+                  disabled={!employeeNumber || Number(employeeNumber) < 1}
+                  onClick={() => {
+                    setError(null);
+                    setScreen("nip");
+                  }}
+                >
+                  Siguiente
+                </button>
+              ) : (
+                <button type="button" className="btn btn-primary btn-lg h-16 text-xl" disabled={nip.length !== NIP_LENGTH || busy} onClick={check}>
+                  {busy ? <span className="loading loading-spinner" /> : "Checar"}
+                </button>
+              )}
+            </div>
           </div>
+          {/* Zona libre junto al teclado y el reloj (en pantallas chicas, debajo). Sin avisos no se pinta nada */}
+          {hasNotices && (
+            <div className="h-80 min-w-0 lg:order-1 lg:h-auto lg:min-h-0 lg:flex-1">
+              <NoticeCarousel slides={notices.slides} paused={typing} />
+            </div>
+          )}
         </div>
       )}
     </main>

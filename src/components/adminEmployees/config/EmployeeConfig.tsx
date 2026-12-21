@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import ConditionalRender from "@/components/ui/ConditionalRender";
 import FormTabs, { type FormTab } from "@/components/ui/form/FormTabs";
+import StateMessage from "@/components/ui/StateMessage";
 import type {
   EmployeeSettingsSection,
   IEmployeeSettings,
@@ -18,22 +19,25 @@ import type { IDocumentSettings } from "@/lib/adminEmployees/documentSettings";
 import type { IDocType } from "@/lib/adminEmployees/records";
 import { DOCUMENTS_FIELD } from "@/lib/adminEmployees/documentSettings";
 import type { IFixedBonus } from "@/lib/adminEmployees/benefits";
+import { EMAILS_FIELD, type IRhEmailSettings } from "@/lib/adminEmployees/rhEmails";
 import type { ActionResponse } from "@/lib/definitions";
 import type { IModuleAccess } from "@/lib/tenantAuth/interface";
 import ApproversTab from "./ApproversTab";
 import { AttendanceBonusForm, VouchersForm } from "./BenefitsForms";
 import DocTypesTab from "./DocTypesTab";
 import DocumentsTab from "./DocumentsTab";
+import EmailsTab from "./EmailsTab";
 import FixedBonusesTab from "./FixedBonusesTab";
 import HolidaysTab from "./HolidaysTab";
 import PayrollTab from "./PayrollTab";
 import PermissionTypesTab from "./PermissionTypesTab";
+import RecordForm from "./RecordForm";
 import { AbsencesForm, ActsForm, AttendanceForm, CertificatesForm, GeneralForm, OvertimeForm, PenaltiesForm, PrepayrollForm } from "./RuleForms";
 import { SettingsSavedContext } from "./SettingsSection";
 import ShiftsTab from "./ShiftsTab";
 import VacationsForm from "./VacationsForm";
 
-type TabId = EmployeeSettingsSection | "holidays" | "shifts" | "permissionTypes" | "docTypes" | "documents" | "fixedBonuses";
+type TabId = EmployeeSettingsSection | "holidays" | "shifts" | "permissionTypes" | "docTypes" | "documents" | "fixedBonuses" | "emails";
 
 const SECTION_TABS: { id: EmployeeSettingsSection; label: string }[] = [
   { id: "general", label: "General" },
@@ -46,6 +50,7 @@ const SECTION_TABS: { id: EmployeeSettingsSection; label: string }[] = [
   { id: "acts", label: "Actas de inasistencia" },
   { id: "penalties", label: "Penalizaciones" },
   { id: "certificates", label: "Constancias" },
+  { id: "record", label: "Expediente" },
   { id: "approvers", label: "Aprobadores" },
   { id: "vouchers", label: "Vales" },
   { id: "attendanceBonus", label: "Bono de asistencia" },
@@ -79,6 +84,8 @@ export default function EmployeeConfig({
   documents,
   docTypes,
   fixedBonuses,
+  emails,
+  userEmail,
 }: {
   settings: IEmployeeSettings;
   periods: ActionResponse<IPayPeriod[]>;
@@ -97,6 +104,10 @@ export default function EmployeeConfig({
   documents: ActionResponse<IDocumentSettings> | null;
   docTypes: ActionResponse<IDocType[]>;
   fixedBonuses: ActionResponse<IFixedBonus[]>;
+  // Correos de RH; null si el campo emails está oculto para el usuario (no se pidieron)
+  emails: ActionResponse<IRhEmailSettings> | null;
+  // Correo de quien entra: destino por defecto de "Enviar prueba"
+  userEmail: string;
 }) {
   const router = useRouter();
   // Lo que regresó el back al guardar: no hace falta volver a pedir la configuración
@@ -110,6 +121,7 @@ export default function EmployeeConfig({
     ...SECTION_TABS.map((tab) => ({ ...tab, hidden: !isVisible(tab.id) })),
     ...CATALOG_TABS,
     { id: "documents", label: "Formatos", hidden: !documents },
+    { id: "emails", label: "Correos", hidden: !emails },
   ];
   const visibleIds = tabs.filter((tab) => !tab.hidden).map((tab) => tab.id as TabId);
   const [tab, setTab] = useState<TabId>(
@@ -136,8 +148,22 @@ export default function EmployeeConfig({
       {content}
     </div>
   );
-  const { general, payroll, attendance, absences, vacations, overtime, prepayroll, acts, penalties, certificates, approvers, vouchers, attendanceBonus } =
-    settings;
+  const {
+    general,
+    payroll,
+    attendance,
+    absences,
+    vacations,
+    overtime,
+    prepayroll,
+    acts,
+    penalties,
+    certificates,
+    approvers,
+    vouchers,
+    attendanceBonus,
+    record,
+  } = settings;
 
   return (
     <SettingsSavedContext value={onSaved}>
@@ -181,6 +207,9 @@ export default function EmployeeConfig({
       <ConditionalRender cond={!!certificates && isVisible("certificates")}>
         {certificates &&
           panel("certificates", <CertificatesForm key={JSON.stringify(certificates)} values={certificates} editable={isEditable("certificates")} />)}
+      </ConditionalRender>
+      <ConditionalRender cond={!!record && isVisible("record")}>
+        {record && panel("record", <RecordForm key={JSON.stringify(record)} values={record} editable={isEditable("record")} />)}
       </ConditionalRender>
       <ConditionalRender cond={!!approvers && isVisible("approvers")}>
         {approvers &&
@@ -228,6 +257,17 @@ export default function EmployeeConfig({
           panel(
             "documents",
             <DocumentsTab documents={documents} editable={access.update && access.fields[DOCUMENTS_FIELD] !== "readonly"} />,
+          )}
+      </ConditionalRender>
+      <ConditionalRender cond={!!emails}>
+        {emails &&
+          panel(
+            "emails",
+            emails.success && emails.data ? (
+              <EmailsTab settings={emails.data} editable={access.update && access.fields[EMAILS_FIELD] !== "readonly"} userEmail={userEmail} />
+            ) : (
+              <StateMessage variant="error" message={emails.message} />
+            ),
           )}
       </ConditionalRender>
       {panel("docTypes", <DocTypesTab types={docTypes} canCreate={access.create} canUpdate={access.update} />)}

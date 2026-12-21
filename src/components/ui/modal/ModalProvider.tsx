@@ -74,7 +74,7 @@ function useDialog(open: boolean) {
 
 // Campo y botones de modalPrompt(); el botón se habilita al cumplir la longitud mínima
 function PromptForm({ request }: { request: ModalRequest }) {
-  const [value, setValue] = useState("");
+  const [value, setValue] = useState(request.prompt?.defaultValue ?? "");
   const { label, inputType = "text", minLength = 1, maxLength } = request.prompt ?? {};
   const isPassword = inputType === "password";
   const clean = isPassword ? value : value.trim();

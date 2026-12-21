@@ -6,8 +6,10 @@ import {
   type DocTypeInput,
   type EmployeeDocInput,
   type EmployeeDocUpdate,
+  type ExpiringDocStatus,
   type IDocType,
   type IEmployeeDoc,
+  type IExpiringDoc,
 } from "@/lib/adminEmployees/records";
 import { apiRequest, pathId, runAction } from "@/lib/api";
 import type { ActionResponse } from "@/lib/definitions";
@@ -33,6 +35,20 @@ export async function createDocType(data: DocTypeInput) {
 // Archivar = { active: false } (no hay eliminar)
 export async function updateDocType(id: string, data: Partial<DocTypeInput>) {
   return runAction(() => apiRequest<IDocType>("PATCH", `${BASE}/document-types/${pathId(id)}`, { body: { ...data } }), configPage);
+}
+
+// ---- Documentos por vencer (toda la empresa, permiso de leer el expediente) ----
+
+/** Vencidos y por vencer primero (el más urgente arriba) y los sin fecha al final; dataExtra.summary con el conteo. */
+export async function fetchExpiringDocs(args: {
+  page?: number;
+  limit?: number;
+  status?: ExpiringDocStatus;
+  departmentId?: string;
+  branchId?: string;
+  search?: string;
+}) {
+  return runAction(() => apiRequest<IExpiringDoc[]>("GET", `${BASE}/expiring-documents`, { query: args }));
 }
 
 // ---- Expediente ----

@@ -1,11 +1,18 @@
 // Portal de la persona (empleado sin usuario, o usuario del ERP ligado a un empleado). Misma forma que el back.
 import type { SignatureSlot } from "@/lib/adminEmployees/permits";
 
-/** signature = te toca firmar; result = resultado de tu incidencia. complete = esa firma ya se hizo, se rechazó o se eliminó. */
+/**
+ * signature = te toca firmar; result = resultado de tu incidencia; docExpiring = un documento del expediente que
+ * subiste está por vencer o venció (solo en la campana del ERP). complete = esa firma ya se hizo, se rechazó o se
+ * eliminó; en docExpiring, el documento ya se renovó o se quitó. visitor = llegó una visita para ti (informativo);
+ * complete = la visita ya se fue.
+ */
 export interface INotification {
   id: string;
-  kind: "signature" | "result";
-  ref: { type: "permit" | "vacation" | "overtime" | "absenceAct" | "penalty" | "certificate"; id: string };
+  kind: "signature" | "result" | "docExpiring" | "visitor";
+  ref: { type: "permit" | "vacation" | "overtime" | "absenceAct" | "penalty" | "certificate" | "employeeDoc" | "visitor"; id: string };
+  // Empleado del que trata (docExpiring: abre su expediente). Opcional: el portal anterior no lo manda
+  employeeId?: string | null;
   // employee: horas extras que capturó su líder y le toca firmar
   slot: SignatureSlot | null;
   title: string;

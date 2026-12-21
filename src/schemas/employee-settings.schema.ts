@@ -195,6 +195,17 @@ export const attendanceBonusSchema = z.object({
   lostBy: switches(ATTENDANCE_BONUS_RULES),
 });
 
+// Días de aviso: de 1 a 5, de 0 a 365 y sin repetir (mismos mensajes que el back)
+export const MAX_EXPIRY_NOTICES = 5;
+export const recordSchema = z.object({
+  expiryNoticeDays: z
+    .array(int(0, 365))
+    .min(1, "Agrega al menos un aviso")
+    .max(MAX_EXPIRY_NOTICES, "Son máximo 5 avisos")
+    .refine((days) => new Set(days).size === days.length, "Hay días de aviso repetidos"),
+  noticeAt: time(),
+});
+
 export const settingsSectionSchemas = {
   general: generalSchema,
   payroll: payrollSchema,
@@ -209,6 +220,7 @@ export const settingsSectionSchemas = {
   approvers: approversSchema,
   vouchers: vouchersSchema,
   attendanceBonus: attendanceBonusSchema,
+  record: recordSchema,
 };
 
 export type VacationsSchemaType = z.output<typeof vacationsSchema>;

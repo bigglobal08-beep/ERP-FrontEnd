@@ -80,6 +80,7 @@ export default async function TenantShell({ children }: { children: ReactNode })
           currentBranchId={currentBranchId ?? null}
           theme={theme}
           portal={!!employee}
+          bell
         />
         {/* md: columna flex para que las listas y fichas (ListLayout, FormLayout fullHeight) fijen su encabezado y solo
             su cuerpo haga scroll; lo demás sigue haciendo scroll aquí. Los hijos no se encogen: uno con overflow (pestañas,

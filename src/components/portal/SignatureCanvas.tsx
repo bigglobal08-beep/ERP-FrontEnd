@@ -10,23 +10,62 @@ const INK = "#111827";
 export interface SignatureCanvasHandle {
   /** PNG de lo dibujado (null si no se pudo generar). */
   toBlob: () => Promise<Blob | null>;
+  /** PNG en data URL sin los bordes vacíos y a lo más maxWidth de ancho (null si no hay trazo). */
+  toTrimmedDataUrl: (maxWidth?: number) => string | null;
   clear: () => void;
+}
+
+// Margen que se deja alrededor del trazo al recortar
+const TRIM_PADDING = 8;
+
+/** Copia del trazo sin los bordes transparentes, escalada para que no pase de maxWidth. */
+function trimmedDataUrl(canvas: HTMLCanvasElement, maxWidth: number): string | null {
+  const context = canvas.getContext("2d");
+  if (!context) return null;
+  const { width, height } = canvas;
+  const pixels = context.getImageData(0, 0, width, height).data;
+  let top = height;
+  let left = width;
+  let right = -1;
+  let bottom = -1;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (pixels[(y * width + x) * 4 + 3] === 0) continue;
+      if (x < left) left = x;
+      if (x > right) right = x;
+      if (y < top) top = y;
+      if (y > bottom) bottom = y;
+    }
+  }
+  if (right < 0) return null;
+  left = Math.max(0, left - TRIM_PADDING);
+  top = Math.max(0, top - TRIM_PADDING);
+  const cropWidth = Math.min(width, right + TRIM_PADDING + 1) - left;
+  const cropHeight = Math.min(height, bottom + TRIM_PADDING + 1) - top;
+  const scale = Math.min(1, maxWidth / cropWidth);
+  const output = document.createElement("canvas");
+  output.width = Math.max(1, Math.round(cropWidth * scale));
+  output.height = Math.max(1, Math.round(cropHeight * scale));
+  output.getContext("2d")?.drawImage(canvas, left, top, cropWidth, cropHeight, 0, 0, output.width, output.height);
+  return output.toDataURL("image/png");
 }
 
 /**
  * Lienzo para dibujar la firma con mouse, dedo o lápiz. PNG de 600 x 200 con fondo transparente. Lo usan Mi firma y
- * "Firmar aquí" de las actas. actions: botones extra junto a Limpiar.
+ * "Firmar aquí" de las actas y Visitantes. actions: botones extra junto a Limpiar (clearLabel cambia su texto).
  */
 export default function SignatureCanvas({
   ref,
   label = "Lienzo para dibujar tu firma",
   onInkChange,
   actions,
+  clearLabel = "Limpiar",
 }: {
   ref?: Ref<SignatureCanvasHandle>;
   label?: string;
   onInkChange?: (hasInk: boolean) => void;
   actions?: (hasInk: boolean) => ReactNode;
+  clearLabel?: string;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
@@ -93,6 +132,7 @@ export default function SignatureCanvas({
         if (!canvas) resolve(null);
         else canvas.toBlob(resolve, "image/png");
       }),
+    toTrimmedDataUrl: (maxWidth = SIGNATURE_WIDTH) => (canvasRef.current ? trimmedDataUrl(canvasRef.current, maxWidth) : null),
     clear,
   }));
 
@@ -114,7 +154,7 @@ export default function SignatureCanvas({
       <div className="flex flex-wrap gap-2">
         <button type="button" className="btn btn-ghost btn-sm" onClick={clear} disabled={!hasInk}>
           <Eraser className="size-4" aria-hidden="true" />
-          Limpiar
+          {clearLabel}
         </button>
         {actions?.(hasInk)}
       </div>

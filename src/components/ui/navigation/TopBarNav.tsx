@@ -20,6 +20,7 @@ export default function TopBarNav({
   currentBranchId = null,
   theme,
   portal = false,
+  bell = false,
 }: {
   name: string;
   menu: IMenuItem[];
@@ -30,8 +31,10 @@ export default function TopBarNav({
   currentBranchId?: string | null;
   // Tema guardado en la cuenta
   theme?: ThemePreference | null;
-  // Usuario ligado a un empleado: campana del portal y "Mi portal" en el menú del avatar
+  // Usuario ligado a un empleado: "Mi portal" en el menú del avatar
   portal?: boolean;
+  // Usuario de una empresa: su campana del ERP (incluye los avisos de su empleado si está ligado)
+  bell?: boolean;
 }) {
   return (
     <nav className="app-navbar navbar bg-base-100 border-b border-base-200">
@@ -73,7 +76,7 @@ export default function TopBarNav({
       </div>
       <div className="navbar-end px-4 gap-3 items-center">
         <BranchSwitcher branches={branches} currentBranchId={currentBranchId} />
-        {portal && <NotificationBell />}
+        {bell && <NotificationBell source="erp" />}
         <UserAvatar name={name} context={context} portalLinks={portal} />
         <ThemeToggle saved={theme} />
       </div>
