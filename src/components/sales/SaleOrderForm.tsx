@@ -254,6 +254,8 @@ function LinePriceList({ path }: { path: string }) {
     <FieldMany2one<Values>
       name={`${path}.priceListName` as "lines.0.priceListName"}
       options={options}
+      // El precio ya está en su columna: en el renglón solo el nombre de la lista
+      hintInListOnly
       allowClear
       placeholder="Libre"
       emptySearchText="El producto no tiene precios de lista: escribe el precio"
