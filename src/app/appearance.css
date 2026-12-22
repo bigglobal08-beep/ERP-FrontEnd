@@ -1024,40 +1024,45 @@
   transform: scale(0.98);
 }
 
-/* Barra de carga al cambiar de pantalla (NavigationProgress): avanza rápido al inicio y se frena hasta que llega la
-   página; el contenido actual se atenúa si la espera pasa de un instante */
-.nav-progress {
+/* Carga al cambiar de pantalla (NavigationProgress): los tres puntos al centro, sobre el contenido atenuado. Aparecen
+   si la espera pasa de un instante (así una pantalla rápida no parpadea) */
+.nav-loading {
   position: fixed;
-  inset: 0 0 auto 0;
+  inset: 0;
   z-index: 60;
-  height: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   pointer-events: none;
+  opacity: 0;
+  animation: nav-loading-in 0.2s ease-out 0.25s forwards;
 }
-.nav-progress > span {
-  display: block;
-  height: 100%;
-  width: 90%;
-  background: var(--color-primary);
-  box-shadow: 0 0 8px var(--color-primary);
-  transform-origin: left;
-  animation: nav-progress 10s cubic-bezier(0.1, 0.7, 0.2, 1) forwards;
+.loading-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  min-width: 13rem;
+  padding: 1.5rem 2.5rem;
+  border: 1px solid var(--color-base-300);
+  border-radius: var(--radius-box);
+  background: var(--color-base-100);
+  box-shadow: 0 12px 32px -14px color-mix(in oklab, var(--color-base-content) 40%, transparent);
 }
-@keyframes nav-progress {
-  from {
-    transform: scaleX(0);
-  }
-  10% {
-    transform: scaleX(0.4);
-  }
+@keyframes nav-loading-in {
   to {
-    transform: scaleX(1);
+    opacity: 1;
   }
 }
 main {
-  transition: opacity 0.2s;
+  transition:
+    opacity 0.2s,
+    filter 0.2s;
 }
-body:has(.nav-progress) main {
+/* La pantalla anterior se desenfoca y se aclara detrás de la tarjeta */
+body:has(.nav-loading) main {
   opacity: 0.55;
+  filter: blur(3px);
   transition-delay: 0.25s;
 }
 
@@ -1540,8 +1545,24 @@ body:has(.nav-progress) main {
   color: var(--rx-tenue);
 }
 
-/* Barra de carga: rosa a cian con brillo */
-:is([data-theme="arcade"], [data-theme="arcade-light"]) .nav-progress > span {
-  background: linear-gradient(90deg, #ff3dbb, #b48cff, #2fe3ff);
-  box-shadow: 0 0 12px #ff3dbb;
+/* Puntos de carga: rosa, lila y cian con brillo de neón, en caja de panel */
+:is([data-theme="arcade"], [data-theme="arcade-light"]) .app-dots > span {
+  box-shadow: 0 0 10px currentColor;
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"]) .app-dots > span:nth-child(1) {
+  background: #ff3dbb;
+  color: #ff3dbb;
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"]) .app-dots > span:nth-child(2) {
+  background: #b48cff;
+  color: #b48cff;
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"]) .app-dots > span:nth-child(3) {
+  background: #2fe3ff;
+  color: #2fe3ff;
+}
+:is([data-theme="arcade"], [data-theme="arcade-light"]) .loading-card {
+  border: 2px solid var(--color-base-300);
+  font-family: var(--rx-title);
+  letter-spacing: 0.04em;
 }

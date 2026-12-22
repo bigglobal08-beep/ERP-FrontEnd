@@ -4,9 +4,20 @@ Front del ERP multiempresa: panel del administrador (`admin.<BASE_DOMAIN>`) y ap
 
 ## Estado actual y pendientes
 
-Actualizado: **21/12/2026**.
+Actualizado: **22/12/2026**.
 
-**Criterio de lectura:** este resumen reúne el estado vigente al cierre del 21/12/2026. Las entradas de la bitácora conservan el historial; sus listas antiguas pueden mencionar como pendientes funciones implementadas después. Implementado no significa validado en navegador, con servicios reales o desplegado.
+**Criterio de lectura:** este resumen reúne el estado vigente al cierre del 22/12/2026. Las entradas de la bitácora conservan el historial; sus listas antiguas pueden mencionar como pendientes funciones implementadas después. Implementado no significa validado en navegador, con servicios reales o desplegado.
+
+### Progreso 22/12/2026
+
+- [x] **Sesión expirada sin perder lo capturado** (front): al guardar con la sesión vencida se pide la contraseña ahí mismo; al abrir una pantalla, el login regresa a ella. Mensajes claros cuando el servidor no responde.
+- [x] **Retenciones del cliente en renglones nuevos** de cotizaciones y pedidos, antes de guardar.
+- [x] **Carta Porte**: permisos de Viajes y Cartas Porte solo en empresas con esos submenús, columna Correo en la plantilla de Choferes y aviso de cambios sin guardar en el viaje.
+- [x] **Documentación** (front): Ajustes → Documentación, botón «?» y Ctrl + K; 59 artículos con buscador, según lo contratado y los permisos de cada usuario.
+- [x] **Indicador de carga único** (front, observación del comité): tarjeta con tres puntos del color de la plantilla en todo el ERP.
+- [x] **Pruebas de integración escritas, sin correr**: condiciones de pago, historial del producto, actualizar conteo, almacenes permitidos, submódulos de Flota, viajes y atribución por sesión en Ventas.
+
+**Validación:** `tsc` en ambos repos y ESLint de los archivos del front. Nada del 22/12 se ha probado en navegador, salvo la tarjeta de carga, que revisó el desarrollador.
 
 ### Progreso 21/12/2026 (front)
 
@@ -119,9 +130,10 @@ Actualizado: **21/12/2026, 12:40**. Implementado no significa validado: nada de 
 - [ ] Confirmar en SW la figura **03 (arrendador)** con `PartesTransporte PT01`; ajustar si SW la rechaza.
 - [ ] Opción por cliente **«Exige factura con Carta Porte»** (CFDI I con complemento, timbrado antes de salir). Segunda etapa, solo si un cliente lo pide.
 - [ ] Clave de Carta Porte propia por producto (hoy se usa la clave SAT de facturación, validada contra c_ClaveProdServCP) y colonia/municipio/localidad con catálogos SAT (hoy se omiten; son opcionales).
-- [ ] Al asignar permisos, no ofrecer `fleet-trips` / `fleet-waybills` a empresas sin esos submenús (el back ya rechaza sus rutas).
-- [ ] Choferes: agregar la columna Correo a la plantilla de Excel.
-- [ ] Prueba de integración de viajes y Cartas Porte (`tests/integration`), y aviso de cambios sin guardar en el formulario de viaje.
+- [x] Al asignar permisos, no ofrecer `fleet-trips` / `fleet-waybills` a empresas sin esos submenús (el back ya rechaza sus rutas).
+- [x] Choferes: agregar la columna Correo a la plantilla de Excel.
+- [x] Aviso de cambios sin guardar en el formulario de viaje y prueba de integración de viajes (`fleet.test.ts`; falta correrla).
+- [ ] Prueba de integración del timbrado, la cancelación y el correo de Cartas Porte.
 - [ ] La distancia de cada destino es la del tramo capturado en el viaje; con varios grupos, revisar si conviene recalcularla por Carta Porte.
 
 **Validación pendiente (desarrollador)**
@@ -140,7 +152,7 @@ Actualizado: **21/12/2026, 12:40**. Implementado no significa validado: nada de 
 ### Pendientes de producto y decisiones
 
 - [ ] Decidir con el comité si una factura confirmada (sin timbrar) puede regresar a borrador con el mismo folio; hoy solo se cancela.
-- [ ] Mostrar las retenciones del cliente en los renglones nuevos del pedido antes de guardar.
+- [x] Mostrar las retenciones del cliente en los renglones nuevos del pedido antes de guardar.
 - [ ] Definir con el comité los permisos por campo pendientes; decidir el tratamiento del saldo de facturas con cancelación solicitada.
 - [ ] **Carta Porte** (submódulo premium de Flota): implementada de punta a punta; falta validarla con SW y en navegador (ver Punto de reanudación). Evidencia de entrega y KPI siguen en la planificación.
 - [ ] **Apariencia:** guardar la plantilla por empresa en el back (hoy solo en el navegador); decidir si Zephyr pasa a ser la predeterminada; revisar pantallas con colores fijos; ¿más plantillas o color de marca?
@@ -151,7 +163,7 @@ Actualizado: **21/12/2026, 12:40**. Implementado no significa validado: nada de 
 - [ ] **Atribución por sesión:** los campos `stockKeeperPositionIds` / `stockKeeperUserPositions` de la configuración de Inventario quedaron sin uso (se pueden retirar del back cuando se confirme el cambio).
 - [ ] Confirmar el catálogo de **tipos de licencia federal** (A–F) que se usa en Choferes; los demás catálogos se tomaron de los catálogos de Carta Porte.
 - [ ] Cerrar el manual de usuario de Facturación; marca de agua para CFDI de pruebas, personalización de PDFs y folio inicial por serie.
-- [ ] **Siguiente (desarrollo):** sesión expirada / API caída (qué ve el usuario y que no pierda lo capturado sin aviso); retenciones del cliente en los renglones nuevos del pedido; Carta Porte (no ofrecer `fleet-trips`/`fleet-waybills` a empresas sin esos submenús, columna Correo en la plantilla de Choferes, aviso de cambios sin guardar en el viaje); pruebas de integración de historial del producto, condiciones de pago, almacenes por usuario, conteos y viajes.
+- [ ] **Siguiente (desarrollo):** «Olvidé mi contraseña» y límite de intentos en el login de GI Administración; guías interactivas sobre la pantalla; manual paso a paso de Recursos humanos; figura 03 de Carta Porte según lo que responda SW.
 - [ ] Login del admin (GI): sin «Olvidé mi contraseña» ni límite de intentos (por ahora lo restablece otro administrador).
 - [ ] Pendientes heredados: filtros favoritos, compras por empaque/unidad de compra y kardex avanzado. (Cierre de sesiones y «Olvidé mi contraseña» quedaron el 21/12.)
 - [ ] Cobro del ERP a las empresas con Stripe: definir primero el modelo comercial. Es distinto del timbrado fiscal del tenant.
@@ -688,7 +700,7 @@ Módulo `sale-sale`. En el admin, hijos `/app/sales/quotations`, `/app/sales/ord
 
 **Pendientes (siguiente sesión)**
 - [ ] Probar en el navegador: global, facturar desde el pedido, correo con un SMTP real, facturas con IEPS y retenciones.
-- [ ] En el pedido, mostrar la retención del cliente en los renglones nuevos antes de guardar (hoy aparece al guardar).
+- [x] En el pedido, mostrar la retención del cliente en los renglones nuevos antes de guardar (hoy aparece al guardar).
 - [ ] Siguiente del plan: ¿servicios en Ventas?, multimoneda (USD), anticipos, saldo a favor y estado de cuenta.
 - [ ] Manual de usuario de Facturación; menores (marca de agua en pruebas, personalización de PDFs).
 
@@ -801,6 +813,20 @@ Módulo `sale-sale`. En el admin, hijos `/app/sales/quotations`, `/app/sales/ord
 ---
 
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+
+### 22/12/2026: sesión expirada, retenciones, viajes, Documentación e indicador de carga
+
+- **Sesión expirada** (`lib/api.ts`, `proxy.ts`, `lib/sessionCookie.ts`, `components/login/SessionKeeper.tsx`, `ui/modal/modal.ts`, `hooks/useActionError.ts`): en empresa, una server action con 401 o sin cookie regresa `dataExtra.sessionExpired` en lugar de redirigir; `withLoading` y `useActionError` piden la contraseña y el usuario vuelve a guardar. La cookie dura lo mismo que el token, por eso `proxy.ts` deja pasar los POST sin cookie. Al abrir una pantalla, el login recibe `?next=` (solo rutas `/app`, sin descargas; `safeNextPath`). El admin conserva la redirección.
+- **Servidor sin respuesta**: mensaje en acciones y en `(auth)/app/error.tsx`; «Reintentar» vuelve a pedir los datos.
+- **Retenciones del cliente** (`SaleOrderForm.tsx`): se agregan al elegir el producto y se cambian al cambiar de cliente, según `clientWithholdingsOn`.
+- **Viaje** (`TripForm.tsx`): avisa antes de salir con cambios sin guardar.
+- **Documentación** (`lib/docs/`, `components/docs/`, `app/tenant/app/settings/help/`): artículos tipados por módulo en `lib/docs/articles/`; buscador en el navegador con sinónimos (`search.ts`); visibilidad por menú y permisos (`requires`, `ownerOnly`). **Quien cambie una pantalla actualiza su artículo en el mismo commit.** La tarjeta la ven todos los usuarios.
+- **Indicador de carga** (`LoadingDots`, `LoadingPage`, `NavigationProgress`, `ModalProvider`, `appearance.css`): sustituye a la barra superior. Clases `app-dots` y `loading-card`; no usar `loading-dots`, que es de daisyUI.
+
+**Pendientes**
+
+- [ ] Probar en navegador: sesión vencida (borrar la cookie de sesión y guardar; y abrir una pantalla), servidor detenido, retenciones, aviso del viaje y Documentación con un usuario que no sea el dueño.
+- [ ] Que RH y el comité revisen los artículos.
 
 ## Getting Started
 

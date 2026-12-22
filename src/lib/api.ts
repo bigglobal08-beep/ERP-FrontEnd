@@ -1,9 +1,9 @@
 import { revalidatePath } from "next/cache";
-import { cookies } from "next/headers";
+import { cookies, headers as requestHeaders } from "next/headers";
 import { redirect, unstable_rethrow } from "next/navigation";
 import type { ActionResponse, ApiFieldError, ApiResponse, ListArgs } from "./definitions";
 import { getHostContext } from "./hostContext";
-import { CURRENT_BRANCH_COOKIE, SESSION_COOKIE, TENANT_SESSION_COOKIE } from "./sessionCookie";
+import { CURRENT_BRANCH_COOKIE, SESSION_COOKIE, TENANT_SESSION_COOKIE, VISIBLE_PATH_HEADER, safeNextPath } from "./sessionCookie";
 
 export class ApiError extends Error {
   constructor(
@@ -26,8 +26,28 @@ async function sessionAuthorization(): Promise<string> {
   if (context.type === "blocked") throw new ApiError(404, "Esta página no está disponible.");
   const cookieName = context.type === "tenant" ? TENANT_SESSION_COOKIE : SESSION_COOKIE;
   const token = (await cookies()).get(cookieName)?.value;
-  if (!token) redirect("/auth");
+  // Sin cookie: venció (dura lo mismo que el token) o cerró sesión
+  if (!token) return context.type === "tenant" ? onUnauthorized() : redirect("/auth");
   return `Bearer ${token}`;
+}
+
+/** Mensajes para el usuario cuando la sesión vence o el servidor no responde (lo capturado sigue en pantalla). */
+export const SESSION_EXPIRED_MESSAGE = "Tu sesión expiró. Vuelve a entrar para continuar: lo que capturaste sigue aquí.";
+export const API_DOWN_MESSAGE = "No se pudo conectar con el servidor. Revisa tu conexión e intenta de nuevo: lo que capturaste sigue aquí.";
+
+/**
+ * 401 de la API. En una server action de empresa (guardar, confirmar…) no se redirige: se regresa un 401 que el
+ * cliente atiende pidiendo la contraseña ahí mismo (SessionKeeper), sin salir de la pantalla ni perder lo capturado.
+ * Al cargar una pantalla sí se va al login, que después regresa a esa pantalla.
+ */
+async function onUnauthorized(): Promise<never> {
+  const context = await getHostContext();
+  const incoming = await requestHeaders();
+  if (context.type === "tenant" && incoming.has("next-action")) {
+    throw new ApiError(401, SESSION_EXPIRED_MESSAGE, undefined, { sessionExpired: true });
+  }
+  const next = context.type === "tenant" ? safeNextPath(incoming.get(VISIBLE_PATH_HEADER)) : null;
+  redirect(next ? `/auth/expired?next=${encodeURIComponent(next)}` : "/auth/expired");
 }
 
 function apiUrl(path: string, query?: Query): URL {
@@ -79,11 +99,11 @@ export async function apiRequest<T>(
       cache: "no-store",
     });
   } catch {
-    throw new ApiError(503, "No se pudo conectar con el servidor.");
+    throw new ApiError(503, API_DOWN_MESSAGE);
   }
 
-  // Un Server Component no puede borrar cookies: lo hace este route handler
-  if (auth && response.status === 401) redirect("/auth/expired");
+  // Un Server Component no puede borrar cookies: lo hace el route handler /auth/expired
+  if (auth && response.status === 401) await onUnauthorized();
 
   const payload = (await response.json().catch(() => null)) as ApiResponse<T> | null;
   if (!response.ok || !payload) {

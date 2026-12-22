@@ -252,6 +252,8 @@ export interface ISaleClientOption {
   salespersonId: string | null;
   salespersonName: string | null;
   shippingMethodId: string | null;
+  // Retenciones del cliente (se agregan a los renglones nuevos: servicios o todos, según Configuración de Ventas)
+  withholdingTaxIds: string[];
   deliveryAddresses: (ISaleDeliveryAddress & { isDefault: boolean })[];
 }
 export interface ISaleProductOption {

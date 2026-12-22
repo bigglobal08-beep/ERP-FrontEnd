@@ -12,6 +12,7 @@ import FormGroup from "../ui/form/FormGroup";
 import FieldText from "../ui/form/FieldText";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { safeNextPath } from "@/lib/sessionCookie";
 import { useState } from "react";
 import { login } from "@/app/actions/auth-actions";
 import { withLoading } from "../ui/modal/modal";
@@ -63,8 +64,9 @@ export default function LoginForm({
     defaultValues: defaultLoginSchema,
   });
 
+  // Si la sesión venció en una pantalla, se regresa a ella (solo rutas de la app)
   const goToApp = () => {
-    router.replace("/app");
+    router.replace(safeNextPath(searchParams.get("next")) ?? "/app");
     router.refresh();
   };
 

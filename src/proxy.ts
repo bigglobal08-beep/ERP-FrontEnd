@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { SESSION_COOKIE, TENANT_SESSION_COOKIE } from "@/lib/sessionCookie";
+import { safeNextPath, SESSION_COOKIE, TENANT_SESSION_COOKIE, VISIBLE_PATH_HEADER } from "@/lib/sessionCookie";
 import { resolveHostContext } from "@/lib/tenantHost";
 
 // Carpeta de las páginas de empresa: solo se llega a ella con el rewrite de abajo
@@ -55,7 +55,18 @@ export function proxy(request: NextRequest) {
   // del admin no se alcanzan desde aquí
   const hasSession = request.cookies.has(TENANT_SESSION_COOKIE);
   if (pathname === "/") return redirectTo(request, hasSession ? "/app" : "/auth");
-  if (isAppPath(pathname) && !hasSession) return redirectTo(request, "/auth");
+  // La cookie dura lo mismo que el token: al vencer ya no viene. Abrir una pantalla va al login y regresa a ella; una
+  // server action (POST) sí pasa: responde 401 y SessionKeeper pide la contraseña ahí mismo, sin perder lo capturado.
+  // No abre nada: sin token la acción no llega al back
+  if (isAppPath(pathname) && !hasSession && isPageRequest(request)) {
+    const next = safeNextPath(`${pathname}${request.nextUrl.search}`);
+    if (!next || pathname === "/app") return redirectTo(request, "/auth");
+    const url = request.nextUrl.clone();
+    url.pathname = "/auth";
+    url.search = "";
+    url.searchParams.set("next", next);
+    return NextResponse.redirect(url);
+  }
   if (pathname === "/auth" && hasSession && isPageRequest(request)) {
     return redirectTo(request, "/app");
   }
@@ -67,7 +78,10 @@ export function proxy(request: NextRequest) {
 
   const url = request.nextUrl.clone();
   url.pathname = `${TENANT_FOLDER}${pathname}`;
-  return NextResponse.rewrite(url);
+  // Ruta visible (con filtros): si la sesión vence al cargar la pantalla, el login regresa aquí
+  const headers = new Headers(request.headers);
+  headers.set(VISIBLE_PATH_HEADER, `${pathname}${request.nextUrl.search}`);
+  return NextResponse.rewrite(url, { request: { headers } });
 }
 
 export const config = {

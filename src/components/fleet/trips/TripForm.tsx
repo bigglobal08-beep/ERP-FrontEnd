@@ -4,7 +4,8 @@ import { ArrowDown, ArrowUp, MapPin, PackageCheck, Truck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { fetchAvailableCargo, saveTrip } from "@/app/actions/fleet-actions";
-import { modalError, withLoading } from "@/components/ui/modal/modal";
+import { modalConfirm, modalError, withLoading } from "@/components/ui/modal/modal";
+import useUnsavedChangesGuard from "@/hooks/useUnsavedChangesGuard";
 import type { IFleetOption } from "@/lib/fleet/interface";
 import {
   formatAddress,
@@ -131,6 +132,32 @@ export default function TripForm({
     }));
   })();
 
+  // Cambios sin guardar: lo que se mandaría al guardar, comparado con lo que había al abrir. En un viaje nuevo basta
+  // con haber elegido carga (aunque venga preseleccionada desde Envíos o Traspasos)
+  const draftKey = JSON.stringify([
+    branchId,
+    plannedDate,
+    grouping,
+    vehicleId,
+    driverId,
+    trailerIds,
+    notes.trim(),
+    chosen.map((item) => [keyOf(item), selected.get(keyOf(item)) ?? ""]),
+    stops.map((stop) => [stop.id, stop.plannedAt, stop.distanceKm]),
+  ]);
+  const [initialKey] = useState(draftKey);
+  const [saved, setSaved] = useState(false);
+  const dirty = !saved && (draftKey !== initialKey || (!trip && chosen.length > 0));
+  const confirmLeave = () =>
+    modalConfirm("Tienes cambios sin guardar en el viaje. Si sales se pierden.", { title: "Cambios sin guardar", confirmText: "Salir sin guardar", danger: true });
+  useUnsavedChangesGuard(dirty, async (proceed) => {
+    if (await confirmLeave()) proceed();
+  });
+  const cancel = async () => {
+    if (dirty && !(await confirmLeave())) return;
+    router.back();
+  };
+
   const totalWeight = chosen.reduce<number | null>((sum, item) => (sum === null || item.totalWeightKg === null ? null : sum + item.totalWeightKg), 0);
 
   const changeBranch = async (value: string) => {
@@ -186,6 +213,7 @@ export default function TripForm({
     };
     const res = await withLoading(saveTrip(trip?.id ?? null, body), "Guardando...");
     if (!res.success || !res.data) return setError(res.message);
+    setSaved(true);
     router.push(tripHref(res.data.id));
   };
 
@@ -422,7 +450,7 @@ export default function TripForm({
 
       <div className="flex items-center justify-end gap-3">
         {error && <span className="text-error text-sm">{error}</span>}
-        <button type="button" className="btn btn-sm" onClick={() => router.back()}>
+        <button type="button" className="btn btn-sm" onClick={cancel}>
           Cancelar
         </button>
         <button type="button" className="btn btn-primary btn-sm" onClick={save}>

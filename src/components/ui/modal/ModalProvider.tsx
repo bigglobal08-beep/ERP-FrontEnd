@@ -10,6 +10,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import LoadingDots from "../LoadingDots";
 import {
   getServerSnapshot,
   getSnapshot,
@@ -257,12 +258,8 @@ export default function ModalProvider() {
           <p className="text-center text-base font-semibold">
             {loadings.at(-1)?.message ?? "Cargando…"}
           </p>
-          {/* Tres puntos que tintinean en secuencia (animación `blink` en globals.css) */}
-          <div className="flex gap-3" aria-hidden="true">
-            <span className="animate-blink bg-error size-3 rounded-full" />
-            <span className="animate-blink bg-error size-3 rounded-full [animation-delay:0.2s]" />
-            <span className="animate-blink bg-error size-3 rounded-full [animation-delay:0.4s]" />
-          </div>
+          {/* Tres puntos que tintinean en secuencia (animación `blink` en globals.css), con el color de la plantilla */}
+          <LoadingDots />
         </div>
       </dialog>
     </>
