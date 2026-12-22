@@ -6,6 +6,7 @@ import {
   WEEK_DAYS,
   type IncidenceType,
   type HolidayInput,
+  type HolidayWorkerInput,
   type IEmployeeSettingsSections,
   type IHoliday,
   type IPermissionType,
@@ -119,6 +120,7 @@ export const prepayrollSchema = z.object({
     penalty: prepayrollCode,
     vacation: prepayrollCode,
     overtime: prepayrollCode,
+    holidayWorked: prepayrollCode,
   }),
   hoursPerDay: z.number({ error: "Captura un número" }).min(1, "Mínimo 1").max(24, "Máximo 24"),
   halfHourUpToMinutes: int(1, 59),
@@ -258,6 +260,50 @@ export const toHolidayInput = (values: HolidaySchemaType, holiday?: IHoliday | n
   const { chargeToVacation, ...rest } = values;
   return holiday?.source === "lft" ? rest : { ...rest, chargeToVacation };
 };
+
+// ---- Quién trabaja un festivo ----
+
+// Mismo máximo que el back. replacementDate vacío = todavía no elige su día de descanso
+export const HOLIDAY_WORKERS_MAX = 500;
+
+export const holidayWorkersSchema = z
+  .object({
+    workers: z
+      .array(
+        z.object({
+          employeeId: z.string({ error: "Elige a la persona" }).min(1, "Elige a la persona"),
+          replacementDate: z
+            .string()
+            .nullish()
+            .refine((value) => !value || isBusinessDate(value), "Elige una fecha válida"),
+        }),
+      )
+      .max(HOLIDAY_WORKERS_MAX, `Máximo ${HOLIDAY_WORKERS_MAX} personas`),
+  })
+  .superRefine(({ workers }, ctx) => {
+    const seen = new Set<string>();
+    workers.forEach(({ employeeId }, index) => {
+      if (!employeeId) return;
+      if (seen.has(employeeId)) {
+        ctx.addIssue({ code: "custom", path: ["workers", index, "employeeId"], message: "Esta persona ya está en la lista" });
+      }
+      seen.add(employeeId);
+    });
+  });
+
+export type HolidayWorkersInput = z.input<typeof holidayWorkersSchema>;
+export type HolidayWorkersType = z.output<typeof holidayWorkersSchema>;
+
+export const toHolidayWorkersValues = (holiday: IHoliday): HolidayWorkersInput => ({
+  workers: (holiday.workers ?? []).map(({ employeeId, replacementDate }) => ({ employeeId, replacementDate })),
+});
+
+// Los de ley no llevan día de reemplazo: siempre null
+export const toHolidayWorkersInput = (values: HolidayWorkersType, holiday: IHoliday): HolidayWorkerInput[] =>
+  values.workers.map(({ employeeId, replacementDate }) => ({
+    employeeId,
+    replacementDate: holiday.source === "lft" ? null : replacementDate || null,
+  }));
 
 // ---- Turnos ----
 

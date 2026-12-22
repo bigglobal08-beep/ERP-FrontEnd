@@ -62,8 +62,19 @@ export interface IAbsenceRun {
     reactivated: number;
     cancelled: number;
     existing: number;
-    // permit, vacation y disability: un permiso, vacaciones o una incapacidad cubrían ese día (opcionales mientras el back no los mande)
-    skipped: { checked: number; restDay: number; notParticipating: number; permit?: number; vacation?: number; disability?: number; penalty?: number; certificate?: number };
+    // permit, vacation y disability: un permiso, vacaciones o una incapacidad cubrían ese día (opcionales mientras el back no los mande).
+    // holidayReplacement: descansan ese día en lugar de un festivo que trabajaron
+    skipped: {
+      checked: number;
+      restDay: number;
+      notParticipating: number;
+      permit?: number;
+      vacation?: number;
+      disability?: number;
+      penalty?: number;
+      certificate?: number;
+      holidayReplacement?: number;
+    };
   } | null;
   error: string | null;
   startedAt: string;
@@ -103,7 +114,8 @@ export const CANCEL_CAUSE_LABELS: Record<AbsenceCancelCause, string> = {
 
 export const DAY_SKIP_LABELS: Record<AbsenceDaySkip, string> = {
   notWorkday: "No genera faltas (día no laborable)",
-  holiday: "Festivo",
+  // Si alguien lo trabaja, el día sí se procesa, solo para esas personas
+  holiday: "Festivo (nadie lo trabaja)",
   periodClosed: "Prenómina cerrada",
 };
 
@@ -150,6 +162,7 @@ export function runResultText(run: IAbsenceRun): string {
   if ((summary.skipped.certificate ?? 0) > 0) {
     parts.push(`${summary.skipped.certificate} ${summary.skipped.certificate === 1 ? "día" : "días"} de suspensión`);
   }
+  if ((summary.skipped.holidayReplacement ?? 0) > 0) parts.push(`${summary.skipped.holidayReplacement} con día de descanso por festivo`);
   return parts.join(" · ");
 }
 

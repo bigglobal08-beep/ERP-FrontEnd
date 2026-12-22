@@ -14,14 +14,17 @@ import FieldOne2many from "@/components/ui/form/FieldOne2many";
 import FieldRestricted from "@/components/ui/form/FieldRestricted";
 import FieldText from "@/components/ui/form/FieldText";
 import FormFields from "@/components/ui/form/FormFields";
+import { useFormEditing } from "@/components/ui/form/formEditing";
 import FormGroup from "@/components/ui/form/FormGroup";
 import FormLayout from "@/components/ui/form/FormLayout";
 import FormTabs, { type FormTab } from "@/components/ui/form/FormTabs";
-import { modalConfirm, withLoading } from "@/components/ui/modal/modal";
+import { modalConfirm, modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import SecretDialog from "@/components/ui/modal/SecretDialog";
 import useActionError from "@/hooks/useActionError";
 import useZodForm from "@/hooks/useZodForm";
 import {
+  DEPARTMENT_ROLES,
+  departmentRoleLabel,
   GENDER_OPTIONS,
   type IEmployee,
   type IEmployeeFormOptions,
@@ -30,10 +33,12 @@ import {
 import { employeeHref } from "@/lib/adminEmployees/routes";
 import EmployeeSchedule from "@/components/adminEmployees/schedules/EmployeeSchedule";
 import SchedulePicker, { type ScheduleShiftOption } from "@/components/adminEmployees/schedules/SchedulePicker";
+import { WageHistoryButton } from "../wages/WageHistoryPanel";
 import EmployeeDocuments from "./EmployeeDocuments";
 import {
   changedFields,
   employeeSchema,
+  NO_DEPARTMENT_ROLE,
   NO_USER,
   toEmployeeInput,
   toEmployeeValues,
@@ -52,6 +57,31 @@ const mapField = (field: string) => mapShiftDayField(field.replace(/^((?:emergen
 const SCHEDULE_FIELDS = ["shiftId", "customDays"];
 
 const newContact = () => ({ name: "", kinship: "", phone: "", phoneOriginal: null });
+
+const DEPARTMENT_ROLE_INFO = "Líder, gerente y subgerente autorizan las incidencias del departamento y aparecen arriba en el organigrama";
+
+/**
+ * Cargo en su departamento (se guarda en el departamento). Sin departamento no se elige. En modo lectura se ve como
+ * texto: Líder (Director en Dirección), Gerente, Subgerente o "—".
+ */
+function DepartmentRoleField({ departmentId, departmentName }: { departmentId: string | null; departmentName: string | null }) {
+  const { editing } = useFormEditing();
+  const options: Many2oneOption[] = [
+    { value: NO_DEPARTMENT_ROLE, label: editing ? "Ninguno" : "—" },
+    ...DEPARTMENT_ROLES.map((role) => ({ value: role, label: departmentRoleLabel(role, departmentName) })),
+  ];
+  return (
+    <fieldset disabled={!departmentId} className="min-w-0">
+      <FieldMany2one<Values>
+        name="departmentRole"
+        label="Cargo en su departamento"
+        options={options}
+        info={DEPARTMENT_ROLE_INFO}
+        hint={!departmentId && editing ? "Elige primero un departamento" : undefined}
+      />
+    </fieldset>
+  );
+}
 
 /** El NIP recién generado: se muestra UNA vez para entregarlo al empleado. */
 export function NipDialog({ employeeNumber, nip, onClose }: { employeeNumber: number; nip: string; onClose: () => void }) {
@@ -82,6 +112,7 @@ export default function EmployeeForm({
   scheduleShifts,
   today,
   initialTab,
+  wageHistory,
 }: {
   employee?: IEmployee;
   options: IEmployeeFormOptions;
@@ -100,6 +131,8 @@ export default function EmployeeForm({
   today: string;
   // Pestaña con que abre la ficha (?tab=, ej. documents desde un aviso de la campana); si no existe, Datos generales
   initialTab?: string;
+  // "Ver historial" junto al salario diario: con permiso de ver Salarios (zona de la empresa para las fechas)
+  wageHistory?: { timeZone: string } | null;
 }) {
   const isCreate = !employee;
   const router = useRouter();
@@ -150,17 +183,37 @@ export default function EmployeeForm({
     const saved = employee ? employeeSchema.safeParse(initialValues) : null;
     const previous = saved?.success ? toEmployeeInput(saved.data) : null;
     const body = changedFields(input, previous, restricted);
+    // En el alta el cargo solo va si se eligió uno (y si el campo no está restringido)
+    const createBody = { ...input };
+    if (createBody.departmentRole === null || fieldAccess.departmentRole) delete createBody.departmentRole;
     if (!isCreate && !Object.keys(body).length) return;
     if (!(await modalConfirm(isCreate ? "¿Seguro que quieres dar de alta al empleado?" : "¿Seguro que quieres guardar los cambios del empleado?"))) {
       return false;
     }
 
-    const res = await withLoading(employee ? updateEmployee(employee.id, body) : createEmployee(input), "Guardando empleado...");
+    const save = (replaceDepartmentRole?: true) => {
+      const extra = replaceDepartmentRole ? { replaceDepartmentRole } : {};
+      return withLoading(
+        employee ? updateEmployee(employee.id, { ...body, ...extra }) : createEmployee({ ...createBody, ...extra }),
+        "Guardando empleado...",
+      );
+    };
+    let res = await save();
+    // El cargo ya es de otra persona: se confirma y se reenvía el mismo body con el reemplazo (en el alta el 409 llega
+    // antes de crear nada, así que no se duplica)
+    const roleConflict = res.status === 409 && res.fieldErrors?.find((error) => error.field === "departmentRole");
+    if (!res.success && roleConflict) {
+      const replace = await modalConfirm(roleConflict.message, { title: "¿Reemplazar el cargo?", confirmText: "Reemplazar", cancelText: "Cancelar" });
+      if (!replace) return false;
+      res = await save(true);
+    }
     if (!res.success) {
       // 409 de número o usuario ligado repetidos: se marca en su campo igual que un error de validación
       await showError(res.status === 409 && res.fieldErrors?.length ? { ...res, status: 400 } : res);
       return false;
     }
+    // Al ligar un usuario sin permisos de RH, el back le da la plantilla base: el mensaje lo dice
+    if (res.dataExtra?.permissionTemplateApplied === true) await modalSuccess(res.message);
     const createdNip = res.dataExtra?.nip;
     if (isCreate && typeof createdNip === "string" && res.data) {
       setTab("general");
@@ -224,8 +277,11 @@ export default function EmployeeForm({
                 label="Departamento"
                 options={departmentOptions}
                 allowClear
-                // El puesto debe ser del departamento: al cambiarlo se limpia
-                onChange={(_, form) => form.setValue("positionId", null, { shouldDirty: true })}
+                // El puesto y el cargo son del departamento: al cambiarlo se limpian
+                onChange={(_, form) => {
+                  form.setValue("positionId", null, { shouldDirty: true });
+                  form.setValue("departmentRole", NO_DEPARTMENT_ROLE, { shouldDirty: true });
+                }}
               />
               <FieldMany2one<Values>
                 name="positionId"
@@ -234,6 +290,13 @@ export default function EmployeeForm({
                 allowClear
                 placeholder={departmentId ? "Selecciona..." : "Elige primero el departamento"}
               />
+              {/* Oculto por permiso: ni el hueco (el fieldset ocuparía su columna) */}
+              <ConditionalRender cond={fieldAccess.departmentRole !== "hidden"}>
+                <DepartmentRoleField
+                  departmentId={departmentId ?? null}
+                  departmentName={departmentOptions.find((option) => option.value === departmentId)?.label ?? null}
+                />
+              </ConditionalRender>
               <ConditionalRender cond={withBranches}>
                 <FieldMany2one<Values> name="branchId" label="Sucursal" options={branchOptions} allowClear />
               </ConditionalRender>
@@ -245,12 +308,22 @@ export default function EmployeeForm({
             </FormGroup>
 
             <FormGroup title="Nómina" md={3}>
-              <FieldNumber<Values>
-                name="dailyWage"
-                label="Salario diario"
-                widget="monetary"
-                info="Solo lo ven quienes tienen permiso. Se usa en los cálculos de nómina."
-              />
+              <div className="flex flex-col gap-1">
+                <FieldNumber<Values>
+                  name="dailyWage"
+                  label="Salario diario"
+                  widget="monetary"
+                  info="Solo lo ven quienes tienen permiso. Se usa en los cálculos de nómina."
+                />
+                {/* Historial del salario (Salarios): solo con permiso de verlo y el campo visible */}
+                {employee && wageHistory && fieldAccess.dailyWage !== "hidden" && (
+                  <WageHistoryButton
+                    employeeId={employee.id}
+                    employeeName={`#${employee.employeeNumber} ${employee.fullName}`}
+                    timeZone={wageHistory.timeZone}
+                  />
+                )}
+              </div>
               <FieldText<Values>
                 name="payrollKey"
                 label="Clave de nómina"

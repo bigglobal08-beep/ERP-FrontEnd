@@ -3,6 +3,7 @@
 import type {
   EmployeeSettingsInput,
   HolidayInput,
+  HolidayWorkerInput,
   IEmployeeSettings,
   IHoliday,
   IPayPeriod,
@@ -67,6 +68,14 @@ export async function createHoliday(data: HolidayInput) {
 
 export async function updateHoliday(id: string, data: Partial<HolidayInput>) {
   return runAction(() => apiRequest<IHoliday>("PATCH", `${BASE}/holidays/${pathId(id)}`, { body: { ...data } }), revalidate);
+}
+
+/** Reemplaza la lista completa de quién trabaja el festivo (permiso de editar la configuración). */
+export async function setHolidayWorkers(id: string, workers: HolidayWorkerInput[]) {
+  return runAction(
+    () => apiRequest<IHoliday>("PUT", `${BASE}/holidays/${pathId(id)}/workers`, { body: { workers } }),
+    revalidate,
+  );
 }
 
 export async function deleteHoliday(id: string) {

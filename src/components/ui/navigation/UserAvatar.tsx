@@ -1,10 +1,10 @@
 "use client";
 
-import { Clock, FileSignature, Inbox, LogOut, Palmtree, PenLine, UserRound } from "lucide-react";
+import { BookUser, Clock, FileSignature, Inbox, LogOut, Palmtree, PenLine, UserRound } from "lucide-react";
 import Link from "next/link";
 import { logout } from "@/app/actions/auth-actions";
 import { tenantLogout } from "@/app/actions/tenantAuth-actions";
-import { MY_OVERTIME_PATH, MY_PERMITS_PATH, MY_SIGNATURE_PATH, MY_VACATIONS_PATH, TO_SIGN_PATH } from "@/lib/portal/interface";
+import { MY_DIRECTORY_PATH, MY_OVERTIME_PATH, MY_PERMITS_PATH, MY_SIGNATURE_PATH, MY_VACATIONS_PATH, TO_SIGN_PATH } from "@/lib/portal/interface";
 
 export type SessionContext = "admin" | "tenant";
 
@@ -87,6 +87,12 @@ export default function UserAvatar({
               <Link href={MY_SIGNATURE_PATH}>
                 <PenLine className="size-4" />
                 Mi firma
+              </Link>
+            </li>
+            <li>
+              <Link href={MY_DIRECTORY_PATH}>
+                <BookUser className="size-4" />
+                Directorio
               </Link>
             </li>
             <hr className="border-base-200 my-1" />

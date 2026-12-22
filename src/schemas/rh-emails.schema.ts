@@ -1,8 +1,15 @@
 import { z } from "zod";
-import { MAX_RH_CC, type IRhEmailSettings, type RhEmailSettingsInput } from "@/lib/adminEmployees/rhEmails";
+import {
+  MAX_RH_CC,
+  RH_EMAIL_TEMPLATES,
+  type IRhEmailSettings,
+  type IRhEmailTemplate,
+  type RhEmailSettingsInput,
+  type RhEmailTemplate,
+} from "@/lib/adminEmployees/rhEmails";
 
 // Mismos topes que el back (validators/employee-emails.validator). Los campos se llaman igual que los errores del
-// PATCH (smtp.host, ownSmtp, templates.docExpiring.subject...) para marcarlos donde van
+// PATCH (smtp.host, templates.docExpiring.subject...) para marcarlos donde van
 const email = z
   .string()
   .trim()
@@ -14,13 +21,23 @@ const optionalEmail = z
   .max(200, "Máximo 200 caracteres")
   .refine((value) => value === "" || z.email().safeParse(value).success, "El correo no es válido");
 
-export const SMTP_MODES = ["company", "own"] as const;
+const templateSchema = z.object({
+  enabled: z.boolean(),
+  subject: z.string().trim().min(1, "Escribe el asunto").max(200, "Máximo 200 caracteres"),
+  body: z.string().trim().min(1, "Escribe el texto").max(5000, "Máximo 5000 caracteres"),
+});
+
+// Las 13 plantillas con el mismo esquema (generado de la lista, no escrito una por una)
+const templatesSchema = z.object(
+  Object.fromEntries(RH_EMAIL_TEMPLATES.map((template) => [template, templateSchema])) as Record<
+    RhEmailTemplate,
+    typeof templateSchema
+  >,
+);
 
 export const rhEmailsSchema = z
   .object({
     enabled: z.boolean(),
-    // Radio: el de la empresa o uno propio de RH
-    ownSmtp: z.enum(SMTP_MODES),
     smtp: z.object({
       host: z.string().trim().max(200, "Máximo 200 caracteres"),
       port: z
@@ -47,17 +64,11 @@ export const rhEmailsSchema = z
           ctx.addIssue({ code: "custom", message: "Hay correos repetidos" });
         }
       }),
-    templates: z.object({
-      docExpiring: z.object({
-        enabled: z.boolean(),
-        subject: z.string().trim().min(1, "Escribe el asunto").max(200, "Máximo 200 caracteres"),
-        body: z.string().trim().min(1, "Escribe el texto").max(5000, "Máximo 5000 caracteres"),
-      }),
-    }),
+    templates: templatesSchema,
   })
-  // Con el envío activo y servidor propio, lo mínimo para mandar (el back lo vuelve a revisar)
+  // Con el envío activo, lo mínimo del servidor de RH (el back lo vuelve a revisar, también la contraseña)
   .superRefine((values, ctx) => {
-    if (!values.enabled || values.ownSmtp !== "own") return;
+    if (!values.enabled) return;
     const required: [keyof typeof values.smtp, string][] = [
       ["host", "Escribe el servidor SMTP de RH"],
       ["fromName", "Escribe el nombre del remitente de RH"],
@@ -73,7 +84,6 @@ export type RhEmailsSchemaType = z.output<typeof rhEmailsSchema>;
 
 export const toRhEmailsValues = (settings: IRhEmailSettings): RhEmailsSchemaInput => ({
   enabled: settings.enabled,
-  ownSmtp: settings.ownSmtp ? "own" : "company",
   smtp: {
     host: settings.smtp.host ?? "",
     port: settings.smtp.port || 587,
@@ -85,14 +95,32 @@ export const toRhEmailsValues = (settings: IRhEmailSettings): RhEmailsSchemaInpu
     replyTo: settings.smtp.replyTo ?? "",
   },
   cc: settings.cc ?? [],
-  templates: { docExpiring: { ...settings.templates.docExpiring } },
+  // Todas; si alguna no viniera, la de fábrica (o vacía y apagada)
+  templates: Object.fromEntries(
+    RH_EMAIL_TEMPLATES.map((template) => {
+      const value = settings.templates[template] ?? settings.defaultTemplates[template];
+      return [template, { enabled: value?.enabled ?? false, subject: value?.subject ?? "", body: value?.body ?? "" }];
+    }),
+  ) as Record<RhEmailTemplate, IRhEmailTemplate>,
 });
 
-/** Con el servidor de la empresa no se manda smtp: el propio que ya estaba guardado se conserva. */
-export const toRhEmailsInput = (values: RhEmailsSchemaType): RhEmailSettingsInput => ({
-  enabled: values.enabled,
-  ownSmtp: values.ownSmtp === "own",
-  ...(values.ownSmtp === "own" && {
+// Lo guardado con el mismo recorte que aplica el esquema, para compararlo con lo validado
+const trimmed = (template: IRhEmailTemplate) => ({
+  enabled: template.enabled,
+  subject: template.subject.trim(),
+  body: template.body.trim(),
+});
+
+/**
+ * RH siempre manda con su propio servidor: smtp va completo (contraseña vacía = conservar la guardada). De las
+ * plantillas solo van las que cambiaron respecto a lo guardado (initial).
+ */
+export const toRhEmailsInput = (values: RhEmailsSchemaType, initial: RhEmailsSchemaInput): RhEmailSettingsInput => {
+  const changed = RH_EMAIL_TEMPLATES.filter(
+    (template) => JSON.stringify(values.templates[template]) !== JSON.stringify(trimmed(initial.templates[template])),
+  );
+  return {
+    enabled: values.enabled,
     smtp: {
       host: values.smtp.host || null,
       port: values.smtp.port,
@@ -103,7 +131,7 @@ export const toRhEmailsInput = (values: RhEmailsSchemaType): RhEmailSettingsInpu
       fromEmail: values.smtp.fromEmail || null,
       replyTo: values.smtp.replyTo || null,
     },
-  }),
-  cc: values.cc,
-  templates: { docExpiring: values.templates.docExpiring },
-});
+    cc: values.cc,
+    ...(changed.length && { templates: Object.fromEntries(changed.map((template) => [template, values.templates[template]])) }),
+  };
+};

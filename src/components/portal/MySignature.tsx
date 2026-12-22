@@ -107,7 +107,9 @@ export default function MySignature({
             ? "Regresar a la penalización"
             : backHref.includes("/certificates/")
               ? "Regresar a la constancia"
-              : "Regresar al acta"}
+              : backHref.includes("ref=deviceWaiver")
+                ? "Regresar a las responsivas"
+                : "Regresar al acta"}
         </PendingLink>
       )}
       <section>

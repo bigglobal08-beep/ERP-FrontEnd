@@ -15,6 +15,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import { TableSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StateMessage from "@/components/ui/StateMessage";
 import {
+  departmentRoleLabel,
   EMPLOYEE_LIST_ROLE_OPTIONS,
   formatShortDate,
   GENDER_OPTIONS,
@@ -257,7 +258,14 @@ export default function EmployeesList({
                           {employee.fullName}
                         </Link>
                       </td>
-                      <td>{employee.department?.name ?? "-"}</td>
+                      <td>
+                        {employee.department?.name ?? "-"}
+                        {employee.departmentRole && (
+                          <span className="badge badge-soft badge-primary badge-xs ml-1 whitespace-nowrap">
+                            {departmentRoleLabel(employee.departmentRole, employee.department?.name)}
+                          </span>
+                        )}
+                      </td>
                       <td>{employee.position?.name ?? "-"}</td>
                       <td className="whitespace-nowrap">{formatShortDate(employee.hireDate)}</td>
                       <td>

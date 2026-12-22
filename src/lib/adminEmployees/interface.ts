@@ -44,6 +44,7 @@ export interface IEmployeeSettingsSections {
       penalty: string;
       vacation: string;
       overtime: string;
+      holidayWorked: string;
     };
     hoursPerDay: number;
     halfHourUpToMinutes: number;
@@ -142,8 +143,22 @@ export interface IHoliday {
   // true = nadie trabaja ese día pero se descuenta de las vacaciones (solo festivos de la empresa).
   // Opcional por si el back aún no lo manda: sin el dato es un día otorgado
   chargeToVacation?: boolean;
+  // Quién sí lo trabaja. Opcional por si el back aún no lo manda: sin el dato, nadie
+  workers?: IHolidayWorker[];
   createdAt: string;
   updatedAt: string;
+}
+
+/** Persona que trabaja un festivo. replacementDate = día que descansa en su lugar (siempre null en los de ley). */
+export interface IHolidayWorker {
+  employeeId: string;
+  employee: IEmployeeRef;
+  replacementDate: string | null;
+}
+
+export interface HolidayWorkerInput {
+  employeeId: string;
+  replacementDate: string | null;
 }
 
 export interface HolidayInput {
@@ -283,6 +298,11 @@ export const PREPAYROLL_CODES: { key: keyof IEmployeeSettingsSections["prepayrol
   { key: "penalty", label: "Penalización", info: "Días de castigo por penalización." },
   { key: "vacation", label: "Vacaciones", info: "Cada día de vacaciones." },
   { key: "overtime", label: "Horas extras", info: "Prefijo de las horas extras: sale con las horas delante, por ejemplo 3HE." },
+  {
+    key: "holidayWorked",
+    label: "Festivo laborado",
+    info: "Festivo de ley que el empleado trabajó (se paga el doble adicional, art. 74 y 75 LFT).",
+  },
 ];
 
 /** Días que corresponden con esos años cumplidos (misma regla que el back): después del último renglón, +2 cada 5 años. */
@@ -345,13 +365,40 @@ export interface IEmployeeRef {
   name: string;
 }
 
+/** Cargos de un departamento, de arriba hacia abajo. Los tres firman "Jefe inmediato" de las incidencias. */
+export const DEPARTMENT_ROLES = ["leader", "manager", "subManager"] as const;
+export type DepartmentRole = (typeof DEPARTMENT_ROLES)[number];
+/** Campo del departamento donde se guarda cada cargo. */
+export const DEPARTMENT_ROLE_FIELDS = {
+  leader: "leaderEmployeeId",
+  manager: "managerEmployeeId",
+  subManager: "subManagerEmployeeId",
+} as const satisfies Record<DepartmentRole, string>;
+/** En minúsculas, para armar mensajes (los mismos del back). */
+export const DEPARTMENT_ROLE_NAMES: Record<DepartmentRole, string> = { leader: "líder", manager: "gerente", subManager: "subgerente" };
+export const DEPARTMENT_ROLE_LABELS: Record<DepartmentRole, string> = { leader: "Líder", manager: "Gerente", subManager: "Subgerente" };
+
+/** El departamento de Dirección (sin importar mayúsculas ni acentos): su líder es el director. */
+export const isDirectionDepartment = (name: string | null | undefined) =>
+  (name ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase() === "direccion";
+
+/** Etiqueta del cargo: el líder de Dirección se muestra como Director. */
+export const departmentRoleLabel = (role: DepartmentRole, departmentName?: string | null) =>
+  role === "leader" && isDirectionDepartment(departmentName) ? "Director" : DEPARTMENT_ROLE_LABELS[role];
+
 export interface IDepartment {
   id: string;
   name: string;
   description: string | null;
   leaderEmployeeId: string | null;
+  managerEmployeeId: string | null;
   subManagerEmployeeId: string | null;
   leader: IEmployeeRef | null;
+  manager: IEmployeeRef | null;
   subManager: IEmployeeRef | null;
   active: boolean;
   // Empleados activos del departamento
@@ -364,6 +411,7 @@ export interface DepartmentInput {
   name: string;
   description: string | null;
   leaderEmployeeId: string | null;
+  managerEmployeeId: string | null;
   subManagerEmployeeId: string | null;
   active?: boolean;
 }
@@ -446,6 +494,8 @@ export interface IEmployee {
   department: { id: string; name: string } | null;
   positionId: string | null;
   position: { id: string; name: string } | null;
+  // Su cargo en SU departamento (líder, gerente o subgerente). Opcional por si el back aún no lo manda
+  departmentRole?: DepartmentRole | null;
   branchId: string | null;
   // Turno del horario vigente hoy (null si es personalizado o no tiene)
   shiftId: string | null;
@@ -516,6 +566,10 @@ export interface EmployeeInput {
   emergencyContacts: IEmergencyContact[];
   reportsParticipation: IReportsParticipation;
   userId: string | null;
+  // undefined = no cambia; null = se lo quita. Se guarda en el departamento (el de este mismo body si cambia)
+  departmentRole?: DepartmentRole | null;
+  // true = confirma quitarle el cargo a quien lo tenía (después de un 409)
+  replaceDepartmentRole?: boolean;
 }
 
 /** GET /employees/form-options: solo los activos. branches vacío sin el módulo Sucursales. */
@@ -533,17 +587,17 @@ export interface IUserOption {
   email: string;
 }
 
-/** Filtro de rol de la lista: leader = líder o subgerente de un departamento activo; approver = está en alguna regla de aprobadores. */
+/** Filtro de rol de la lista: leader = líder, gerente o subgerente de un departamento activo; approver = está en alguna regla de aprobadores. */
 export type EmployeeListRole = "leader" | "approver";
 
 export const EMPLOYEE_LIST_ROLE_OPTIONS: { value: EmployeeListRole; label: string }[] = [
-  { value: "leader", label: "Líderes y subgerentes" },
+  { value: "leader", label: "Líderes, gerentes y subgerentes" },
   { value: "approver", label: "Aprobadores" },
 ];
 
 // ---- Organigrama (GET /employees/org-chart) ----
 
-export type OrgNodeType = "company" | "department" | "director" | "manager" | "subManager" | "employee";
+export type OrgNodeType = "company" | "department" | "director" | "leader" | "manager" | "subManager" | "employee";
 
 /** Nodo plano { id, parentId }. Sin datos personales. Una persona puede salir varias veces (una por departamento que dirige). */
 export interface IOrgNode {

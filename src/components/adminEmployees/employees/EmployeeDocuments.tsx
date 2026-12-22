@@ -1,6 +1,7 @@
 "use client";
 
 import { Eye, FilePlus, FileText, FileX, Gavel, History, Pencil, Trash2, Upload } from "lucide-react";
+import { DynamicIcon } from "lucide-react/dynamic";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { useWatch } from "react-hook-form";
 import toast from "react-hot-toast";
@@ -37,6 +38,7 @@ import {
   EXPIRES_INFO,
   formatBytes,
   generatedDocsOf,
+  generatedSourceInfo,
   MAX_EMPLOYEE_DOC_BYTES,
   type EmployeeDocUpdate,
   type IDocType,
@@ -312,6 +314,18 @@ function DocCard({
   );
 }
 
+/** De dónde salió el documento (acta, penalización, constancia o responsiva), con su ícono. */
+function GeneratedSource({ type }: { type: string }) {
+  const source = generatedSourceInfo(type);
+  if (!source) return null;
+  return (
+    <span className="text-base-content/60 flex items-center gap-1 text-xs">
+      <DynamicIcon name={source.icon} className="size-3.5 shrink-0" aria-hidden="true" />
+      {source.label}
+    </span>
+  );
+}
+
 /** Documentos que generó el sistema (ej. actas concluidas): solo lectura, con Ver y, si es un acta, Ver acta. */
 function GeneratedDocs({
   docs,
@@ -346,7 +360,10 @@ function GeneratedDocs({
               {docs.map((doc) => (
                 <tr key={doc.id}>
                   <td className="whitespace-nowrap">{formatShortDate(doc.date)}</td>
-                  <td className="min-w-48">{doc.title}</td>
+                  <td className="min-w-48">
+                    {doc.title}
+                    <GeneratedSource type={doc.source.type} />
+                  </td>
                   <td>{doc.createdBy.name || "Sistema"}</td>
                   <td>
                     <div className="flex justify-end gap-1">

@@ -11,6 +11,7 @@ export const PREPAYROLL_SOURCES = [
   "disability",
   "penalty",
   "overtime",
+  "holidayWorked",
 ] as const;
 export type PrepayrollSource = (typeof PREPAYROLL_SOURCES)[number];
 
@@ -23,6 +24,7 @@ export const PREPAYROLL_SOURCE_LABELS: Record<PrepayrollSource, string> = {
   disability: "Incapacidad",
   penalty: "Día de castigo",
   overtime: "Horas extras",
+  holidayWorked: "Festivo laborado",
 };
 
 export const isPrepayrollSource = (value: string | undefined): value is PrepayrollSource =>

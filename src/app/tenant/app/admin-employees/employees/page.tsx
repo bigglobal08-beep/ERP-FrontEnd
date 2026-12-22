@@ -33,6 +33,7 @@ import {
   EMPLOYEES_PERMISSION,
   PENALTIES_PERMISSION,
   VACATIONS_PERMISSION,
+  WAGES_PERMISSION,
 } from "@/lib/adminEmployees/routes";
 import { todayIn } from "@/lib/adminEmployees/attendance";
 import { companyTimeZone } from "@/lib/adminEmployees/companyTimeZone";
@@ -143,6 +144,8 @@ async function EmployeesView({ searchParams }: { searchParams: Promise<RawSearch
             {...formProps}
             canEdit={access.update}
             initialTab={first(params.tab)}
+            // "Ver historial" del salario: con permiso de leer Salarios (el campo oculto ya lo quita el formulario)
+            wageHistory={moduleAccess(user, WAGES_PERMISSION).read ? { timeZone } : null}
             records={
               docs
                 ? {

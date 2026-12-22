@@ -42,6 +42,7 @@ export const MY_VACATIONS_PATH = "/app/me/vacations";
 export const MY_OVERTIME_PATH = "/app/me/overtime";
 export const TO_SIGN_PATH = "/app/me/to-sign";
 export const MY_SIGNATURE_PATH = "/app/me/signature";
+export const MY_DIRECTORY_PATH = "/app/me/directory";
 /** Acta de inasistencia vista por uno de sus firmantes (solo lectura, leer y firmar). */
 export const myAbsenceActHref = (id: string) => `/app/me/absence-acts/${encodeURIComponent(id)}`;
 export const myAbsenceActPdfHref = (id: string) => `${myAbsenceActHref(id)}/pdf`;
@@ -51,6 +52,8 @@ export const myPenaltyPdfHref = (id: string) => `${myPenaltyHref(id)}/pdf`;
 /** Constancia vista por uno de sus firmantes (solo lectura, leer y firmar). */
 export const myCertificateHref = (id: string) => `/app/me/certificates/${encodeURIComponent(id)}`;
 export const myCertificatePdfHref = (id: string) => `${myCertificateHref(id)}/pdf`;
+/** PDF de una responsiva de equipo en la que estoy (BORRADOR mientras falta la entrega). */
+export const myDeviceWaiverPdfHref = (assignmentId: string) => `/app/me/device-waivers/${encodeURIComponent(assignmentId)}/pdf`;
 
 export const PORTAL_LINKS = [
   { label: "Mis permisos", route: MY_PERMITS_PATH },
@@ -58,6 +61,7 @@ export const PORTAL_LINKS = [
   { label: "Mis horas extras", route: MY_OVERTIME_PATH },
   { label: "Por firmar", route: TO_SIGN_PATH },
   { label: "Mi firma", route: MY_SIGNATURE_PATH },
+  { label: "Directorio", route: MY_DIRECTORY_PATH },
 ] as const;
 
 /** Abre un permiso de la página (desde la campana). */

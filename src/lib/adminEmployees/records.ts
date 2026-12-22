@@ -1,6 +1,8 @@
 // Expediente del empleado (sección admin-employees-records) y su catálogo de tipos de documento
 // (sección admin-employees-config). Misma forma que IEmployeeRecord del back.
 
+import type { IconName } from "lucide-react/dynamic";
+
 export interface IDocType {
   id: string;
   name: string;
@@ -48,6 +50,20 @@ export interface IEmployeeDoc {
   updatedAt: string;
 }
 
+export type GeneratedDocSource = "absenceAct" | "penalty" | "certificate" | "deviceWaiver" | "deviceWaiverReturn";
+
+/** Etiqueta e ícono de cada fuente de los documentos generados. */
+export const GENERATED_DOC_SOURCES: Record<GeneratedDocSource, { label: string; icon: IconName }> = {
+  absenceAct: { label: "Acta de inasistencia", icon: "file-text" },
+  penalty: { label: "Penalización", icon: "gavel" },
+  certificate: { label: "Constancia", icon: "file-text" },
+  deviceWaiver: { label: "Responsiva de equipo (entrega)", icon: "monitor-smartphone" },
+  deviceWaiverReturn: { label: "Responsiva de equipo (completa)", icon: "package-check" },
+};
+
+export const generatedSourceInfo = (type: string) =>
+  Object.hasOwn(GENERATED_DOC_SOURCES, type) ? GENERATED_DOC_SOURCES[type as GeneratedDocSource] : null;
+
 /** Documento que generó el sistema (ej. el PDF final de un acta). Solo lectura; no cuenta en el resumen. */
 export interface IGeneratedDoc {
   id: string;
@@ -55,7 +71,8 @@ export interface IGeneratedDoc {
   title: string;
   // YYYY-MM-DD: día en que se generó (en el acta, el de la determinación)
   date: string;
-  source: { type: "absenceAct" | string; id: string };
+  // id: el acta, la penalización, la constancia o la asignación del dispositivo
+  source: { type: GeneratedDocSource | string; id: string };
   file: IEmployeeDocFile | null;
   createdBy: { userId: string | null; name: string };
   createdAt: string;

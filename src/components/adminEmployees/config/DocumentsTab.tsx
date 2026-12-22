@@ -431,7 +431,7 @@ function FormatTexts({
           <DefaultText format={format} field="title" editable={editable} onRestore={restore} />
           <FieldTextarea name="intro" label={TEXT_LABELS.intro} info={TEXTS_INFO} rows={4} maxLength={limits.texts.intro} onFocus={(event) => remember("intro", event.currentTarget)} />
           <DefaultText format={format} field="intro" editable={editable} onRestore={restore} />
-          <FieldTextarea name="closing" label={TEXT_LABELS.closing} info={TEXTS_INFO} rows={4} maxLength={limits.texts.closing} onFocus={(event) => remember("closing", event.currentTarget)} />
+          <FieldTextarea name="closing" label={TEXT_LABELS.closing} info={TEXTS_INFO} rows={format.key === "deviceWaiver" ? 16 : 4} maxLength={limits.texts.closing} onFocus={(event) => remember("closing", event.currentTarget)} />
           <DefaultText format={format} field="closing" editable={editable} onRestore={restore} />
           <FieldText name="footer" label={TEXT_LABELS.footer} maxLength={limits.texts.footer} onFocus={(event) => remember("footer", event.currentTarget)} />
           <DefaultText format={format} field="footer" editable={editable} onRestore={restore} />

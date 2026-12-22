@@ -42,6 +42,43 @@ export const rollCallHref = (id: string) => `${ROLL_CALLS_PATH}/${encodeURICompo
 /** PDF del pase de lista (route handler que lo pide con la sesión); blank = casillas vacías. */
 export const rollCallPdfHref = (id: string, blank = false) => `${rollCallHref(id)}/pdf${blank ? "?blank=true" : ""}`;
 
+/**
+ * Submenú Salarios (salario diario de varios empleados a la vez, con historial) y su sección de permisos. Además pide
+ * que el salario diario (dailyWage) de Empleados no esté oculto, y para cambiarlo, que no sea de solo lectura.
+ */
+export const WAGES_PATH = "/app/admin-employees/wages";
+export const WAGES_PERMISSION = "admin-employees-wages";
+
+/**
+ * Submenú Participación en reportes (incluir o excluir de los cálculos a varios empleados a la vez) y su sección de
+ * permisos. Además pide que el campo reportsParticipation de Empleados no esté oculto (ni de solo lectura, para cambiar).
+ */
+export const PARTICIPATION_PATH = "/app/admin-employees/participation-in-reports";
+export const PARTICIPATION_PERMISSION = "admin-employees-participation";
+
+/**
+ * Submenú Permisos de empleados (permisos de RH del usuario ligado a cada empleado, de varios a la vez, y la
+ * plantilla base que recibe un usuario al ligarlo) y su sección de permisos.
+ */
+export const EMPLOYEE_PERMISSIONS_PATH = "/app/admin-employees/employee-permissions";
+export const EMPLOYEE_PERMISSIONS_PERMISSION = "admin-employees-employee-permissions";
+
+/** Submenú Dispositivos (inventario de TI, asignación e historial) y su sección de permisos. */
+export const DEVICES_PATH = "/app/admin-employees/devices";
+export const DEVICES_PERMISSION = "admin-employees-devices";
+/** Ver las contraseñas de los dispositivos: permiso aparte, sin submenú propio. */
+export const DEVICE_CREDENTIALS_PERMISSION = "admin-employees-device-credentials";
+export const newDeviceHref = `${DEVICES_PATH}?view_type=form`;
+export const deviceHref = (id: string) => `${DEVICES_PATH}?id=${encodeURIComponent(id)}`;
+export const editDeviceHref = (id: string) => `${deviceHref(id)}&view_type=form`;
+/** PDF de la responsiva de una asignación (route handler que lo reenvía con la sesión). */
+export const deviceWaiverPdfHref = (id: string, assignmentId: string) =>
+  `${DEVICES_PATH}/${encodeURIComponent(id)}/assignments/${encodeURIComponent(assignmentId)}/waiver/pdf`;
+
+/** Submenú Directorio (celular, extensión y correo de la empresa de cada empleado) y su sección de permisos. */
+export const DIRECTORY_PATH = "/app/admin-employees/directory";
+export const DIRECTORY_PERMISSION = "admin-employees-directory";
+
 /** Submenú Checadas (con la pestaña Sin conexión) y su sección de permisos. */
 export const ATTENDANCE_PATH = "/app/admin-employees/attendance";
 export const ATTENDANCE_PERMISSION = "admin-employees-attendance";

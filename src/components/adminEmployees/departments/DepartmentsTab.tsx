@@ -47,8 +47,8 @@ function DepartmentDialog({
   if (department && fieldAccess.name === "hidden") initialValues.name = "(oculto)";
   const methods = useZodForm(departmentSchema, { defaultValues: initialValues });
   const showError = useActionError(methods.setError);
-  // Para mostrar el nombre del líder y del subgerente ya guardados
-  const known = [department?.leader, department?.subManager].filter((ref): ref is IEmployeeRef => !!ref).map(toEmployeeOption);
+  // Para mostrar el nombre del líder, el gerente y el subgerente ya guardados
+  const known = [department?.leader, department?.manager, department?.subManager].filter((ref): ref is IEmployeeRef => !!ref).map(toEmployeeOption);
 
   const onSubmit = async (values: DepartmentSchemaType) => {
     const input = toDepartmentInput(values);
@@ -84,13 +84,22 @@ function DepartmentDialog({
           info="Autoriza las incidencias (permisos, vacaciones, horas extras) de su departamento. Las incidencias del propio líder las autoriza el aprobador de líderes de la Configuración."
         />
         <FieldMany2one<Values>
+          name="managerEmployeeId"
+          label="Gerente"
+          options={known}
+          loadOptions={searchEmployeeOptions}
+          allowClear
+          placeholder="Buscar por nombre o número"
+          info="Va debajo del líder. También autoriza las incidencias de su departamento. Debe ser otra persona."
+        />
+        <FieldMany2one<Values>
           name="subManagerEmployeeId"
           label="Subgerente"
           options={known}
           loadOptions={searchEmployeeOptions}
           allowClear
           placeholder="Buscar por nombre o número"
-          info="Va debajo del líder. Debe ser otra persona."
+          info="Va debajo del gerente. También autoriza las incidencias de su departamento. Debe ser otra persona."
         />
         <button type="submit" className="btn btn-neutral btn-sm mt-2">Guardar</button>
       </FormLayout>
@@ -151,6 +160,7 @@ export default function DepartmentsTab({
               <tr>
                 <th>Nombre</th>
                 {show("leaderEmployeeId") && <th>Líder</th>}
+                {show("managerEmployeeId") && <th>Gerente</th>}
                 {show("subManagerEmployeeId") && <th>Subgerente</th>}
                 <th className="text-right">Empleados</th>
                 <th>Estado</th>
@@ -165,6 +175,7 @@ export default function DepartmentsTab({
                     {department.description && <p className="text-base-content/60 text-xs font-normal">{department.description}</p>}
                   </td>
                   {show("leaderEmployeeId") && <td>{employeeText(department.leader)}</td>}
+                  {show("managerEmployeeId") && <td>{employeeText(department.manager)}</td>}
                   {show("subManagerEmployeeId") && <td>{employeeText(department.subManager)}</td>}
                   <td className="text-right tabular-nums">{department.employees}</td>
                   <td>

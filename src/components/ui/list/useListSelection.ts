@@ -33,6 +33,8 @@ export default function useListSelection(pageIds: string[], total: number, reset
     togglePage: () => set(allOnPage ? new Set() : new Set(pageIds)),
     selectAllMatching: () => set(new Set(pageIds), true),
     clear: () => set(new Set()),
+    // Saca algunos de la selección (ej. los que bloquean una acción)
+    deselect: (ids: string[]) => set(new Set([...current.ids].filter((id) => !ids.includes(id)))),
   };
 }
 

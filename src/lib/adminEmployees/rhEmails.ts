@@ -3,8 +3,32 @@
 /** Campo de permiso de admin-employees-config: oculto = sin pestaña (el GET responde 403). */
 export const EMAILS_FIELD = "emails";
 
-/** Correos que manda RH. Por ahora solo el aviso de documento por vencer. */
-export type RhEmailTemplate = "docExpiring";
+/** Tipos de incidencia de la tabla de Aprobadores: cada uno tiene correo de firma pendiente y de resultado. */
+export const RH_EMAIL_INCIDENCES = ["permissions", "vacations", "overtime", "penalties", "certificates", "absences"] as const;
+export type RhEmailIncidence = (typeof RH_EMAIL_INCIDENCES)[number];
+
+/** Correos que manda RH: documento por vencer y, por incidencia, firma pendiente (<tipo>Signature) y resultado (<tipo>Result). */
+export const RH_EMAIL_TEMPLATES = [
+  "docExpiring",
+  ...RH_EMAIL_INCIDENCES.flatMap((kind) => [`${kind}Signature`, `${kind}Result`] as const),
+] as const;
+export type RhEmailTemplate = "docExpiring" | `${RhEmailIncidence}Signature` | `${RhEmailIncidence}Result`;
+
+/** Para quién es cada correo de incidencia (null = documento por vencer). */
+export const templateAudience = (template: RhEmailTemplate): "signature" | "result" | null =>
+  template.endsWith("Signature") ? "signature" : template.endsWith("Result") ? "result" : null;
+
+export const TEMPLATE_AUDIENCE_TEXT = {
+  signature: "Le llega a cada persona que puede firmar (líder, gerente o subgerente, Dirección, RH o alternos)",
+  result: "Le llega al empleado cuando su solicitud se autoriza, se aprueba, se rechaza o se elimina",
+} as const;
+
+/** Grupo de plantillas de la pantalla (Expediente, Permisos, Vacaciones...), en el orden del back. */
+export interface IRhEmailGroup {
+  key: string;
+  label: string;
+  templates: RhEmailTemplate[];
+}
 
 export interface IRhEmailTemplate {
   enabled: boolean;
@@ -20,9 +44,7 @@ export interface IRhEmailVariable {
 
 export interface IRhEmailSettings {
   enabled: boolean;
-  // true = servidor propio de RH; false = el de la empresa (Ajustes › Correo)
-  ownSmtp: boolean;
-  // La contraseña nunca llega: hasPassword dice si hay una guardada
+  // Servidor propio de RH, aparte del correo del ERP (Ajustes › Correo). La contraseña nunca llega: hasPassword dice si hay una guardada
   smtp: {
     host: string;
     port: number;
@@ -38,15 +60,16 @@ export interface IRhEmailSettings {
   templates: Record<RhEmailTemplate, IRhEmailTemplate>;
   // Texto de fábrica (botón "Restaurar texto de fábrica")
   defaultTemplates: Record<RhEmailTemplate, IRhEmailTemplate>;
-  companySmtp: { configured: boolean; fromEmail: string | null };
   variables: Record<RhEmailTemplate, IRhEmailVariable[]>;
+  // Nombre de cada plantilla, ej. "Vacaciones: firma pendiente"
+  labels: Record<RhEmailTemplate, string>;
+  groups: IRhEmailGroup[];
   updatedAt: string | null;
 }
 
 /** Body del PATCH: lo que viene cambia. smtp va completo; password vacía conserva la guardada. */
 export interface RhEmailSettingsInput {
   enabled?: boolean;
-  ownSmtp?: boolean;
   smtp?: {
     host: string | null;
     port: number | null;

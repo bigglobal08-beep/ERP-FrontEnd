@@ -17,7 +17,7 @@ import { signHereSchema, type SignHereSchemaType } from "@/schemas/absenceAct.sc
 import type { SignatureSlotView } from "./ActParts";
 
 /** PNG del lienzo en base64, sin el prefijo data:image/png;base64, */
-const blobToBase64 = (blob: Blob) =>
+export const blobToBase64 = (blob: Blob) =>
   new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");

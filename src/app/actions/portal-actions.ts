@@ -2,6 +2,7 @@
 
 import type { IAbsenceActForPerson } from "@/lib/adminEmployees/absenceActs";
 import type { ICertificateForPerson } from "@/lib/adminEmployees/certificates";
+import type { IMyWaiver, WaiverSlot } from "@/lib/adminEmployees/devices";
 import type { IPenaltyForPerson } from "@/lib/adminEmployees/penalties";
 import type { IPermit, IncidenceStatus, PermitMode, PermitRequestInput } from "@/lib/adminEmployees/permits";
 import type { IIncidencePerson } from "@/lib/adminEmployees/permits";
@@ -195,6 +196,20 @@ export async function signMyPenalty(id: string, data: { secret: string }) {
 }
 
 // ---- Constancias (cada firmante firma la suya, sin orden) ----
+
+/** Responsivas de equipo que me toca firmar ahora (como quien recibe o como quien firma por la empresa). */
+export async function fetchDeviceWaiversToSign() {
+  return runAction(() => apiRequest<IMyWaiver[]>("GET", `${BASE}/device-waivers/to-sign`));
+}
+
+/** Firmo una casilla con mi firma guardada y mi NIP o contraseña. */
+export async function signMyDeviceWaiver(assignmentId: string, slot: WaiverSlot, data: { secret: string }) {
+  return runAction(() =>
+    apiRequest<IMyWaiver>("POST", `${BASE}/device-waivers/${pathId(assignmentId)}/${pathId(slot)}/sign`, {
+      body: { secret: data.secret },
+    }),
+  );
+}
 
 export async function fetchCertificatesToSign() {
   return runAction(() => apiRequest<ICertificateForPerson[]>("GET", `${BASE}/certificates/to-sign`));

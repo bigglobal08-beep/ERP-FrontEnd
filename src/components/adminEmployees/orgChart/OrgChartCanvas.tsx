@@ -13,7 +13,8 @@ const EXPAND_ALL_LIMIT = 60;
 
 const ROLE_LABELS: Partial<Record<OrgNodeType, string>> = {
   director: "Director",
-  manager: "Líder",
+  leader: "Líder",
+  manager: "Gerente",
   subManager: "Subgerente",
 };
 

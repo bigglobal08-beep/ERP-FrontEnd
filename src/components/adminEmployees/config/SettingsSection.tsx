@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
-import type { FieldValues, UseFormReturn, UseFormSetError } from "react-hook-form";
+import type { FieldValues, SubmitErrorHandler, UseFormReturn, UseFormSetError } from "react-hook-form";
 import { updateEmployeeSettings } from "@/app/actions/employee-settings-actions";
 import FormFields from "@/components/ui/form/FormFields";
 import FormLayout from "@/components/ui/form/FormLayout";
@@ -67,15 +67,25 @@ export function SectionForm<TFieldValues extends FieldValues, TTransformed>({
   methods,
   editable,
   onSubmit,
+  onInvalid,
   children,
 }: {
   methods: UseFormReturn<TFieldValues, unknown, TTransformed>;
   editable: boolean;
   onSubmit: (values: TTransformed) => Promise<unknown>;
+  // Errores de validación al guardar (ej. para mostrar la parte del formulario donde están)
+  onInvalid?: SubmitErrorHandler<TFieldValues>;
   children: ReactNode;
 }) {
   return (
-    <FormLayout methods={methods} onSubmit={onSubmit} readMode={editable ? undefined : true} canEdit={editable}>
+    <FormLayout
+      methods={methods}
+      onSubmit={onSubmit}
+      // FormLayout solo lo pasa a handleSubmit; su tipo choca con el onInvalid nativo del <form>
+      onInvalid={onInvalid as never}
+      readMode={editable ? undefined : true}
+      canEdit={editable}
+    >
       <FormFields disabled={!editable}>
         <div className="flex flex-col gap-6">{children}</div>
       </FormFields>

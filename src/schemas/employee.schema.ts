@@ -8,6 +8,7 @@ import type {
   IPosition,
   PositionInput,
 } from "@/lib/adminEmployees/interface";
+import { DEPARTMENT_ROLE_FIELDS, DEPARTMENT_ROLE_NAMES, DEPARTMENT_ROLES } from "@/lib/adminEmployees/interface";
 import type { IPhone } from "@/lib/companies/interface";
 import {
   checkShiftDays,
@@ -25,6 +26,9 @@ const RFC_PERSON_PATTERN = /^[A-ZÑ&]{4}\d{6}[A-Z\d]{3}$/;
 
 /** "Sin usuario" en el select del usuario ligado (el campo guarda null). */
 export const NO_USER = "none";
+
+/** "Ninguno" en el select del cargo en su departamento (se manda null). */
+export const NO_DEPARTMENT_ROLE = "none";
 
 const onlyDigits = (value: string) => value.replace(/\D/g, "");
 
@@ -49,7 +53,7 @@ const phoneFields = {
   phoneOriginal: z.custom<IPhone | null>(),
 };
 
-const checkPhone = (value: { phone: string; phoneOriginal: IPhone | null }) => {
+export const checkPhone = (value: { phone: string; phoneOriginal: IPhone | null }) => {
   const digits = onlyDigits(value.phone);
   const original = onlyDigits(value.phoneOriginal?.nationalNumber || value.phoneOriginal?.number || "");
   return !digits || digits === original || digits.length === 10;
@@ -165,6 +169,8 @@ export const employeeSchema = z
       .refine((value) => value === "" || /^\d{11}$/.test(value), "El número de seguridad social debe tener 11 dígitos"),
     departmentId: optionalId,
     positionId: optionalId,
+    // Cargo en su departamento; "none" = Ninguno (se manda null)
+    departmentRole: z.enum([NO_DEPARTMENT_ROLE, ...DEPARTMENT_ROLES]),
     branchId: optionalId,
     shiftId: optionalId,
     // Solo en el alta (en la edición es "none": el horario se cambia en su pestaña)
@@ -205,6 +211,7 @@ export const toEmployeeValues = (employee?: IEmployee | null, access: Record<str
   nss: employee?.nss ?? "",
   departmentId: employee?.departmentId ?? null,
   positionId: employee?.positionId ?? null,
+  departmentRole: employee?.departmentRole ?? NO_DEPARTMENT_ROLE,
   branchId: employee?.branchId ?? null,
   shiftId: employee?.shiftId ?? null,
   scheduleMode: employee ? "none" : "shift",
@@ -237,6 +244,7 @@ export const toEmployeeInput = (values: EmployeeSchemaType): EmployeeInput => ({
   nss: orNull(values.nss),
   departmentId: values.departmentId,
   positionId: values.positionId,
+  departmentRole: values.departmentRole === NO_DEPARTMENT_ROLE ? null : values.departmentRole,
   branchId: values.branchId,
   shiftId: values.scheduleMode === "shift" ? values.shiftId : null,
   customDays: values.scheduleMode === "custom" ? toShiftDayInputs(values.customDays) : null,
@@ -278,11 +286,22 @@ export const departmentSchema = z
     name: z.string().trim().min(2, "Nombre: mínimo 2 caracteres").max(80, "Nombre: máximo 80 caracteres"),
     description,
     leaderEmployeeId: optionalId,
+    managerEmployeeId: optionalId,
     subManagerEmployeeId: optionalId,
   })
-  .refine((value) => !value.leaderEmployeeId || value.leaderEmployeeId !== value.subManagerEmployeeId, {
-    path: ["subManagerEmployeeId"],
-    message: "El subgerente debe ser otra persona",
+  // Líder > gerente > subgerente: tres personas distintas. El error va en el cargo más bajo que choca (como el back)
+  .superRefine((value, ctx) => {
+    DEPARTMENT_ROLES.forEach((role, index) => {
+      const id = value[DEPARTMENT_ROLE_FIELDS[role]];
+      const above = DEPARTMENT_ROLES.slice(0, index).find((other) => id && value[DEPARTMENT_ROLE_FIELDS[other]] === id);
+      if (above) {
+        ctx.addIssue({
+          code: "custom",
+          path: [DEPARTMENT_ROLE_FIELDS[role]],
+          message: `El ${DEPARTMENT_ROLE_NAMES[role]} no puede ser la misma persona que el ${DEPARTMENT_ROLE_NAMES[above]}`,
+        });
+      }
+    });
   });
 
 export type DepartmentSchemaInput = z.input<typeof departmentSchema>;
@@ -292,6 +311,7 @@ export const toDepartmentValues = (department?: IDepartment | null): DepartmentS
   name: department?.name ?? "",
   description: department?.description ?? "",
   leaderEmployeeId: department?.leaderEmployeeId ?? null,
+  managerEmployeeId: department?.managerEmployeeId ?? null,
   subManagerEmployeeId: department?.subManagerEmployeeId ?? null,
 });
 

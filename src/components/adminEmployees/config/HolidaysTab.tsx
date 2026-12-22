@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Pencil, Plus, Scale, Trash2 } from "lucide-react";
+import { CalendarDays, Pencil, Plus, Scale, Trash2, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import toast from "react-hot-toast";
@@ -26,6 +26,7 @@ import {
   type HolidaySchemaInput,
   type HolidaySchemaType,
 } from "@/schemas/employee-settings.schema";
+import HolidayWorkersDialog from "./HolidayWorkersDialog";
 import YearSelect from "./YearSelect";
 
 type Values = HolidaySchemaInput;
@@ -35,6 +36,8 @@ function HolidayDialog({ holiday, onClose }: { holiday: IHoliday | null; onClose
   const methods = useZodForm(holidaySchema, { defaultValues: toHolidayValues(holiday) });
   const showError = useActionError(methods.setError);
   const isLft = holiday?.source === "lft";
+  // Con personas que lo trabajan, el back no deja cambiar la fecha (el error sale en el campo)
+  const hasWorkers = !!holiday?.workers?.length;
 
   const onSubmit = async (values: HolidaySchemaType) => {
     const confirmed = await modalConfirm(holiday ? "¿Seguro que quieres guardar el festivo?" : "¿Seguro que quieres crear este festivo?");
@@ -53,7 +56,12 @@ function HolidayDialog({ holiday, onClose }: { holiday: IHoliday | null; onClose
   return (
     <FormDialog title={holiday ? "Editar festivo" : "Nuevo festivo"} onClose={onClose}>
       <FormLayout methods={methods} onSubmit={onSubmit} errorMode="inline" guardUnsaved={false}>
-        <FieldDate<Values> name="date" label="Fecha *" info="Día de descanso obligatorio. Ese día no genera falta y no cuenta como día de vacaciones." />
+        <FieldDate<Values>
+          name="date"
+          label="Fecha *"
+          info="Día de descanso obligatorio. Ese día no genera falta y no cuenta como día de vacaciones."
+          hint={hasWorkers ? "Quita primero a quienes lo trabajan para cambiar la fecha" : undefined}
+        />
         <FieldText<Values> name="name" label="Nombre *" maxLength={80} info="Cómo se muestra en el calendario y en los reportes." />
         <ConditionalRender cond={!!holiday}>
           <FieldBoolean<Values> name="active" label="Festivo activo" variant="toggle" info="Inactivo: ese día se trabaja normal (por ejemplo, si la empresa lo recorre a otra fecha)." />
@@ -85,6 +93,24 @@ function HolidayTypeBadge({ holiday }: { holiday: IHoliday }) {
   return <span className="badge badge-sm badge-ghost">Otorgado</span>;
 }
 
+/** "2 personas" con los nombres en el tooltip; punto ámbar si a alguien le falta elegir su día de descanso. */
+function HolidayWorkersCell({ holiday }: { holiday: IHoliday }) {
+  const workers = holiday.workers ?? [];
+  if (!workers.length) return <span className="text-base-content/50">—</span>;
+  // Solo los de la empresa llevan día de reemplazo
+  const pending = holiday.source === "lft" ? 0 : workers.filter((worker) => !worker.replacementDate).length;
+  const names = workers.map((worker) => worker.employee.name).join(", ");
+  const tip = pending ? `${names} · ${pending} sin día elegido` : names;
+  return (
+    <span className="tooltip" data-tip={tip}>
+      <span className="badge badge-sm badge-ghost gap-1 whitespace-nowrap" aria-label={tip}>
+        {pending > 0 && <span className="status status-warning" aria-hidden="true" />}
+        {workers.length} {workers.length === 1 ? "persona" : "personas"}
+      </span>
+    </span>
+  );
+}
+
 export default function HolidaysTab({
   holidays,
   year,
@@ -103,6 +129,7 @@ export default function HolidaysTab({
   const router = useRouter();
   // undefined = cerrado, null = nuevo
   const [dialog, setDialog] = useState<IHoliday | null | undefined>(undefined);
+  const [workersOf, setWorkersOf] = useState<IHoliday | null>(null);
   const list = holidays.data ?? [];
 
   const loadLft = async () => {
@@ -168,8 +195,9 @@ export default function HolidaysTab({
                     <InfoTip text="Otorgado: no se descuenta. A cuenta de vacaciones: nadie trabaja, pero se resta del saldo de vacaciones de cada empleado. Los de ley nunca se descuentan." />
                   </span>
                 </th>
+                <th>Lo trabajan</th>
                 <th>Estatus</th>
-                {(canUpdate || canDelete) && <th className="w-20" />}
+                {(canUpdate || canDelete) && <th className="w-28" />}
               </tr>
             </thead>
             <tbody>
@@ -193,10 +221,25 @@ export default function HolidaysTab({
                   <td>
                     <HolidayTypeBadge holiday={holiday} />
                   </td>
+                  <td>
+                    <HolidayWorkersCell holiday={holiday} />
+                  </td>
                   <td><StatusBadge active={holiday.active} /></td>
                   {(canUpdate || canDelete) && (
                     <td>
                       <div className="flex justify-end gap-1">
+                        {canUpdate && (
+                          <span className="tooltip" data-tip="Quién lo trabaja">
+                            <button
+                              type="button"
+                              aria-label={`Quién trabaja ${holiday.name}`}
+                              className="btn btn-ghost btn-xs btn-square"
+                              onClick={() => setWorkersOf(holiday)}
+                            >
+                              <Users className="size-4" />
+                            </button>
+                          </span>
+                        )}
                         {canUpdate && (
                           <button type="button" aria-label={`Editar ${holiday.name}`} className="btn btn-ghost btn-xs btn-square" onClick={() => setDialog(holiday)}>
                             <Pencil className="size-4" />
@@ -218,6 +261,7 @@ export default function HolidaysTab({
       )}
 
       {dialog !== undefined && <HolidayDialog holiday={dialog} onClose={() => setDialog(undefined)} />}
+      {workersOf && <HolidayWorkersDialog holiday={workersOf} onClose={() => setWorkersOf(null)} />}
     </section>
   );
 }

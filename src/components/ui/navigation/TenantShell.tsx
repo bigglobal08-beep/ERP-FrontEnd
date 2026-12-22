@@ -3,7 +3,10 @@ import type { ReactNode } from "react";
 import EmployeePasswordPrompt from "@/components/employeeSelf/EmployeePasswordPrompt";
 import TemporaryPasswordCard from "@/components/login/TemporaryPasswordCard";
 import NotificationBell from "@/components/portal/NotificationBell";
+import { EMPLOYEES_PERMISSION, PARTICIPATION_PATH, WAGES_PATH } from "@/lib/adminEmployees/routes";
+import { wageFieldVisible } from "@/lib/adminEmployees/wages";
 import { PORTAL_LINKS } from "@/lib/portal/interface";
+import { moduleAccess } from "@/lib/tenantAuth/access";
 import { toMenuItems, type ITenantMe } from "@/lib/tenantAuth/interface";
 import { getCurrentTenant } from "@/lib/tenantSession";
 import ThemeToggle from "../ThemeToggle";
@@ -62,7 +65,21 @@ export default async function TenantShell({ children }: { children: ReactNode })
       </main>
     );
   }
-  const menu = toMenuItems(modules);
+  // Pantallas que dependen de un campo de Empleados: con ese campo oculto no aparecen en el menú (el back responde 403).
+  // Salarios pide el salario diario; Participación en reportes, la participación en cálculos
+  const employeeFields = moduleAccess(user, EMPLOYEES_PERMISSION).fields;
+  const hiddenPaths = [
+    !wageFieldVisible(employeeFields.dailyWage) && WAGES_PATH,
+    employeeFields.reportsParticipation === "hidden" && PARTICIPATION_PATH,
+  ].filter(Boolean);
+  const menu = toMenuItems(
+    hiddenPaths.length
+      ? modules.map((module) => ({
+          ...module,
+          children: (module.children ?? []).filter((child) => !hiddenPaths.includes(child.href?.split("?")[0])),
+        }))
+      : modules,
+  );
 
   return (
     <div className="flex-1 flex min-h-0 w-min-0 overflow-hidden">
