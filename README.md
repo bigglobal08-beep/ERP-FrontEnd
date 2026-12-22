@@ -16,8 +16,24 @@ Actualizado: **22/12/2026**.
 - [x] **Documentación** (front): Ajustes → Documentación, botón «?» y Ctrl + K; 59 artículos con buscador, según lo contratado y los permisos de cada usuario.
 - [x] **Indicador de carga único** (front, observación del comité): tarjeta con tres puntos del color de la plantilla en todo el ERP.
 - [x] **Pruebas de integración escritas, sin correr**: condiciones de pago, historial del producto, actualizar conteo, almacenes permitidos, submódulos de Flota, viajes y atribución por sesión en Ventas.
+- [x] **Renglones de venta** (front): la columna Lista muestra solo el nombre; el precio y la cantidad mínima se ven al abrir la lista.
 
-**Validación:** `tsc` en ambos repos y ESLint de los archivos del front. Nada del 22/12 se ha probado en navegador, salvo la tarjeta de carga, que revisó el desarrollador.
+**Validación:** `tsc` en ambos repos y ESLint de los archivos del front. Las pruebas en navegador siguen en curso (desarrollador y comité); las suites de integración nuevas no tienen resultado registrado.
+
+### Por planificar el 23/12/2026 (comité, 22/12)
+
+Nada de esto está programado. Respuestas dadas al comité como propuesta; falta confirmar lo marcado.
+
+- [ ] **Surtido y envíos**: número de documentos pendientes en las pestañas «Por surtir» (pedidos con algo por surtir) y «En proceso» (envíos sin entregar ni rechazar), de la sucursal actual y los almacenes permitidos, sin los filtros de la lista.
+- [ ] **Ajustes → Plantillas de correo** (tarjeta nueva), con base en el motor de RH (`helpers/employee-emails.ts`: variables, vista previa, correo de prueba):
+  - Varias plantillas con nombre por tipo de documento (cotización, pedido, orden de compra, factura, pago, Carta Porte…), una por defecto en cada tipo y una inicial del sistema.
+  - En el asistente de correo: abre con la de por defecto llena, selector con las de ese tipo, asunto y mensaje editables solo para ese envío; pregunta antes de reemplazar lo escrito.
+  - Los envíos automáticos usan la de por defecto. Esta no se archiva ni elimina sin elegir otra.
+- [ ] **Ajustes → Generador de documentos** (tarjeta nueva), con base en `helpers/document-templates.ts` y `helpers/document-pdf.ts`: documentos nuevos por módulo (carta de garantía, contrato, pagaré…) y personalizar cotización y orden de compra (logo, colores, textos, columnas). Factura y Carta Porte: solo logo, colores y notas; los datos fiscales no se tocan. Se arma por bloques, no es un diseñador libre.
+- [ ] **Orden propuesto**: pestañas → plantillas de correo de Ventas, Compras y Facturación → formato de cotización y orden de compra → documentos nuevos.
+- [ ] **Por confirmar con el comité**: qué documentos nuevos primero (3 a 5 ejemplos reales), quién edita las plantillas (dueño o también usuarios con permiso) y si RH conserva su pantalla (propuesta: sí, por ahora).
+
+**Decidido el 22/12:** enviar una cotización u orden por correo no cambia su estado; «Marcar como enviada» sigue aparte. Son dos acciones de permisos distintas (`email` y `send`).
 
 ### Progreso 21/12/2026 (front)
 
@@ -821,6 +837,7 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 - **Retenciones del cliente** (`SaleOrderForm.tsx`): se agregan al elegir el producto y se cambian al cambiar de cliente, según `clientWithholdingsOn`.
 - **Viaje** (`TripForm.tsx`): avisa antes de salir con cambios sin guardar.
 - **Documentación** (`lib/docs/`, `components/docs/`, `app/tenant/app/settings/help/`): artículos tipados por módulo en `lib/docs/articles/`; buscador en el navegador con sinónimos (`search.ts`); visibilidad por menú y permisos (`requires`, `ownerOnly`). **Quien cambie una pantalla actualiza su artículo en el mismo commit.** La tarjeta la ven todos los usuarios.
+- **`FieldMany2one`**: opción `hintInListOnly` (el texto secundario solo se ve al abrir la lista); la usa la columna Lista de `SaleOrderForm.tsx`.
 - **Indicador de carga** (`LoadingDots`, `LoadingPage`, `NavigationProgress`, `ModalProvider`, `appearance.css`): sustituye a la barra superior. Clases `app-dots` y `loading-card`; no usar `loading-dots`, que es de daisyUI.
 
 **Pendientes**
