@@ -1,6 +1,9 @@
 import { Settings } from "lucide-react";
 import type { ReactNode } from "react";
 import EmployeePasswordPrompt from "@/components/employeeSelf/EmployeePasswordPrompt";
+import HelpLauncher from "@/components/docs/HelpLauncher";
+import SessionKeeper from "@/components/login/SessionKeeper";
+import { docAccessOf } from "@/lib/docs/access";
 import TemporaryPasswordCard from "@/components/login/TemporaryPasswordCard";
 import NotificationBell from "@/components/portal/NotificationBell";
 import { PORTAL_LINKS } from "@/lib/portal/interface";
@@ -50,6 +53,7 @@ export default async function TenantShell({ children }: { children: ReactNode })
         </nav>
         <main className="min-h-0 min-w-0 overflow-y-auto p-3 md:p-6 flex-1">{children}</main>
         {suggestPassword && employee && <EmployeePasswordPrompt employeeId={employee.id} />}
+        {employee && <SessionKeeper identifier={String(employee.employeeNumber)} name={employee.fullName} />}
       </div>
     );
   }
@@ -81,6 +85,7 @@ export default async function TenantShell({ children }: { children: ReactNode })
           theme={theme}
           portal={!!employee}
           bell
+          help={<HelpLauncher access={docAccessOf(modules, user.role === "owner")} />}
         />
         {/* md: columna flex para que las listas y fichas (ListLayout, FormLayout fullHeight) fijen su encabezado y solo
             su cuerpo haga scroll; lo demás sigue haciendo scroll aquí. Los hijos no se encogen: uno con overflow (pestañas,
@@ -89,6 +94,7 @@ export default async function TenantShell({ children }: { children: ReactNode })
           {children}
         </main>
       </div>
+      <SessionKeeper identifier={user.email} name={user.name} />
     </div>
   );
 }

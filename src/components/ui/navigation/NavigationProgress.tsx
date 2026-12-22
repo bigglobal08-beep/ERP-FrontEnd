@@ -2,12 +2,23 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import LoadingDots from "../LoadingDots";
 
 // Si la página nueva no llega en este tiempo (error, navegación cancelada), la barra se quita sola
 const MAX_MS = 15000;
 
+/** "Cargando Facturas…": el texto del enlace (la opción del menú), sin saltos ni textos largos. */
+function labelOf(anchor: HTMLAnchorElement): string {
+  const text = (anchor.getAttribute("aria-label") || anchor.textContent || "").replace(/\s+/g, " ").trim();
+  if (!text || text.length > 40) return "Cargando…";
+  // "Órdenes de compra" → "órdenes de compra"; un folio o una sigla (MTZ/OC-00010) se quedan igual
+  const lower = /^\p{Lu}\p{Ll}/u.test(text) ? `${text.charAt(0).toLowerCase()}${text.slice(1)}` : text;
+  return `Cargando ${lower}…`;
+}
+
 /**
- * Barra de carga arriba al cambiar de pantalla o módulo. Next deja la vista anterior mientras llega la nueva y el
+ * Carga al cambiar de pantalla o módulo: los mismos tres puntos de las pantallas (LoadingPage), al centro y sobre el
+ * contenido atenuado. Next deja la vista anterior mientras llega la nueva y el
  * proyecto no usa loading.tsx (los buscadores, filtros y ‹ › ya cambian su área por skeletons), así que sin esto no
  * se notaba la espera. Se enciende al hacer clic en un enlace a otra ruta y se apaga cuando cambia la ruta.
  *
@@ -17,7 +28,7 @@ const MAX_MS = 15000;
 export default function NavigationProgress() {
   const pathname = usePathname();
   // Ruta en la que se hizo el clic: mientras siga siendo la actual, se está cargando la siguiente
-  const [from, setFrom] = useState<{ path: string; id: number } | null>(null);
+  const [from, setFrom] = useState<{ path: string; id: number; label: string } | null>(null);
   const loading = from !== null && from.path === pathname;
 
   useEffect(() => {
@@ -40,7 +51,7 @@ export default function NavigationProgress() {
         return;
 
       const id = Date.now();
-      setFrom({ path: pathname, id });
+      setFrom({ path: pathname, id, label: labelOf(anchor) });
       window.setTimeout(
         () => setFrom((current) => (current?.id === id ? null : current)),
         MAX_MS,
@@ -52,12 +63,11 @@ export default function NavigationProgress() {
 
   if (!loading) return null;
   return (
-    <div
-      className="nav-progress"
-      role="progressbar"
-      aria-label="Cargando la página"
-    >
-      <span />
+    <div className="nav-loading" role="status" aria-live="polite">
+      <div className="loading-card">
+        <p className="font-semibold">{from.label}</p>
+        <LoadingDots />
+      </div>
     </div>
   );
 }

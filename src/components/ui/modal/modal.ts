@@ -141,16 +141,48 @@ export function alertLoading(message?: string) {
 }
 
 /** Muestra la carga mientras se resuelve la promesa y la cierra siempre, aunque falle. */
+/**
+ * Sesión vencida en una acción (status 401 con dataExtra.sessionExpired): quien la atiende (SessionKeeper) pide la
+ * contraseña ahí mismo. Se registra desde el layout para no importar acciones aquí.
+ */
+type SessionExpiredHandler = () => Promise<boolean>;
+let sessionExpiredHandler: SessionExpiredHandler | null = null;
+export function setSessionExpiredHandler(handler: SessionExpiredHandler | null) {
+  sessionExpiredHandler = handler;
+}
+const isSessionExpired = (value: unknown): value is { success: false; status: 401; message: string; dataExtra?: Record<string, unknown> } =>
+  !!value &&
+  typeof value === "object" &&
+  (value as { success?: unknown }).success === false &&
+  (value as { status?: unknown }).status === 401 &&
+  !!(value as { dataExtra?: { sessionExpired?: unknown } }).dataExtra?.sessionExpired;
+
+/**
+ * Si la respuesta es de sesión vencida, pide volver a entrar sin salir de la pantalla. Regresa la misma respuesta con
+ * un mensaje que dice qué hacer (volver a intentarlo); handled evita pedirla dos veces (useActionError).
+ */
+export async function handleSessionExpired<T>(result: T): Promise<T> {
+  if (!isSessionExpired(result) || result.dataExtra?.handled || !sessionExpiredHandler) return result;
+  const renewed = await sessionExpiredHandler();
+  return {
+    ...result,
+    message: renewed ? "Listo, ya volviste a entrar. Intenta de nuevo: lo que capturaste sigue aquí." : result.message,
+    dataExtra: { ...result.dataExtra, handled: true, renewed },
+  } as T;
+}
+
 export async function withLoading<T>(
   task: Promise<T> | (() => Promise<T>),
   message?: string,
 ): Promise<T> {
   const close = alertLoading(message);
+  let result: T;
   try {
-    return await (typeof task === "function" ? task() : task);
+    result = await (typeof task === "function" ? task() : task);
   } finally {
     close();
   }
+  return handleSessionExpired(result);
 }
 
 export const modal = {

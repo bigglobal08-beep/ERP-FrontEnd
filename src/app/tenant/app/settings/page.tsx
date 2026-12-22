@@ -1,8 +1,7 @@
-import { Mail, Palette, Receipt } from "lucide-react";
+import { BookOpen, Mail, Palette, Receipt } from "lucide-react";
 import Link from "next/link";
 import ConditionalRender from "@/components/ui/ConditionalRender";
 import PageTitle from "@/components/ui/PageTitle";
-import StateMessage from "@/components/ui/StateMessage";
 import { getCurrentTenantUser } from "@/lib/tenantSession";
 
 export default async function TenantSettingsPage() {
@@ -10,8 +9,18 @@ export default async function TenantSettingsPage() {
   return (
     <>
       <PageTitle title="Ajustes" />
-      <ConditionalRender cond={user.role === "owner"}>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {/* Para todos: el manual del ERP con buscador */}
+        <Link href="/app/settings/help" className="card card-border bg-base-100 transition-colors hover:bg-base-200">
+          <div className="card-body flex-row items-center gap-3 p-4">
+            <BookOpen className="size-6 shrink-0 text-primary" aria-hidden="true" />
+            <div>
+              <span className="font-semibold">Documentación</span>
+              <p className="text-sm text-base-content/70">Manual de los módulos: busca cómo hacer algo («facturar un pedido»).</p>
+            </div>
+          </div>
+        </Link>
+        <ConditionalRender cond={user.role === "owner"}>
           <Link href="/app/settings/email" className="card card-border bg-base-100 transition-colors hover:bg-base-200">
             <div className="card-body flex-row items-center gap-3 p-4">
               <Mail className="size-6 shrink-0 text-primary" aria-hidden="true" />
@@ -39,10 +48,10 @@ export default async function TenantSettingsPage() {
               </div>
             </div>
           </Link>
-        </div>
-      </ConditionalRender>
+        </ConditionalRender>
+      </div>
       <ConditionalRender cond={user.role !== "owner"}>
-        <StateMessage variant="forbidden" message="Solo el dueño de la empresa puede administrar los ajustes de la empresa." />
+        <p className="mt-4 text-sm text-base-content/60">Correo, timbrado fiscal y apariencia los administra el dueño de la empresa.</p>
       </ConditionalRender>
     </>
   );

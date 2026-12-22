@@ -117,10 +117,13 @@ function LineProduct({
   path,
   loadProducts,
   products,
+  withholdingsFor,
 }: {
   path: string;
   loadProducts: (search: string) => Promise<Many2oneOption[]>;
   products: Map<string, ISaleProductOption>;
+  // Retenciones del cliente que lleva este producto (las mismas que agrega el back al guardar)
+  withholdingsFor: (product: ISaleProductOption) => string[];
 }) {
   const { control } = useFormContext<Values>();
   const [productId, sku, label] = useWatch({
@@ -145,7 +148,7 @@ function LineProduct({
         const pricelist = (product?.pricelist ?? []).map((price) => ({ ...price, fixedPrice: priceInCurrency(price, currency, rate), currency }));
         set("pricelist", pricelist);
         if (!product) return;
-        set("taxIds", product.saleTaxIds);
+        set("taxIds", [...new Set([...product.saleTaxIds, ...withholdingsFor(product)])]);
         // Sin cantidad: 1 (así ya aplican los precios desde la primera pieza)
         let quantity = (form.getValues(`${path}.quantity` as "lines.0.quantity") as number | null) ?? 0;
         if (quantity <= 0) {
@@ -338,6 +341,7 @@ export default function SaleOrderForm({
   defaultPriceList,
   shippingMethods,
   maxDiscount,
+  clientWithholdingsOn = "services",
   canEdit,
   can,
   defaults = {},
@@ -354,6 +358,8 @@ export default function SaleOrderForm({
   shippingMethods: IShippingMethod[];
   // Tope de descuento sin autorización (Configuración de Ventas)
   maxDiscount: number;
+  // Configuración de Ventas: las retenciones del cliente van solo en servicios o en todos los renglones
+  clientWithholdingsOn?: "services" | "all";
   canEdit: boolean;
   can: SaleOperations;
   // Campos restringidos de Usuarios › Permisos (precio y descuento del renglón)
@@ -404,6 +410,22 @@ export default function SaleOrderForm({
       }
     });
   }, [order, clients]);
+
+  // Retenciones del cliente en un renglón nuevo: igual que el back al guardar (servicios o todos los renglones)
+  const withholdingsOf = (found: ISaleClientOption | null | undefined, type: "good" | "service" | undefined) =>
+    found && (clientWithholdingsOn === "all" || type === "service") ? found.withholdingTaxIds : [];
+  const withholdingsFor = (product: ISaleProductOption) => withholdingsOf(client, product.type);
+
+  // Al cambiar de cliente, los renglones nuevos cambian sus retenciones por las del nuevo (los guardados no se tocan)
+  const swapWithholdings = (previous: ISaleClientOption | null, next: ISaleClientOption | null) => {
+    methods.getValues("lines").forEach((line, index) => {
+      if (line.id || !line.productId) return;
+      const type = products.get(line.productId)?.type;
+      const old = new Set(withholdingsOf(previous, type));
+      const taxIds = [...new Set([...(line.taxIds ?? []).filter((id) => !old.has(id)), ...withholdingsOf(next, type)])];
+      if (taxIds.join() !== (line.taxIds ?? []).join()) methods.setValue(`lines.${index}.taxIds`, taxIds, { shouldDirty: true });
+    });
+  };
 
   const loadProducts = async (search: string) => {
     const res = await fetchSaleProductOptions(search, warehouseId || undefined);
@@ -621,6 +643,7 @@ export default function SaleOrderForm({
                 emptySearchText="Escribe código, nombre o RFC"
                 onChange={(value, form) => {
                   const found = value ? clients.get(value) : undefined;
+                  swapWithholdings(client, found ?? null);
                   setClient(found ?? null);
                   form.setValue("clientLabel", found ? `${found.code} · ${found.name}` : "");
                   if (!found) return;
@@ -731,7 +754,7 @@ export default function SaleOrderForm({
                   key: "product",
                   label: "SKU *",
                   className: "min-w-44",
-                  render: (path) => <LineProduct path={path} loadProducts={loadProducts} products={products} />,
+                  render: (path) => <LineProduct path={path} loadProducts={loadProducts} products={products} withholdingsFor={withholdingsFor} />,
                 },
                 { key: "description", label: "Descripción", className: "min-w-56", optional: true, render: (path) => <LineDescription path={path} /> },
                 {

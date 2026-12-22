@@ -83,6 +83,7 @@ export default async function SalesPage({ view, searchParams }: { view: SaleView
       defaultPriceList: settings?.defaultPriceList ?? null,
       shippingMethods: settings?.shippingMethods ?? [],
       maxDiscount: settings?.maxDiscount ?? 0,
+      clientWithholdingsOn: settings?.clientWithholdingsOn ?? "services",
       currency: { enabled: currencySettings.data?.enabled ?? false, allowOverride: currencySettings.data?.allowOverride ?? false },
     };
 

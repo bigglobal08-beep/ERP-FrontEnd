@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import NotificationBell from "@/components/portal/NotificationBell";
 import type { IMenuItem } from "@/lib/menu/interface";
 import type { ISessionBranch } from "@/lib/tenantAuth/interface";
@@ -21,6 +22,7 @@ export default function TopBarNav({
   theme,
   portal = false,
   bell = false,
+  help,
 }: {
   name: string;
   menu: IMenuItem[];
@@ -35,6 +37,8 @@ export default function TopBarNav({
   portal?: boolean;
   // Usuario de una empresa: su campana del ERP (incluye los avisos de su empleado si está ligado)
   bell?: boolean;
+  // Botón de ayuda (Documentación y Ctrl+K)
+  help?: ReactNode;
 }) {
   return (
     <nav className="app-navbar navbar bg-base-100 border-b border-base-200">
@@ -76,6 +80,7 @@ export default function TopBarNav({
       </div>
       <div className="navbar-end px-4 gap-3 items-center">
         <BranchSwitcher branches={branches} currentBranchId={currentBranchId} />
+        {help}
         {bell && <NotificationBell source="erp" />}
         <UserAvatar name={name} context={context} portalLinks={portal} />
         <ThemeToggle saved={theme} />
