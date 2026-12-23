@@ -143,6 +143,28 @@
     --noise: 0;
 }
 
+/* Colores de las series de las gráficas (components/ui/charts). El orden está revisado para daltonismo y contraste
+   sobre el fondo de todas las plantillas: no se reordenan ni se agregan tonos sin revisarlos otra vez.
+   Al agregar una plantilla, su tema oscuro va en la lista de abajo (igual que en lib/theme.ts). */
+:root {
+    --chart-1: #257de0;
+    --chart-2: #f47230;
+    --chart-3: #00b894;
+    --chart-4: #f2a600;
+    --chart-5: #ee7fac;
+    --chart-6: #008a17;
+    --chart-7: #6a4ce2;
+}
+:is([data-theme="dracula"], [data-theme="litera-dark"], [data-theme="versa-dark"], [data-theme="cyborg"], [data-theme="zephyr-dark"], [data-theme="arcade"]) {
+    --chart-1: #338ced;
+    --chart-2: #e76624;
+    --chart-3: #00a888;
+    --chart-4: #d28e05;
+    --chart-5: #e24d8b;
+    --chart-6: #0aac23;
+    --chart-7: #9887ef;
+}
+
 /* Versa: botones en peso medio y el secundario (blanco) con borde para que se distinga del fondo */
 :is([data-theme="versa"], [data-theme="versa-dark"]) .btn {
     font-weight: 500;

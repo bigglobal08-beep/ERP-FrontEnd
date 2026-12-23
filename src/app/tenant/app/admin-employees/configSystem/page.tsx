@@ -112,6 +112,7 @@ async function EmployeeConfigView({ searchParams }: { searchParams: Promise<RawS
       fixedBonuses={fixedBonuses}
       emails={emails}
       userEmail={user.email}
+      isOwner={user.role === "owner"}
     />
   );
 }

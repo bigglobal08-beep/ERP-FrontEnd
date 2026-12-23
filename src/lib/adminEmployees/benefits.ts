@@ -129,6 +129,33 @@ export interface IFixedBonusReport {
   total: number;
 }
 
+/** Prima anual (vacacional): un renglón por quien cumple 1 año o más de antigüedad en el periodo. */
+export interface IAnnualPremiumRow {
+  employee: IBenefitEmployee;
+  position: string | null;
+  /** Ingreso o reingreso, desde donde cuenta la antigüedad. */
+  hireDate: string;
+  anniversaryDate: string;
+  years: number;
+  vacationDays: number;
+  /** Baja posterior al aniversario. */
+  terminationDate: string | null;
+  /** El que tenía el día de su aniversario. */
+  dailyWage: number | null;
+  /** null = sin salario capturado, o moneyHidden. */
+  amount: number | null;
+}
+
+export interface IAnnualPremiumReport {
+  percent: number;
+  rows: IAnnualPremiumRow[];
+  /** Cuántos no tienen salario capturado. */
+  missingWage: number;
+  total: number | null;
+  /** true = el usuario no ve salarios. */
+  moneyHidden: boolean;
+}
+
 export interface IBenefits {
   period: { id: string; year: number; number: number; startDate: string; endDate: string; status: "open" | "closed" };
   /** true = prenómina cerrada: ya no cambia. */
@@ -139,6 +166,8 @@ export interface IBenefits {
   /** null = apagado, o mensual y en este periodo no termina ningún mes. */
   attendanceBonus: IAttendanceBonusReport | null;
   fixedBonuses: IFixedBonusReport[];
+  /** null = periodo cerrado antes de que existiera la prima. undefined = el back todavía no la manda. */
+  annualPremium?: IAnnualPremiumReport | null;
 }
 
 const money = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });

@@ -21,13 +21,14 @@ import {
 import { formatShortDate } from "@/lib/adminEmployees/interface";
 import type { IPrepayrollPeriod } from "@/lib/adminEmployees/prepayroll";
 import {
+  annualPremiumExcelHref,
   attendanceBonusExcelHref,
   employeeConfigTabHref,
   fixedBonusExcelHref,
   vouchersExcelHref,
 } from "@/lib/adminEmployees/routes";
 
-type TabId = "vouchers" | "attendance" | "fixed";
+type TabId = "vouchers" | "attendance" | "fixed" | "premium";
 type BonusRule = { enabled: boolean; frequency: "monthly" | "period" } | null;
 
 function DownloadButton({ href, fallback }: { href: string; fallback: string }) {
@@ -66,6 +67,7 @@ function EmptyWithLink({
 // ---- Resumen ----
 
 function SummaryCards({ benefits }: { benefits: IBenefits }) {
+  const premium = benefits.annualPremium;
   const cards = [
     ...(benefits.vouchers ? [{ label: "Vales", value: pesos(benefits.vouchers.total), sub: null as string | null }] : []),
     ...(benefits.attendanceBonus
@@ -78,6 +80,15 @@ function SummaryCards({ benefits }: { benefits: IBenefits }) {
         ]
       : []),
     ...benefits.fixedBonuses.map((bonus) => ({ label: bonus.name, value: pesos(bonus.total), sub: null })),
+    ...(premium && premium.rows.length && !premium.moneyHidden
+      ? [
+          {
+            label: "Prima anual",
+            value: pesos(premium.total ?? 0),
+            sub: `${premium.rows.length} ${premium.rows.length === 1 ? "cumple" : "cumplen"} años`,
+          },
+        ]
+      : []),
   ];
   if (!cards.length) return null;
   return (
@@ -451,12 +462,127 @@ function FixedBonusesTab({ benefits, canSeeConfig }: { benefits: IBenefits; canS
   );
 }
 
+// ---- Prima anual ----
+
+const missingWageText = (count: number, frozen: boolean) =>
+  frozen
+    ? `${count} ${count === 1 ? "se cerró" : "se cerraron"} sin salario capturado: su prima quedó sin monto.`
+    : `${count} sin salario capturado: su prima no se calcula. Captúralo antes de cerrar la prenómina, porque al cerrarla se congela.`;
+
+function AnnualPremiumTab({ benefits, canSeeConfig }: { benefits: IBenefits; canSeeConfig: boolean }) {
+  const premium = benefits.annualPremium;
+  if (!premium) return <StateMessage message="Este periodo se cerró antes de que existiera la prima anual." />;
+  const showMoney = !premium.moneyHidden;
+
+  return (
+    <>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-base-content/70 text-sm">
+          Prima del{" "}
+          {canSeeConfig ? (
+            <Link href={employeeConfigTabHref("annualPremium")} className="link link-primary">
+              {premium.percent}%
+            </Link>
+          ) : (
+            `${premium.percent}%`
+          )}{" "}
+          sobre los días de vacaciones
+        </p>
+        <DownloadButton href={annualPremiumExcelHref(benefits.period.id)} fallback="prima-anual.xlsx" />
+      </div>
+      {!showMoney && (
+        <div role="note" className="alert alert-info alert-soft mb-3 text-sm">
+          No tienes permiso para ver salarios; se muestra solo quién cumple.
+        </div>
+      )}
+      {premium.missingWage > 0 && (
+        <div role="alert" className="alert alert-warning alert-soft mb-3 text-sm">
+          {missingWageText(premium.missingWage, benefits.frozen)}
+        </div>
+      )}
+      {!premium.rows.length ? (
+        <StateMessage message="Nadie cumple años de antigüedad en este periodo." />
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="table table-sm">
+            <thead>
+              <tr>
+                <th>No.</th>
+                <th>Empleado</th>
+                <th>Ingreso</th>
+                <th>Aniversario</th>
+                <th className="text-right">Años</th>
+                <th className="text-right">Días de vacaciones</th>
+                {showMoney && (
+                  <>
+                    <th className="text-right">Salario diario</th>
+                    <th className="text-right">Prima</th>
+                  </>
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {premium.rows.map((row) => (
+                // Con un reingreso, el mismo empleado podría salir dos veces
+                <tr key={`${row.employee.id}-${row.anniversaryDate}`}>
+                  <td className="tabular-nums">{row.employee.employeeNumber}</td>
+                  <td>
+                    <span className="font-medium">{row.employee.name}</span>
+                    {row.terminationDate && (
+                      <span
+                        className="tooltip tooltip-right ml-2"
+                        data-tip="Cumplió antes de su baja. Revisa que no se le haya pagado en su finiquito"
+                      >
+                        <span className="badge badge-sm badge-warning whitespace-nowrap">
+                          Baja el {formatShortDate(row.terminationDate)}
+                        </span>
+                      </span>
+                    )}
+                    {row.position && <div className="text-base-content/60 text-xs">{row.position}</div>}
+                  </td>
+                  <td className="whitespace-nowrap">{formatShortDate(row.hireDate)}</td>
+                  <td className="whitespace-nowrap">{formatShortDate(row.anniversaryDate)}</td>
+                  <td className="text-right tabular-nums">{row.years}</td>
+                  <td className="text-right tabular-nums">{row.vacationDays}</td>
+                  {showMoney && (
+                    <>
+                      <td className="text-right tabular-nums">{row.dailyWage === null ? "—" : pesos(row.dailyWage)}</td>
+                      <td className="text-right font-bold tabular-nums">
+                        {row.amount === null ? (
+                          <span className="badge badge-sm badge-warning font-normal whitespace-nowrap">Sin salario</span>
+                        ) : (
+                          pesos(row.amount)
+                        )}
+                      </td>
+                    </>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+            {showMoney && (
+              <tfoot>
+                <tr>
+                  <td colSpan={7} className="text-right">
+                    Total
+                  </td>
+                  <td className="text-right font-bold tabular-nums">{pesos(premium.total ?? 0)}</td>
+                </tr>
+              </tfoot>
+            )}
+          </table>
+        </div>
+      )}
+    </>
+  );
+}
+
 // ---- Pantalla ----
 
 const TABS = [
   { id: "vouchers", label: "Vales" },
   { id: "attendance", label: "Asistencia perfecta" },
   { id: "fixed", label: "Bonos fijos" },
+  { id: "premium", label: "Prima anual" },
 ];
 
 /**
@@ -513,11 +639,17 @@ export default function BenefitsScreen({
           ) : (
             <>
               <SummaryCards benefits={benefits} />
-              <FormTabs tabs={TABS} value={tab} onChange={(id) => setTab(id as TabId)} />
+              <FormTabs
+                // Mientras el back no mande la prima, su pestaña no sale
+                tabs={TABS.map((item) => ({ ...item, hidden: item.id === "premium" && benefits.annualPremium === undefined }))}
+                value={tab}
+                onChange={(id) => setTab(id as TabId)}
+              />
               <div className="mt-3">
                 {tab === "vouchers" && <VouchersTab benefits={benefits} canSeeConfig={canSeeConfig} />}
                 {tab === "attendance" && <AttendanceTab benefits={benefits} bonusRule={bonusRule} canSeeConfig={canSeeConfig} />}
                 {tab === "fixed" && <FixedBonusesTab benefits={benefits} canSeeConfig={canSeeConfig} />}
+                {tab === "premium" && <AnnualPremiumTab benefits={benefits} canSeeConfig={canSeeConfig} />}
               </div>
             </>
           )}

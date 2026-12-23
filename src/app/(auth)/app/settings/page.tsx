@@ -1,4 +1,4 @@
-import { ListTree, Receipt } from "lucide-react";
+import { ListTree, MessageCircle, Receipt } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import LoadingPage from "@/components/ui/LoadingPage";
@@ -6,6 +6,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import StateMessage from "@/components/ui/StateMessage";
 import { can } from "@/lib/auth/interface";
 import { getCurrentAdmin } from "@/lib/session";
+import { GI_WHATSAPP_PERMISSIONS, WHATSAPP_SETTINGS_PATH } from "@/lib/whatsapp/routes";
 
 // Ajustes del sistema. Empresas, Usuarios, Módulos y Permisos se abren desde el menú lateral.
 // "Menú lateral" va fijo aquí: así se llega al editor aunque el menú de la base no exista o se borre.
@@ -13,6 +14,7 @@ import { getCurrentAdmin } from "@/lib/session";
 const shortcuts = [
   { href: "/app/menu", label: "Menú lateral", icon: ListTree, permissions: ["create.menu", "update.menu"] },
   { href: "/app/settings/billing", label: "Facturación (SW sapien)", icon: Receipt, permissions: ["view-card.settings.billing"] },
+  { href: WHATSAPP_SETTINGS_PATH, label: "WhatsApp", icon: MessageCircle, permissions: [GI_WHATSAPP_PERMISSIONS.viewCard] },
 ];
 
 async function Shortcuts() {

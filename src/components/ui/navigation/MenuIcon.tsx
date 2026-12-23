@@ -83,6 +83,7 @@ const ROUTE_ICONS: Record<string, IconName> = {
   "/app/admin-employees/directory": "book-user",
   "/app/admin-employees/departments": "briefcase-business",
   "/app/admin-employees/org-chart": "network",
+  "/app/admin-employees/statistics": "chart-column",
   "/app/admin-employees/configSystem": "settings",
 };
 

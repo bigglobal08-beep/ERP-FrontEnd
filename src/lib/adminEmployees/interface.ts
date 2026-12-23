@@ -75,6 +75,8 @@ export interface IEmployeeSettingsSections {
     requiredDays: WeekDay[];
     lostBy: Record<AttendanceBonusRule, boolean>;
   };
+  // Prima anual (vacacional): porcentaje sobre el salario de los días de vacaciones; la ley pide al menos 25
+  annualPremium: { percent: number };
   // Avisos de documentos del expediente por vencer: días antes (0 = el día que vence; el back los guarda de mayor a
   // menor y el mayor marca desde cuándo sale "Por vencer") y hora (zona de la empresa) desde la que salen
   record: { expiryNoticeDays: number[]; noticeAt: string };

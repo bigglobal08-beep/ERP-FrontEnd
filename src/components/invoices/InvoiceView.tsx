@@ -7,6 +7,7 @@ import { useState } from "react";
 import { cancelInvoice, confirmInvoice, deleteInvoice, refreshCancellation, stampInvoice, substituteInvoice } from "@/app/actions/invoices-actions";
 import FormDialog from "@/components/ui/modal/FormDialog";
 import { modalConfirm, modalError, modalSuccess, withLoading } from "@/components/ui/modal/modal";
+import DocumentWhatsappButton from "@/components/whatsapp/DocumentWhatsappDialog";
 import {
   CANCEL_MOTIVES,
   CREDIT_REASON_LABELS,
@@ -364,10 +365,13 @@ export default function InvoiceView({ invoice, can }: { invoice: IInvoice; can: 
         )}
         <div className="flex-1" />
         {invoice.status === "stamped" && can.email && !invoice.global && (
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setMailing(true)}>
-            <Mail className="size-4" />
-            Correo
-          </button>
+          <>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setMailing(true)}>
+              <Mail className="size-4" />
+              Correo
+            </button>
+            <DocumentWhatsappButton target={{ kind: invoice.kind, id: invoice.id }} title={`Mandar ${label} ${invoice.folio} por WhatsApp`} />
+          </>
         )}
         {invoice.stamp && (
           <a href={`${INVOICES_DOWNLOAD_PATH}?doc=${invoice.kind}&kind=xml&id=${invoice.id}`} className="btn btn-ghost btn-sm">

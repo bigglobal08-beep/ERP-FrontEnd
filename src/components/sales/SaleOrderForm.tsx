@@ -18,6 +18,7 @@ import FieldBoolean from "@/components/ui/form/FieldBoolean";
 import ConditionalRender from "@/components/ui/ConditionalRender";
 import OrderEmailButton from "@/components/ui/email/OrderEmailButton";
 import { EmailLog } from "@/components/invoices/EmailDialog";
+import DocumentWhatsappButton from "@/components/whatsapp/DocumentWhatsappDialog";
 import FieldDate from "@/components/ui/form/FieldDate";
 import FieldMany2many from "@/components/ui/form/FieldMany2many";
 import FieldMany2one, { type Many2oneOption } from "@/components/ui/form/FieldMany2one";
@@ -554,6 +555,13 @@ export default function SaleOrderForm({
         <div className="mb-3 flex flex-wrap justify-end gap-2">
           <ConditionalRender cond={can.email && status !== "cancelled"}>
             <OrderEmailButton kind="sale" id={order.id} folio={order.folio} isDirty={() => methods.formState.isDirty} />
+            <DocumentWhatsappButton
+              target={{ kind: "saleOrder", id: order.id }}
+              title={`Enviar ${order.folio} por WhatsApp`}
+              className="btn btn-outline btn-sm"
+              label="Enviar por WhatsApp"
+              isDirty={() => methods.formState.isDirty}
+            />
           </ConditionalRender>
           {order.expired && editable && (
             <button type="button" className="btn btn-outline btn-warning btn-sm" onClick={() => flow("refresh")}>

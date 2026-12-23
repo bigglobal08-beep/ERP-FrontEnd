@@ -7,6 +7,7 @@ import { useState } from "react";
 import { cancelPayment, stampPaymentRep } from "@/app/actions/invoices-actions";
 import FormDialog from "@/components/ui/modal/FormDialog";
 import { modalConfirm, modalError, modalSuccess, withLoading } from "@/components/ui/modal/modal";
+import DocumentWhatsappButton from "@/components/whatsapp/DocumentWhatsappDialog";
 import { currencyText, rateText } from "@/lib/currency";
 import { CANCEL_MOTIVES, type IPayment } from "@/lib/invoices/interface";
 import { INVOICES_DOWNLOAD_PATH, invoiceHref } from "@/lib/invoices/routes";
@@ -139,10 +140,13 @@ export default function PaymentView({ payment, can }: { payment: IPayment; can: 
         )}
         <div className="flex-1" />
         {payment.status === "applied" && payment.repStatus === "stamped" && can.email && (
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setMailing(true)}>
-            <Mail className="size-4" />
-            Correo
-          </button>
+          <>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setMailing(true)}>
+              <Mail className="size-4" />
+              Correo
+            </button>
+            <DocumentWhatsappButton target={{ kind: "payment", id: payment.id }} title={`Mandar el complemento de ${payment.folio} por WhatsApp`} />
+          </>
         )}
         {payment.rep && (
           <a href={`${INVOICES_DOWNLOAD_PATH}?kind=payment-xml&id=${payment.id}`} className="btn btn-ghost btn-sm">

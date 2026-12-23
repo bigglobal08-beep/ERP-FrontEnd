@@ -8,6 +8,7 @@ import { fetchReceivables, fetchStatement, sendStatement } from "@/app/actions/i
 import FormDialog from "@/components/ui/modal/FormDialog";
 import { modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import PageTitle from "@/components/ui/PageTitle";
+import DocumentWhatsappButton from "@/components/whatsapp/DocumentWhatsappDialog";
 import { currencyText } from "@/lib/currency";
 import type { IClientStatement } from "@/lib/invoices/interface";
 import { INVOICES_DOWNLOAD_PATH, RECEIVABLES_PATH, STATEMENTS_PATH } from "@/lib/invoices/routes";
@@ -141,6 +142,7 @@ export default function StatementPage({ initialClientId }: { initialClientId: st
               <Mail className="size-4" />
               Correo
             </button>
+            <DocumentWhatsappButton target={{ kind: "statement", id: clientId, from, to }} title="Mandar estado de cuenta por WhatsApp" />
           </>
         )}
       </div>

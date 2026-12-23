@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import ConditionalRender from "@/components/ui/ConditionalRender";
 import FormTabs, { type FormTab } from "@/components/ui/form/FormTabs";
 import StateMessage from "@/components/ui/StateMessage";
+import WhatsappModuleTab from "@/components/whatsapp/WhatsappModuleTab";
 import type {
   EmployeeSettingsSection,
   IEmployeeSettings,
@@ -23,7 +24,7 @@ import { EMAILS_FIELD, type IRhEmailSettings } from "@/lib/adminEmployees/rhEmai
 import type { ActionResponse } from "@/lib/definitions";
 import type { IModuleAccess } from "@/lib/tenantAuth/interface";
 import ApproversTab from "./ApproversTab";
-import { AttendanceBonusForm, VouchersForm } from "./BenefitsForms";
+import { AnnualPremiumForm, AttendanceBonusForm, VouchersForm } from "./BenefitsForms";
 import DocTypesTab from "./DocTypesTab";
 import DocumentsTab from "./DocumentsTab";
 import EmailsTab from "./EmailsTab";
@@ -37,7 +38,7 @@ import { SettingsSavedContext } from "./SettingsSection";
 import ShiftsTab from "./ShiftsTab";
 import VacationsForm from "./VacationsForm";
 
-type TabId = EmployeeSettingsSection | "holidays" | "shifts" | "permissionTypes" | "docTypes" | "documents" | "fixedBonuses" | "emails";
+type TabId = EmployeeSettingsSection | "holidays" | "shifts" | "permissionTypes" | "docTypes" | "documents" | "fixedBonuses" | "emails" | "whatsapp";
 
 const SECTION_TABS: { id: EmployeeSettingsSection; label: string }[] = [
   { id: "general", label: "General" },
@@ -54,6 +55,7 @@ const SECTION_TABS: { id: EmployeeSettingsSection; label: string }[] = [
   { id: "approvers", label: "Aprobadores" },
   { id: "vouchers", label: "Vales" },
   { id: "attendanceBonus", label: "Bono de asistencia" },
+  { id: "annualPremium", label: "Prima anual" },
 ];
 
 const CATALOG_TABS: { id: TabId; label: string }[] = [
@@ -86,6 +88,7 @@ export default function EmployeeConfig({
   fixedBonuses,
   emails,
   userEmail,
+  isOwner,
 }: {
   settings: IEmployeeSettings;
   periods: ActionResponse<IPayPeriod[]>;
@@ -108,6 +111,8 @@ export default function EmployeeConfig({
   emails: ActionResponse<IRhEmailSettings> | null;
   // Correo de quien entra: destino por defecto de "Enviar prueba"
   userEmail: string;
+  // WhatsApp lo configura solo el dueño: a los demás no se les muestra ni se pide al back
+  isOwner: boolean;
 }) {
   const router = useRouter();
   // Lo que regresó el back al guardar: no hace falta volver a pedir la configuración
@@ -122,6 +127,7 @@ export default function EmployeeConfig({
     ...CATALOG_TABS,
     { id: "documents", label: "Formatos", hidden: !documents },
     { id: "emails", label: "Correos", hidden: !emails },
+    { id: "whatsapp", label: "WhatsApp", hidden: !isOwner },
   ];
   const visibleIds = tabs.filter((tab) => !tab.hidden).map((tab) => tab.id as TabId);
   const [tab, setTab] = useState<TabId>(
@@ -162,6 +168,7 @@ export default function EmployeeConfig({
     approvers,
     vouchers,
     attendanceBonus,
+    annualPremium,
     record,
   } = settings;
 
@@ -238,6 +245,13 @@ export default function EmployeeConfig({
             <AttendanceBonusForm key={JSON.stringify(attendanceBonus)} values={attendanceBonus} editable={isEditable("attendanceBonus")} />,
           )}
       </ConditionalRender>
+      <ConditionalRender cond={!!annualPremium && isVisible("annualPremium")}>
+        {annualPremium &&
+          panel(
+            "annualPremium",
+            <AnnualPremiumForm key={JSON.stringify(annualPremium)} values={annualPremium} editable={isEditable("annualPremium")} />,
+          )}
+      </ConditionalRender>
 
       {panel(
         "holidays",
@@ -269,6 +283,10 @@ export default function EmployeeConfig({
               <StateMessage variant="error" message={emails.message} />
             ),
           )}
+      </ConditionalRender>
+      {/* Se monta al abrirla: hasta entonces no pide nada */}
+      <ConditionalRender cond={isOwner && tab === "whatsapp"}>
+        {panel("whatsapp", <WhatsappModuleTab scope="tenant" module="admin-employees" />)}
       </ConditionalRender>
       {panel("docTypes", <DocTypesTab types={docTypes} canCreate={access.create} canUpdate={access.update} />)}
       {panel("permissionTypes", <PermissionTypesTab types={permissionTypes} canCreate={access.create} canUpdate={access.update} />)}

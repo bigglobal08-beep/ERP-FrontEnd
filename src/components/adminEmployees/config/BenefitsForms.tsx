@@ -18,7 +18,12 @@ import {
   type IEmployeeSettingsSections,
   type PayFrequency,
 } from "@/lib/adminEmployees/interface";
-import { attendanceBonusSchema, vouchersSchema, type SettingsSectionValues } from "@/schemas/employee-settings.schema";
+import {
+  annualPremiumSchema,
+  attendanceBonusSchema,
+  vouchersSchema,
+  type SettingsSectionValues,
+} from "@/schemas/employee-settings.schema";
 import { searchEmployeeOptions, toEmployeeOption } from "../employeeOptions";
 import { SectionForm, useSaveSection } from "./SettingsSection";
 
@@ -211,6 +216,27 @@ export function AttendanceBonusForm({ values, editable }: FormProps<"attendanceB
           </div>
         </FieldWrapper>
       </fieldset>
+    </SectionForm>
+  );
+}
+
+// ---- Prima anual ----
+
+export function AnnualPremiumForm({ values, editable }: FormProps<"annualPremium">) {
+  const methods = useZodForm(annualPremiumSchema, { defaultValues: values });
+  const save = useSaveSection("annualPremium", "la prima anual", methods.setError);
+
+  return (
+    <SectionForm methods={methods} editable={editable} onSubmit={(annualPremium) => save({ annualPremium })}>
+      <FormGroup md={2}>
+        <FieldNumber<SettingsSectionValues<"annualPremium">>
+          name="percent"
+          label="Porcentaje de la prima *"
+          decimals={2}
+          info="Se aplica al salario de los días de vacaciones que le tocan por los años que cumple. La Ley Federal del Trabajo pide al menos 25%."
+          hint="El cambio aplica a las prenóminas abiertas; las cerradas no cambian."
+        />
+      </FormGroup>
     </SectionForm>
   );
 }

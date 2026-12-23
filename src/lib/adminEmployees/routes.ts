@@ -131,12 +131,17 @@ export const PREPAYROLL_PERMISSION = "admin-employees-prepayroll";
 export const prepayrollExcelHref = (periodId: string) => `${PREPAYROLL_PATH}/${encodeURIComponent(periodId)}/excel`;
 export const prepayrollNomipaqHref = (periodId: string) => `${PREPAYROLL_PATH}/${encodeURIComponent(periodId)}/nomipaq`;
 
+/** Submenú Estadísticas (panel de indicadores; solo lectura, solo totales) y su sección de permisos. */
+export const STATISTICS_PATH = "/app/admin-employees/statistics";
+export const STATISTICS_PERMISSION = "admin-employees-statistics";
+
 /** Submenú Bonos y vales (vales, bono de asistencia y bonos fijos por periodo; solo lectura) y su sección de permisos. */
 export const BENEFITS_PATH = "/app/admin-employees/benefits";
 export const BENEFITS_PERMISSION = "admin-employees-benefits";
 /** Descargas (route handlers que reenvían el .xlsx del API). */
 export const vouchersExcelHref = (periodId: string) => `${BENEFITS_PATH}/${encodeURIComponent(periodId)}/vouchers`;
 export const attendanceBonusExcelHref = (periodId: string) => `${BENEFITS_PATH}/${encodeURIComponent(periodId)}/attendance-bonus`;
+export const annualPremiumExcelHref = (periodId: string) => `${BENEFITS_PATH}/${encodeURIComponent(periodId)}/annual-premium`;
 export const fixedBonusExcelHref = (periodId: string, bonusId: string) =>
   `${BENEFITS_PATH}/${encodeURIComponent(periodId)}/fixed-bonuses/${encodeURIComponent(bonusId)}`;
 /** Pestaña de Configuración (?tab=). */

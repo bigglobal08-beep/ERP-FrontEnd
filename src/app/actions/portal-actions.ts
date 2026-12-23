@@ -3,6 +3,7 @@
 import type { IAbsenceActForPerson } from "@/lib/adminEmployees/absenceActs";
 import type { ICertificateForPerson } from "@/lib/adminEmployees/certificates";
 import type { IMyWaiver, WaiverSlot } from "@/lib/adminEmployees/devices";
+import type { IMyStatistics } from "@/lib/adminEmployees/statistics";
 import type { IPenaltyForPerson } from "@/lib/adminEmployees/penalties";
 import type { IPermit, IncidenceStatus, PermitMode, PermitRequestInput } from "@/lib/adminEmployees/permits";
 import type { IIncidencePerson } from "@/lib/adminEmployees/permits";
@@ -262,4 +263,9 @@ export async function deleteMyOvertime(id: string, reason?: string) {
 /** El motivo es opcional desde el portal. */
 export async function deleteMyPermit(id: string, reason?: string) {
   return runAction(() => apiRequest<{ id: string }>("DELETE", `${BASE}/permits/${pathId(id)}`, { body: reason ? { reason } : {} }));
+}
+
+/** Mis totales del año y del periodo de nómina de hoy: siempre los de la persona de la sesión. */
+export async function fetchMyStatistics() {
+  return runAction(() => apiRequest<IMyStatistics>("GET", `${BASE}/statistics`));
 }

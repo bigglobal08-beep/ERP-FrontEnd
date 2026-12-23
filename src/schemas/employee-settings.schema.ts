@@ -197,6 +197,15 @@ export const attendanceBonusSchema = z.object({
   lostBy: switches(ATTENDANCE_BONUS_RULES),
 });
 
+// Prima anual: mínimo de la ley (LFT, art. 80), con el mismo mensaje que el back
+export const annualPremiumSchema = z.object({
+  percent: z
+    .number({ error: "Captura el porcentaje" })
+    .min(25, "La prima no puede ser menor al 25% que marca la ley")
+    .max(500, "Máximo 500%")
+    .refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-6, "Máximo 2 decimales"),
+});
+
 // Días de aviso: de 1 a 5, de 0 a 365 y sin repetir (mismos mensajes que el back)
 export const MAX_EXPIRY_NOTICES = 5;
 export const recordSchema = z.object({
@@ -222,6 +231,7 @@ export const settingsSectionSchemas = {
   approvers: approversSchema,
   vouchers: vouchersSchema,
   attendanceBonus: attendanceBonusSchema,
+  annualPremium: annualPremiumSchema,
   record: recordSchema,
 };
 

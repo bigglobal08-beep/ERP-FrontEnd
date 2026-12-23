@@ -180,6 +180,72 @@ export const SETTINGS_DOCS: IDocArticle[] = [
     related: ["enviar-documentos-por-correo"],
   },
   {
+    slug: "configurar-whatsapp",
+    title: "Configurar WhatsApp",
+    module: "settings",
+    kind: "howto",
+    summary:
+      "Conecta la cuenta de Meta de tu empresa, crea plantillas, elige cuál sale en cada aviso y manda cotizaciones, facturas y estados de cuenta por WhatsApp.",
+    keywords: [
+      "whatsapp",
+      "meta",
+      "plantilla de whatsapp",
+      "token",
+      "phone number id",
+      "mandar factura por whatsapp",
+      "avisos",
+    ],
+    screens: ["/app/settings/whatsapp"],
+    ownerOnly: true,
+    before: [
+      "Ten una cuenta de WhatsApp Business en Meta for Developers. El ERP usa la cuenta de tu empresa y Meta puede cobrarte los mensajes.",
+    ],
+    steps: [
+      {
+        title: "Conecta la cuenta",
+        body: "Ajustes › WhatsApp: Phone Number ID, WhatsApp Business Account ID y token de acceso. Están en Meta for Developers › tu app › WhatsApp › Configuración de la API. Al guardar se revisan con Meta.",
+        href: "/app/settings/whatsapp",
+        tip: "Usa un token permanente de un usuario del sistema: el temporal vence en 24 horas.",
+      },
+      {
+        title: "Manda un mensaje de prueba",
+        body: "Al guardar la cuenta por primera vez se abre solo; después, con «Mandar mensaje de prueba». Escribe un teléfono y sale una plantilla aprobada con datos de ejemplo, aunque «Mandar WhatsApp» esté apagado. Meta puede cobrarlo.",
+        tip: "Si Meta todavía no aprueba ninguna plantilla, ciérralo y haz la prueba después.",
+      },
+      {
+        title: "Crea una plantilla",
+        body: "En la configuración de Empleados, Ventas o Facturación, pestaña **WhatsApp**: «Nueva plantilla». Escribe el texto e inserta los datos con los botones. Meta la revisa antes de poder usarla.",
+      },
+      {
+        title: "Actualiza la lista",
+        body: "«Actualizar desde Meta» muestra si ya la aprobó o por qué la rechazó. Con «Probar» la mandas a tu teléfono con datos de ejemplo.",
+      },
+      {
+        title: "Enciende los avisos",
+        body: "Elige la plantilla de cada aviso, enciéndelo y guarda. Los automáticos salen solos; los de «Con botón» se mandan desde el documento.",
+      },
+      {
+        title: "Manda un documento",
+        body: "Con el botón de WhatsApp de la cotización, pedido, factura, nota, anticipo, cobro o estado de cuenta. Va el PDF si la plantilla lo lleva; el XML se manda por correo.",
+      },
+    ],
+    faqs: [
+      {
+        q: "¿«Aceptado por Meta» quiere decir que ya le llegó?",
+        a: "No. Quiere decir que Meta recibió el mensaje; el ERP no sabe si se entregó.",
+      },
+      {
+        q: "No puedo elegir mi plantilla en un aviso",
+        a: "Meta todavía no la aprueba, es de otro tipo o el ERP no la puede mandar. Usa «Actualizar desde Meta» y revisa su estado.",
+      },
+      {
+        q: "¿Puedo escribir un mensaje libre?",
+        a: "No. Desde el ERP solo se mandan plantillas aprobadas.",
+      },
+    ],
+    related: ["correo-de-la-empresa", "enviar-documentos-por-correo"],
+  },
+  {
     slug: "timbrado-fiscal",
     title: "Ajustes › Timbrado fiscal",
     module: "settings",
