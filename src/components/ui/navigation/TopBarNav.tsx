@@ -20,6 +20,7 @@ export default function TopBarNav({
   branches = [],
   currentBranchId = null,
   theme,
+  palette,
   portal = false,
   bell = false,
   help,
@@ -33,6 +34,8 @@ export default function TopBarNav({
   currentBranchId?: string | null;
   // Tema guardado en la cuenta
   theme?: ThemePreference | null;
+  // Plantilla de Apariencia guardada en la cuenta (solo empresa)
+  palette?: string | null;
   // Usuario ligado a un empleado: "Mi portal" en el menú del avatar
   portal?: boolean;
   // Usuario de una empresa: su campana del ERP (incluye los avisos de su empleado si está ligado)
@@ -83,7 +86,7 @@ export default function TopBarNav({
         {help}
         {bell && <NotificationBell source="erp" />}
         <UserAvatar name={name} context={context} portalLinks={portal} />
-        <ThemeToggle saved={theme} />
+        <ThemeToggle saved={theme} savedPalette={palette} />
       </div>
     </nav>
   );

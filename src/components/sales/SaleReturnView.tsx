@@ -159,10 +159,6 @@ export default function SaleReturnView({ doc, canInspect }: { doc: IInventoryDoc
           <dt className="text-base-content/60">Recibió</dt>
           <dd>{doc.receiver?.name ?? "-"}</dd>
         </div>
-        <div>
-          <dt className="text-base-content/60">Motivo</dt>
-          <dd>{doc.reason ?? "-"}</dd>
-        </div>
         {doc.notes && (
           <div className="sm:col-span-2 lg:col-span-3">
             <dt className="text-base-content/60">Notas</dt>
@@ -181,6 +177,7 @@ export default function SaleReturnView({ doc, canInspect }: { doc: IInventoryDoc
               <th>Ubicación</th>
               <th className="text-right">Cantidad</th>
               <th className="text-right">Costo unit.</th>
+              <th>Motivo</th>
               <th>Inspección</th>
               <th />
             </tr>
@@ -198,6 +195,8 @@ export default function SaleReturnView({ doc, canInspect }: { doc: IInventoryDoc
                     {quantityText(line.quantity, line.product?.decimals ?? 0)} {line.product?.uom ?? ""}
                   </td>
                   <td className="text-right tabular-nums">{moneyText(line.postedUnitCost ?? line.unitCost ?? null)}</td>
+                  {/* Las anteriores al motivo por partida tienen uno solo, el del documento */}
+                  <td>{line.returnReason ?? doc.reason ?? "-"}</td>
                   <td className="text-xs">
                     {inspection ? (
                       <>

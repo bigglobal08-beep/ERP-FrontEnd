@@ -3,14 +3,27 @@ import { ApiError, apiDownload } from "@/lib/api";
 import { parsePurchaseFilters, purchaseFiltersQuery } from "@/lib/purchases/routes";
 import { getCurrentTenantUser } from "@/lib/tenantSession";
 
+// GET /app/purchases/download?kind=pdf&id=<documento>&download=1 (PDF; sin download se abre en la pestaña)
 // GET /app/purchases/download?kind=template|export&view=quotations|orders&<filtros de la lista>
 // Reenvía el .xlsx del API al navegador con la sesión de la cookie (el token nunca llega al navegador).
 // La exportación interpreta los filtros igual que la lista (sucursal actual y "Mis compras" incluidos).
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
+  const pdfId = params.get("kind") === "pdf" ? (params.get("id") ?? "") : null;
   const kind = params.get("kind") === "template" ? "template" : "export";
 
   try {
+    if (pdfId !== null) {
+      const pdf = await apiDownload(`/tenant/purchases/orders/${encodeURIComponent(pdfId)}/pdf`);
+      const disposition = pdf.disposition ?? 'inline; filename="documento.pdf"';
+      return new NextResponse(pdf.data, {
+        headers: {
+          "Content-Type": pdf.contentType,
+          "Content-Disposition": params.get("download") ? disposition.replace(/^inline/, "attachment") : disposition,
+          "Cache-Control": "no-store",
+        },
+      });
+    }
     let file;
     if (kind === "template") {
       file = await apiDownload("/tenant/purchases/import-template");

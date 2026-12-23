@@ -1,3 +1,5 @@
+import { fetchStageCounts } from "@/app/actions/documents-actions";
+import RelationBadges from "@/components/ui/documents/RelationBadges";
 import Link from "next/link";
 import {
   fetchPurchaseBuyerOptions,
@@ -12,6 +14,7 @@ import {
 import DocumentStatusBar from "@/components/ui/DocumentStatusBar";
 import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/PendingNavigation";
 import RecordPager from "@/components/ui/navigation/RecordPager";
+import DocumentGenerator from "@/components/ui/documents/DocumentGenerator";
 import PageTitle from "@/components/ui/PageTitle";
 import { FormSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StateMessage from "@/components/ui/StateMessage";
@@ -86,7 +89,8 @@ export default async function PurchasesPage({ view, searchParams }: { view: Purc
         <PendingNavigationRoot>
           <Breadcrumbs view={view} current={order.folio} params={params} />
           <PageTitle title={`${order.status === "draft" || order.status === "sent" ? "Cotización" : "Orden de compra"} ${order.folio}`}>
-            {order.hasReturns && <span className="badge badge-error badge-soft badge-sm">Con devolución</span>}
+            <RelationBadges relations={order.relations} />
+            <DocumentGenerator source="purchase-order" id={order.id} />
             <DocumentStatusBar steps={PURCHASE_STEPS} current={order.status} offLabel={PURCHASE_STATUS_LABELS[order.status]} />
             {pager && (
               <RecordPager position={pager.position} total={pager.total} previousHref={recordHref(pager.previousId)} nextHref={recordHref(pager.nextId)} />
@@ -118,12 +122,17 @@ export default async function PurchasesPage({ view, searchParams }: { view: Purc
     );
   }
 
-  const [res, buyers] = await Promise.all([fetchPurchaseOrders({ page, limit }, filters, parseListOrder(params)), fetchPurchaseBuyerOptions()]);
+  const [res, buyers, counts] = await Promise.all([
+    fetchPurchaseOrders({ page, limit }, filters, parseListOrder(params)),
+    fetchPurchaseBuyerOptions(),
+    fetchStageCounts(view === "orders" ? "purchase-orders" : "purchase-quotations", filters.branchId),
+  ]);
   if (!res.success) return <StateMessage variant="error" message={res.message} />;
   return (
     <PendingNavigationRoot>
       <PurchasesList
         view={view}
+        counts={counts}
         orders={res.data ?? []}
         total={res.total ?? 0}
         page={res.page ?? page}

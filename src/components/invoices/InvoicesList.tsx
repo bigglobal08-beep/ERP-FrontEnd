@@ -1,5 +1,8 @@
 "use client";
 
+import RelationBadges from "@/components/ui/documents/RelationBadges";
+import StageTabs from "@/components/ui/documents/StageTabs";
+import type { StageCounts } from "@/lib/documents/stages";
 import { FileSpreadsheet, Store } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -21,6 +24,7 @@ export default function InvoicesList({
   kind,
   invoices,
   total,
+  counts,
   page,
   limit,
   canCreate,
@@ -30,6 +34,8 @@ export default function InvoicesList({
   kind: InvoiceKind;
   invoices: IInvoice[];
   total: number;
+  // Números de las pestañas por etapa
+  counts: StageCounts;
   page: number;
   limit: number;
   canCreate: boolean;
@@ -89,6 +95,7 @@ export default function InvoicesList({
   return (
     <ListLayout>
       <PageTitle title={isAdvance ? "Anticipos de cliente" : isNotes ? "Notas de crédito de cliente" : "Facturas de cliente"} />
+      <StageTabs list={isAdvance ? "customer-advances" : isNotes ? "customer-credit-notes" : "customer-invoices"} counts={counts} />
       <ListToolbar
         createLabel={isAdvance ? "Nuevo anticipo" : "Nueva factura"}
         createHref={canCreate ? (isAdvance ? newAdvanceHref() : !isNotes ? newInvoiceHref : undefined) : undefined}
@@ -174,6 +181,9 @@ export default function InvoicesList({
                       </td>
                       <td>
                         <span className={`badge badge-soft badge-sm ${INVOICE_STATUS_BADGE[invoice.status]}`}>{INVOICE_STATUS_LABELS[invoice.status]}</span>
+                        <span className="ml-1">
+                          <RelationBadges relations={invoice.relations} />
+                        </span>
                       </td>
                       <td className="text-sm">
                         {invoice.status === "stamped" && invoice.kind === "invoice" ? (

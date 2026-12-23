@@ -1,9 +1,11 @@
 "use server";
 
 import { apiRequest, listQuery, pathId, runAction } from "@/lib/api";
+import type { DocumentEmailInput, IDocumentEmailInfo } from "@/lib/emailTemplates/interface";
 import type { ActionResponse, ListArgs } from "@/lib/definitions";
 import { MAX_IMPORT_FILE_BYTES, XLSX_TYPE, type IImportSummary } from "@/lib/import/interface";
 import type {
+  IReturnReason,
   IPickingState,
   ISaleAuditEvent,
   PickLineInput,
@@ -85,6 +87,7 @@ export async function updateSaleSettings(data: {
   servicesEnabled?: boolean;
   serviceInvoicing?: "on_confirm" | "on_done";
   clientWithholdingsOn?: "services" | "all";
+  returnReasons?: (Omit<IReturnReason, "id"> & { id?: string })[];
 }) {
   return runAction(() => apiRequest<ISaleSettings>("PATCH", "/tenant/sales/settings", { body: { ...data } }), revalidate);
 }
@@ -185,10 +188,20 @@ export async function shipmentStep(id: string, step: "check" | "reject" | "ready
   return runAction(() => apiRequest<IShipment>("POST", `/tenant/sales/shipments/${pathId(id)}/${step}`, { body: { ...body } }), revalidate);
 }
 
+/** Números de las pestañas Por surtir y En proceso, de la sucursal actual y mis almacenes. */
+export async function fetchShipmentCounts(branchId?: string) {
+  return runAction(() => apiRequest<{ toPick: number; active: number }>("GET", "/tenant/sales/shipments/counts", { query: { branchId } }));
+}
+
+/** Motivos de devolución activos (Configuración de Ventas). */
+export async function fetchReturnReasons() {
+  return runAction(() => apiRequest<Pick<IReturnReason, "id" | "name">[]>("GET", "/tenant/sales/options/return-reasons"));
+}
+
 /** Devolución de cliente de un envío entregado: entra a Cuarentena (DVC). */
 export async function returnShipment(
   id: string,
-  body: { receiverId?: string; reason: string; notes?: string | null; lines: { shipmentLineId: string; quantity: number; serials?: string[] }[] },
+  body: { notes?: string | null; lines: { shipmentLineId: string; reasonId: string; quantity: number; serials?: string[] }[] },
 ) {
   return runAction(() => apiRequest<IShipment>("POST", `/tenant/sales/shipments/${pathId(id)}/return`, { body: { ...body } }), revalidate);
 }
@@ -247,9 +260,9 @@ export async function checkPickLine(orderId: string, line: PickLineInput) {
 
 /** Correo comercial: destinatarios del contacto principal y correo general. */
 export async function fetchSaleEmailRecipients(id: string) {
-  return runAction(() => apiRequest<{ configured: boolean; to: string[] }>("GET", `/tenant/sales/orders/${pathId(id)}/email`));
+  return runAction(() => apiRequest<IDocumentEmailInfo>("GET", `/tenant/sales/orders/${pathId(id)}/email`));
 }
 
-export async function sendSaleEmail(id: string, body: { to: string[]; cc: string[]; message: string | null }) {
+export async function sendSaleEmail(id: string, body: DocumentEmailInput) {
   return runAction(() => apiRequest<unknown>("POST", `/tenant/sales/orders/${pathId(id)}/email`, { body: { ...body } }), revalidate);
 }

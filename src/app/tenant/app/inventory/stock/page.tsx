@@ -1,3 +1,6 @@
+import { fetchStageCounts } from "@/app/actions/documents-actions";
+import StageTabs from "@/components/ui/documents/StageTabs";
+import RelationBadges from "@/components/ui/documents/RelationBadges";
 import Link from "next/link";
 import { Suspense } from "react";
 import {
@@ -106,6 +109,7 @@ async function InventoryView({ searchParams }: { searchParams: Promise<RawSearch
           <Breadcrumbs current={doc.folio ?? "Borrador"} />
           <PageTitle title={`${doc.typeLabel} ${doc.folio ?? "(borrador)"}`}>
             {doc.backorderOf && <BackorderBadge stage={doc.backorderStage} folio={doc.backorderOf.folio} />}
+            <RelationBadges relations={doc.relations} />
             <DocumentStatusBar steps={documentStatusSteps(doc.type, interBranch)} current={doc.status} offLabel={DOCUMENT_STATUS_LABELS[doc.status]} />
           </PageTitle>
           {/* Carta Porte (Flota): traspaso entre sucursales confirmado que aún no se envía */}
@@ -197,10 +201,16 @@ async function InventoryView({ searchParams }: { searchParams: Promise<RawSearch
     branchId ? item.branchId === branchId : !branches.length || branches.some((branch) => branch.id === item.branchId),
   );
 
+  // Pendientes de cada pestaña y, en Documentos, de cada etapa
+  const [tabCounts, stageCounts] = await Promise.all([
+    fetchStageCounts("inventory-tabs", branchId),
+    tab === "documents" ? fetchStageCounts("inventory-documents", branchId) : undefined,
+  ]);
   const tabs = (
     <>
       <PageTitle title="Inventario" />
-      <InventoryTabs current={tab} />
+      <InventoryTabs current={tab} counts={tabCounts} />
+      {tab === "documents" && <StageTabs list="inventory-documents" counts={stageCounts} />}
     </>
   );
 

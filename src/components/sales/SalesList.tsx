@@ -1,5 +1,8 @@
 "use client";
 
+import RelationBadges from "@/components/ui/documents/RelationBadges";
+import StageTabs from "@/components/ui/documents/StageTabs";
+import type { StageCounts } from "@/lib/documents/stages";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import ListLayout, { ListBody, STICKY_HEAD, TABLE_WRAPPER } from "@/components/ui/list/ListLayout";
@@ -33,6 +36,7 @@ export default function SalesList({
   view,
   orders,
   total,
+  counts,
   page,
   limit,
   branchFilter,
@@ -43,6 +47,8 @@ export default function SalesList({
   view: SaleView;
   orders: ISaleOrder[];
   total: number;
+  // Números de las pestañas por etapa
+  counts: StageCounts;
   page: number;
   limit: number;
   branchFilter: FilterGroup | null;
@@ -58,6 +64,7 @@ export default function SalesList({
   return (
     <ListLayout>
       <PageTitle title={isOrders ? "Pedidos de venta" : "Cotizaciones de venta"} />
+      <StageTabs list={isOrders ? "sale-orders" : "sale-quotations"} counts={counts} />
       <ListToolbar
         createLabel="Nueva cotización"
         createHref={canCreate ? newSaleQuotationHref : undefined}
@@ -130,7 +137,9 @@ export default function SalesList({
                         )}
                         <td>
                           <span className={`badge badge-soft badge-sm ${SALE_STATUS_BADGE[order.status]}`}>{SALE_STATUS_LABELS[order.status]}</span>
-                          {order.hasReturns && <span className="badge badge-error badge-soft badge-sm ml-1">Con devolución</span>}
+                          <span className="ml-1">
+                            <RelationBadges relations={order.relations} />
+                          </span>
                         </td>
                       </tr>
                     );

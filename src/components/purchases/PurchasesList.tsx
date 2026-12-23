@@ -1,5 +1,8 @@
 "use client";
 
+import RelationBadges from "@/components/ui/documents/RelationBadges";
+import StageTabs from "@/components/ui/documents/StageTabs";
+import type { StageCounts } from "@/lib/documents/stages";
 import { FileUp } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -30,6 +33,7 @@ export default function PurchasesList({
   view,
   orders,
   total,
+  counts,
   page,
   limit,
   branchFilter,
@@ -40,6 +44,8 @@ export default function PurchasesList({
   view: PurchaseView;
   orders: IPurchaseOrder[];
   total: number;
+  // Números de las pestañas por etapa
+  counts: StageCounts;
   page: number;
   limit: number;
   // Filtro Sucursal (por defecto la actual del selector)
@@ -86,6 +92,7 @@ export default function PurchasesList({
   return (
     <ListLayout>
       <PageTitle title={isOrders ? "Órdenes de compra" : "Cotizaciones"} />
+      <StageTabs list={isOrders ? "purchase-orders" : "purchase-quotations"} counts={counts} />
       <ListToolbar
         createLabel="Nueva cotización"
         createHref={canCreate ? newQuotationHref : undefined}
@@ -194,7 +201,9 @@ export default function PurchasesList({
                       {isOrders && <td className="text-right tabular-nums">{Math.round(order.receivedRatio * 100)}%</td>}
                       <td>
                         <span className={`badge badge-soft badge-sm ${PURCHASE_STATUS_BADGE[order.status]}`}>{PURCHASE_STATUS_LABELS[order.status]}</span>
-                        {order.hasReturns && <span className="badge badge-error badge-soft badge-sm ml-1">Con devolución</span>}
+                        <span className="ml-1">
+                          <RelationBadges relations={order.relations} />
+                        </span>
                       </td>
                     </tr>
                   ))}

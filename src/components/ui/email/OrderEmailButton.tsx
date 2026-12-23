@@ -6,12 +6,13 @@ import { fetchPurchaseEmailRecipients, sendPurchaseEmail } from "@/app/actions/p
 import { fetchSaleEmailRecipients, sendSaleEmail } from "@/app/actions/sales-actions";
 import ConditionalRender from "@/components/ui/ConditionalRender";
 import { modalError } from "@/components/ui/modal/modal";
-import DocumentEmailDialog, { type EmailInput } from "./DocumentEmailDialog";
+import type { DocumentEmailInput } from "@/lib/emailTemplates/interface";
+import DocumentEmailDialog from "./DocumentEmailDialog";
 
 export default function OrderEmailButton({ kind, id, folio, isDirty }: { kind: "purchase" | "sale"; id: string; folio: string; isDirty: () => boolean }) {
   const [open, setOpen] = useState(false);
   const fetchRecipients = useCallback(() => kind === "purchase" ? fetchPurchaseEmailRecipients(id) : fetchSaleEmailRecipients(id), [kind, id]);
-  const sendEmail = useCallback((body: EmailInput) => kind === "purchase" ? sendPurchaseEmail(id, body) : sendSaleEmail(id, body), [kind, id]);
+  const sendEmail = useCallback((body: DocumentEmailInput) => kind === "purchase" ? sendPurchaseEmail(id, body) : sendSaleEmail(id, body), [kind, id]);
   const show = () => {
     if (isDirty()) return void modalError("Guarda los cambios antes de enviar la orden por correo.");
     setOpen(true);

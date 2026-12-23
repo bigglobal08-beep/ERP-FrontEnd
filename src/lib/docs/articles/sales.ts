@@ -240,7 +240,7 @@ export const SALES_DOCS: IDocArticle[] = [
     steps: [
       {
         title: "Abre Por surtir",
-        body: "Ventas › Surtido y envíos, pestaña «Por surtir». Cada pedido muestra cliente, forma de envío, quién atendió, la entrega y su avance. Filtra por «Sin tomar» o «Surtiendo».",
+        body: "Ventas › Surtido y envíos, pestaña «Por surtir» (el número son los pedidos pendientes de tu sucursal). Cada pedido muestra cliente, forma de envío, quién atendió, la entrega y su avance. Filtra por «Sin tomar» o «Surtiendo».",
         href: SHIPMENTS,
       },
       {
@@ -409,7 +409,7 @@ export const SALES_DOCS: IDocArticle[] = [
       },
       {
         title: "Registra la devolución",
-        body: "«Devolución del cliente»: por partida la cantidad (o las series), el motivo y notas. «Registrar devolución».",
+        body: "«Devolución del cliente»: por partida, la cantidad (o las series) y su **motivo**, de los que define Configuración de Ventas. Las notas son de toda la devolución. «Registrar devolución».",
       },
       {
         title: "Inspecciona",
@@ -495,6 +495,7 @@ export const SALES_DOCS: IDocArticle[] = [
       "Vigencia de cotizaciones, tope de descuento, lista por defecto, si quien surte puede revisar, formas de envío y venta de servicios.",
     keywords: [
       "configurar ventas",
+      "motivos de devolucion",
       "vigencia",
       "tope de descuento",
       "formas de envio",
@@ -517,6 +518,10 @@ export const SALES_DOCS: IDocArticle[] = [
       {
         title: "Formas de envío",
         body: "Cada forma de envío es de un tipo: Mostrador, El cliente recoge, Entrega propia o Paquetería. El tipo decide las etapas del envío y si se pide dirección. Marca una como predeterminada.",
+      },
+      {
+        title: "Motivos de devolución",
+        body: "Los que se eligen en cada partida al registrar una devolución del cliente. Agrega los tuyos; uno que ya se usó se archiva, no se quita.",
       },
       {
         title: "Servicios",

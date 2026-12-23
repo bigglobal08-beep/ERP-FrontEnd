@@ -113,20 +113,25 @@ export async function apiRequest<T>(
 }
 
 // Descarga un archivo del API con la sesión (ej. el Excel de productos). Lo usan los route handlers de
-// descarga: el navegador recibe los bytes tal cual, sin pasar por base64 ni por una server action
-export async function apiDownload(path: string, query?: Query): Promise<{ data: ArrayBuffer; contentType: string; disposition: string | null }> {
+// descarga: el navegador recibe los bytes tal cual, sin pasar por base64 ni por una server action. Con body va por POST
+export async function apiDownload(path: string, query?: Query, body?: object): Promise<{ data: ArrayBuffer; contentType: string; disposition: string | null }> {
   const authorization = await sessionAuthorization();
   const url = apiUrl(path, query);
   let response: Response;
   try {
-    response = await fetch(url, { headers: { Authorization: authorization }, cache: "no-store" });
+    response = await fetch(url, {
+      method: body ? "POST" : "GET",
+      headers: { Authorization: authorization, ...(body ? { "Content-Type": "application/json" } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+      cache: "no-store",
+    });
   } catch {
     throw new ApiError(503, "No se pudo conectar con el servidor.");
   }
   if (response.status === 401) redirect("/auth/expired");
   if (!response.ok) {
     const payload = (await response.json().catch(() => null)) as ApiResponse<null> | null;
-    throw new ApiError(response.status, payload?.message ?? "No se pudo descargar el archivo.");
+    throw new ApiError(response.status, payload?.message ?? "No se pudo descargar el archivo.", payload?.error);
   }
   return {
     data: await response.arrayBuffer(),

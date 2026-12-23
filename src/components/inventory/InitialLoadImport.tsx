@@ -27,6 +27,8 @@ export default function InitialLoadImport({ warehouses, onClose }: { warehouses:
         templateHref={initialLoadTemplateHref}
         keyLabel="SKU"
         itemsLabel="renglones"
+        warningTitle="Estos productos ya tienen existencia en el almacén. Si sigues, lo del archivo se suma: revisa que no sea una carga repetida."
+        warningConfirm="Ya lo revisé: sumar a la existencia actual"
         review={reviewInitialLoad.bind(null, warehouse.id, date)}
         apply={applyInitialLoad.bind(null, warehouse.id, date)}
         onClose={onClose}

@@ -106,6 +106,8 @@ export interface ITenantMe {
   currentBranchId: string | null;
   /** Tema de la cuenta de la sesión (usuario o empleado); null = nunca lo ha elegido. Opcional mientras el back no lo mande. */
   theme?: ThemePreference | null;
+  // Plantilla de Apariencia de la cuenta; null = nunca la ha elegido
+  palette?: string | null;
 }
 
 /** Sesión de un usuario del ERP: las pantallas de los módulos solo se abren con ella. */

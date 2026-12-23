@@ -8,6 +8,8 @@ import type { ActionResponse } from "@/lib/definitions";
 import { importActionLabel, MAX_IMPORT_FILE_BYTES, type IImportSummary } from "@/lib/import/interface";
 
 type ImportAction = (formData: FormData) => Promise<ActionResponse<IImportSummary>>;
+// acknowledged: el usuario confirmó los avisos (summary.warnings)
+type ApplyAction = (formData: FormData, acknowledged?: boolean) => Promise<ActionResponse<IImportSummary>>;
 
 // Importación por plantilla en dos pasos, para cualquier módulo: 1) al elegir el archivo el back lo revisa
 // sin guardar (resumen o errores por hoja/fila/columna); 2) si no hay errores, se confirma y el back
@@ -21,18 +23,23 @@ export default function ImportDialog({
   onImported,
   keyLabel = "SKU",
   itemsLabel = "productos",
+  warningTitle = "Revisa estos avisos antes de confirmar.",
+  warningConfirm = "Ya los revisé, continuar",
 }: {
   title: string;
   // Descarga de la plantilla vacía
   templateHref: string;
   review: ImportAction;
-  apply: ImportAction;
+  apply: ApplyAction;
   onClose: () => void;
   // Después de guardar (el diálogo se cierra solo)
   onImported: (summary: IImportSummary, message: string) => void;
   // Encabezado de la columna que identifica cada registro y cómo se llaman en plural
   keyLabel?: string;
   itemsLabel?: string;
+  // Avisos del back que no son errores: qué significan y la casilla que hay que marcar para confirmar
+  warningTitle?: string;
+  warningConfirm?: string;
 }) {
   // Copia en memoria del archivo tal como estaba al elegirlo: lo que se revisa es exactamente lo que se confirma.
   // El navegador no vuelve a leer el disco: para revisar cambios hay que elegir el archivo otra vez.
@@ -40,6 +47,7 @@ export default function ImportDialog({
   const [summary, setSummary] = useState<IImportSummary | null>(null);
   const [busy, setBusy] = useState<"review" | "apply" | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [acknowledged, setAcknowledged] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const formData = (snapshot: File) => {
@@ -51,6 +59,7 @@ export default function ImportDialog({
   const runReview = async (snapshot: File) => {
     setBusy("review");
     setMessage(null);
+    setAcknowledged(false);
     setSummary(null);
     try {
       const res = await review(formData(snapshot));
@@ -93,7 +102,7 @@ export default function ImportDialog({
     setBusy("apply");
     setMessage(null);
     try {
-      const res = await apply(formData(file));
+      const res = await apply(formData(file), acknowledged);
       if (!res.success || !res.data) {
         // Algo cambió desde la revisión (en la base): se pide volver a revisar
         setSummary(null);
@@ -111,6 +120,7 @@ export default function ImportDialog({
   const pick = () => inputRef.current?.click();
 
   const errorCount = summary ? summary.errors.length + summary.moreErrors : 0;
+  const warnings = summary?.warnings ?? [];
   const pending = summary ? summary.creates + summary.updates : 0;
 
   return (
@@ -231,6 +241,22 @@ export default function ImportDialog({
               </div>
             )}
 
+            {!errorCount && warnings.length > 0 && (
+              <div role="alert" className="alert alert-warning alert-soft flex flex-col items-start gap-2 text-sm">
+                <p>{warningTitle}</p>
+                <ul className="max-h-40 w-full list-disc overflow-auto pl-5">
+                  {warnings.map((item) => (
+                    <li key={`${item.row}-${item.message}`}>{item.message}</li>
+                  ))}
+                </ul>
+                {(summary.moreWarnings ?? 0) > 0 && <p className="text-xs">Y {summary.moreWarnings} más.</p>}
+                <label className="flex items-center gap-2 font-medium">
+                  <input type="checkbox" className="checkbox checkbox-sm" checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} />
+                  {warningConfirm}
+                </label>
+              </div>
+            )}
+
             <div className="flex flex-wrap justify-end gap-2">
               <button type="button" className="btn btn-ghost btn-sm" disabled={!!busy} onClick={pick}>
                 <RotateCcw className="size-4" />
@@ -239,7 +265,7 @@ export default function ImportDialog({
               <button
                 type="button"
                 className="btn btn-primary btn-sm"
-                disabled={!!errorCount || !pending || !!busy}
+                disabled={!!errorCount || !pending || !!busy || (warnings.length > 0 && !acknowledged)}
                 onClick={runApply}
               >
                 {busy === "apply" ? <span className="loading loading-spinner loading-xs" /> : <Upload className="size-4" />}

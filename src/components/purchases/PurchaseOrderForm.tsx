@@ -15,6 +15,7 @@ import {
   updatePurchaseOrder,
 } from "@/app/actions/purchases-actions";
 import ConditionalRender from "@/components/ui/ConditionalRender";
+import OrderPdfButtons from "@/components/ui/documents/OrderPdfButtons";
 import OrderEmailButton from "@/components/ui/email/OrderEmailButton";
 import CreateSupplierInvoiceButton from "@/components/payables/CreateSupplierInvoiceButton";
 import { EmailLog } from "@/components/invoices/EmailDialog";
@@ -302,6 +303,7 @@ export default function PurchaseOrderForm({
     <>
       {order && (
         <div className="mb-3 flex flex-wrap justify-end gap-2">
+          <OrderPdfButtons kind="purchase" id={order.id} isDirty={() => methods.formState.isDirty} />
           <ConditionalRender cond={can.email && status !== "cancelled"}>
             <OrderEmailButton kind="purchase" id={order.id} folio={order.folio} isDirty={() => methods.formState.isDirty} />
           </ConditionalRender>

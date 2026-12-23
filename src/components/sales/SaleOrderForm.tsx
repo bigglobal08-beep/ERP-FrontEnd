@@ -16,6 +16,7 @@ import {
 } from "@/app/actions/sales-actions";
 import FieldBoolean from "@/components/ui/form/FieldBoolean";
 import ConditionalRender from "@/components/ui/ConditionalRender";
+import OrderPdfButtons from "@/components/ui/documents/OrderPdfButtons";
 import OrderEmailButton from "@/components/ui/email/OrderEmailButton";
 import { EmailLog } from "@/components/invoices/EmailDialog";
 import DocumentWhatsappButton from "@/components/whatsapp/DocumentWhatsappDialog";
@@ -255,6 +256,8 @@ function LinePriceList({ path }: { path: string }) {
     <FieldMany2one<Values>
       name={`${path}.priceListName` as "lines.0.priceListName"}
       options={options}
+      // El precio ya está en su columna: en el renglón solo el nombre de la lista
+      hintInListOnly
       allowClear
       placeholder="Libre"
       emptySearchText="El producto no tiene precios de lista: escribe el precio"
@@ -553,6 +556,9 @@ export default function SaleOrderForm({
     <>
       {order && (
         <div className="mb-3 flex flex-wrap justify-end gap-2">
+          <ConditionalRender cond={can.pdf}>
+            <OrderPdfButtons kind="sale" id={order.id} isDirty={() => methods.formState.isDirty} />
+          </ConditionalRender>
           <ConditionalRender cond={can.email && status !== "cancelled"}>
             <OrderEmailButton kind="sale" id={order.id} folio={order.folio} isDirty={() => methods.formState.isDirty} />
             <DocumentWhatsappButton

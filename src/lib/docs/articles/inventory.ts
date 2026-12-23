@@ -153,7 +153,7 @@ export const INVENTORY_DOCS: IDocArticle[] = [
       },
       {
         title: "O desde Excel",
-        body: "Descarga la plantilla de carga inicial, llénala e impórtala: se revisa y muestra los errores antes de guardar.",
+        body: "Descarga la plantilla de carga inicial, llénala e impórtala: se revisa y muestra los errores antes de guardar. Si un producto ya tiene existencia en el almacén te avisa y pide confirmarlo, porque la carga se suma.",
       },
       {
         title: "O contando",

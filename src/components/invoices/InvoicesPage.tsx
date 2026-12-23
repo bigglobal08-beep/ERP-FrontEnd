@@ -1,7 +1,10 @@
+import { fetchStageCounts } from "@/app/actions/documents-actions";
+import RelationBadges from "@/components/ui/documents/RelationBadges";
 import Link from "next/link";
 import { fetchGlobalSettings, fetchInvoices, findInvoice } from "@/app/actions/invoices-actions";
 import { fetchTaxes } from "@/app/actions/taxes-actions";
 import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/PendingNavigation";
+import DocumentGenerator from "@/components/ui/documents/DocumentGenerator";
 import PageTitle from "@/components/ui/PageTitle";
 import { FormSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StateMessage from "@/components/ui/StateMessage";
@@ -91,6 +94,8 @@ export default async function InvoicesPage({ kind, searchParams }: { kind: Invoi
           {invoice.stamp?.provider === "simulated" && <span className="badge badge-warning badge-soft badge-sm">Simulado · sin validez fiscal</span>}
           {invoice.stamp?.environment === "test" && <span className="badge badge-info badge-soft badge-sm">SW pruebas</span>}
           {invoice.overdue && <span className="badge badge-error badge-soft badge-sm">Vencida</span>}
+          <RelationBadges relations={invoice.relations} />
+          {invoice.kind === "invoice" && <DocumentGenerator source="invoice" id={invoice.id} />}
         </PageTitle>
         <PendingSwap skeleton={<FormSkeleton />}>
           <InvoiceView key={invoice.updatedAt} invoice={invoice} can={can} />
@@ -140,12 +145,16 @@ export default async function InvoicesPage({ kind, searchParams }: { kind: Invoi
   }
 
   const filters = parseInvoiceFilters(params, currentBranchId);
-  const res = await fetchInvoices(kind, { ...filters, page, limit });
+  const [res, counts] = await Promise.all([
+    fetchInvoices(kind, { ...filters, page, limit }),
+    fetchStageCounts(kind === "credit_note" ? "customer-credit-notes" : isAdvance ? "customer-advances" : "customer-invoices", filters.branchId),
+  ]);
   if (!res.success) return <StateMessage variant="error" message={res.message} />;
   return (
     <PendingNavigationRoot>
       <InvoicesList
         kind={kind}
+        counts={counts}
         invoices={res.data ?? []}
         total={res.total ?? 0}
         page={res.page ?? page}

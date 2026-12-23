@@ -515,7 +515,11 @@ export const INVOICING_DOCS: IDocArticle[] = [
       },
       {
         title: "Abre el diálogo",
-        body: "«Correo» o «Enviar por correo» propone el contacto principal y el correo general del cliente o proveedor. Cambia destinatarios, agrega copias y un mensaje.",
+        body: "«Correo» o «Enviar por correo» propone el contacto principal y el correo general del cliente o proveedor. Cambia destinatarios y agrega copias.",
+      },
+      {
+        title: "Elige la plantilla y ajusta el texto",
+        body: "El asunto y el mensaje llegan llenos con la plantilla predeterminada. Elige otra o cámbialos: solo afecta a ese envío.",
       },
       {
         title: "Revisa el historial",
@@ -528,6 +532,6 @@ export const INVOICING_DOCS: IDocArticle[] = [
         a: "El dueño debe configurar Ajustes › Correo.",
       },
     ],
-    related: ["correo-de-la-empresa"],
+    related: ["plantillas-de-correo", "correo-de-la-empresa"],
   },
 ];

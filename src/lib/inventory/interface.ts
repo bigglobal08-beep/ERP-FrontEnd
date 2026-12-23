@@ -1,3 +1,4 @@
+import type { IDocumentRelation } from "@/lib/documents/relations";
 export type ReservationPolicy = "on_confirm" | "on_delivery";
 export type InitialLoadMethod = "excel" | "manual" | "count";
 
@@ -140,6 +141,8 @@ export interface IInventoryLine {
   purchaseLineId?: string | null;
   // Partida del documento de origen (orden de compra o pedido): el # que hereda
   orderLineNumber?: number | null;
+  // Devolución de cliente: motivo de la partida
+  returnReason?: string | null;
   returnedQuantity?: number;
   inspection?: { pending: number; pendingSerials: string[]; released: number; rejected: number } | null;
   // Traspaso: ubicación en el almacén destino
@@ -148,6 +151,8 @@ export interface IInventoryLine {
 }
 
 export interface IInventoryDocument {
+  // Otros trámites ligados: devolución, nota de crédito, viaje... (RelationBadges)
+  relations?: IDocumentRelation[];
   id: string;
   type: InventoryDocumentType;
   typeLabel: string;

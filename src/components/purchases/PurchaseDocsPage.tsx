@@ -1,3 +1,5 @@
+import { fetchStageCounts } from "@/app/actions/documents-actions";
+import RelationBadges from "@/components/ui/documents/RelationBadges";
 import Link from "next/link";
 import { fetchPurchaseReceipts, findPurchaseReceipt } from "@/app/actions/purchases-actions";
 import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/PendingNavigation";
@@ -45,6 +47,7 @@ export default async function PurchaseDocsPage({ kind, searchParams }: { kind: "
         </div>
         <PageTitle title={`${doc.typeLabel} ${doc.folio ?? ""}`}>
           {doc.fromInspection && <span className="badge badge-warning badge-soft badge-sm">Rechazo de inspección</span>}
+          <RelationBadges relations={doc.relations} />
         </PageTitle>
         <PendingSwap skeleton={<FormSkeleton />}>
           <PurchaseReceiptView
@@ -59,6 +62,7 @@ export default async function PurchaseDocsPage({ kind, searchParams }: { kind: "
 
   const branchParam = allValues(params, "branchId")[0];
   const branchId = branchParam === "all" ? undefined : branchParam || currentBranchId || undefined;
+  const countsRequest = kind === "receipts" ? fetchStageCounts("purchase-receipts", branchId) : undefined;
   const res = await fetchPurchaseReceipts({
     page,
     limit,
@@ -73,6 +77,7 @@ export default async function PurchaseDocsPage({ kind, searchParams }: { kind: "
       <PurchaseDocsList
         kind={kind}
         documents={res.data ?? []}
+        counts={await countsRequest}
         total={Number(res.dataExtra?.total ?? 0)}
         page={page}
         limit={limit}

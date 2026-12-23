@@ -1,3 +1,5 @@
+import { fetchStageCounts } from "@/app/actions/documents-actions";
+import StageTabs from "@/components/ui/documents/StageTabs";
 import Link from "next/link";
 import { fetchSupplierPayments, findSupplierPayment } from "@/app/actions/payables-actions";
 import ListLayout, { ListBody, STICKY_HEAD, TABLE_WRAPPER } from "@/components/ui/list/ListLayout";
@@ -93,6 +95,7 @@ export default async function SupplierPaymentsPage({ searchParams }: { searchPar
 
   const branchParam = one("branchId");
   const status = one("status") as SupplierPaymentStatus | undefined;
+  const countsRequest = fetchStageCounts("supplier-payments", branchParam === "all" ? undefined : branchParam || currentBranchId || undefined);
   const res = await fetchSupplierPayments({
     page,
     limit,
@@ -115,6 +118,7 @@ export default async function SupplierPaymentsPage({ searchParams }: { searchPar
     <PendingNavigationRoot>
       <ListLayout>
         <PageTitle title="Pagos a proveedores" />
+        <StageTabs list="supplier-payments" counts={await countsRequest} />
         <ListToolbar
           createLabel="Programar pago"
           createHref={can.schedule ? newSupplierPaymentHref() : undefined}

@@ -1,9 +1,12 @@
+import RelationBadges from "@/components/ui/documents/RelationBadges";
+import CountBadge from "@/components/ui/CountBadge";
 import Link from "next/link";
-import { fetchSaleSettings, fetchSaleStockKeepers, fetchShipments, fetchToPick, findShipment } from "@/app/actions/sales-actions";
+import { fetchSaleSettings, fetchSaleStockKeepers, fetchShipmentCounts, fetchShipments, fetchToPick, findShipment } from "@/app/actions/sales-actions";
 import ListToolbar from "@/components/ui/list/ListToolbar";
 import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/PendingNavigation";
 import { TableSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import Pagination from "@/components/ui/list/Pagination";
+import DocumentGenerator from "@/components/ui/documents/DocumentGenerator";
 import PageTitle from "@/components/ui/PageTitle";
 import StateMessage from "@/components/ui/StateMessage";
 import { parseListOrder, parseListParams, type RawSearchParams } from "@/lib/listParams";
@@ -72,6 +75,8 @@ export default async function ShipmentsPage({ searchParams }: { searchParams: Pr
         </div>
         <PageTitle title={`Envío ${shipment.folio}`}>
           <span className={`badge badge-soft badge-sm ${SHIPMENT_STATUS_BADGE[shipment.status]}`}>{SHIPMENT_STATUS_LABELS[shipment.status]}</span>
+          <RelationBadges relations={shipment.relations} />
+          <DocumentGenerator source="shipment" id={shipment.id} />
         </PageTitle>
         {/* Carta Porte (Flota): entrega propia que aún no sale */}
         {shipment.shippingMethod?.kind === "own_delivery" && (shipment.status === "picked" || shipment.status === "checked") && (
@@ -85,7 +90,13 @@ export default async function ShipmentsPage({ searchParams }: { searchParams: Pr
   const tab: Tab = TABS.some((item) => item.id === params.tab) ? (params.tab as Tab) : "topick";
   const one = (key: string) => (typeof params[key] === "string" ? (params[key] as string) : undefined);
   const search = one("search")?.slice(0, 100);
-  const [settings, keepers] = await Promise.all([fetchSaleSettings(), fetchSaleStockKeepers(currentBranchId ?? undefined)]);
+  const [settings, keepers, counts] = await Promise.all([
+    fetchSaleSettings(),
+    fetchSaleStockKeepers(currentBranchId ?? undefined),
+    fetchShipmentCounts(currentBranchId ?? undefined),
+  ]);
+  // Pendientes de cada pestaña (sin los filtros de la lista); si no se pudieron contar, las pestañas salen sin número
+  const pending: Partial<Record<Tab, number>> = { topick: counts.data?.toPick, active: counts.data?.active };
   const shippingMethods = settings.data?.shippingMethods ?? [];
   const shippingFilter: FilterGroup | null = shippingMethods.length
     ? { key: "shipping", label: "Forma de envío", options: shippingMethods.map((method) => ({ value: method.id, label: method.name })) }
@@ -183,6 +194,7 @@ export default async function ShipmentsPage({ searchParams }: { searchParams: Pr
             className={`tab whitespace-nowrap ${tab === item.id ? "tab-active" : ""}`}
           >
             {item.label}
+            <CountBadge value={pending[item.id]} active={tab === item.id} />
           </Link>
         ))}
       </div>

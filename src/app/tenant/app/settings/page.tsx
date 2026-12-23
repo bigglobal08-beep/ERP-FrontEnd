@@ -1,7 +1,9 @@
-import { BookOpen, Mail, MessageCircle, Palette, Receipt } from "lucide-react";
+import { BookOpen, FileText, Mail, MailOpen, MessageCircle, Receipt } from "lucide-react";
 import Link from "next/link";
 import ConditionalRender from "@/components/ui/ConditionalRender";
 import PageTitle from "@/components/ui/PageTitle";
+import { managesDocumentFormats } from "@/lib/documentFormats/access";
+import { managesEmailTemplates } from "@/lib/emailTemplates/access";
 import { getCurrentTenantUser } from "@/lib/tenantSession";
 
 export default async function TenantSettingsPage() {
@@ -20,6 +22,28 @@ export default async function TenantSettingsPage() {
             </div>
           </div>
         </Link>
+        <ConditionalRender cond={managesDocumentFormats(user)}>
+          <Link href="/app/settings/document-formats" className="card card-border bg-base-100 transition-colors hover:bg-base-200">
+            <div className="card-body flex-row items-center gap-3 p-4">
+              <FileText className="size-6 shrink-0 text-primary" aria-hidden="true" />
+              <div>
+                <span className="font-semibold">Formatos de documentos</span>
+                <p className="text-sm text-base-content/70">Logo, columnas y condiciones de los PDF, y tus documentos: garantías, pagarés, contratos.</p>
+              </div>
+            </div>
+          </Link>
+        </ConditionalRender>
+        <ConditionalRender cond={managesEmailTemplates(user)}>
+          <Link href="/app/settings/email-templates" className="card card-border bg-base-100 transition-colors hover:bg-base-200">
+            <div className="card-body flex-row items-center gap-3 p-4">
+              <MailOpen className="size-6 shrink-0 text-primary" aria-hidden="true" />
+              <div>
+                <span className="font-semibold">Plantillas de correo</span>
+                <p className="text-sm text-base-content/70">Asunto y mensaje de cotizaciones, órdenes, facturas y demás documentos.</p>
+              </div>
+            </div>
+          </Link>
+        </ConditionalRender>
         <ConditionalRender cond={user.role === "owner"}>
           <Link href="/app/settings/email" className="card card-border bg-base-100 transition-colors hover:bg-base-200">
             <div className="card-body flex-row items-center gap-3 p-4">
@@ -39,15 +63,6 @@ export default async function TenantSettingsPage() {
               </div>
             </div>
           </Link>
-          <Link href="/app/settings/appearance" className="card card-border bg-base-100 transition-colors hover:bg-base-200">
-            <div className="card-body flex-row items-center gap-3 p-4">
-              <Palette className="size-6 shrink-0 text-primary" aria-hidden="true" />
-              <div>
-                <span className="font-semibold">Apariencia</span>
-                <p className="text-sm text-base-content/70">Plantillas de colores del ERP (en prueba).</p>
-              </div>
-            </div>
-          </Link>
           <Link href="/app/settings/billing" className="card card-border bg-base-100 transition-colors hover:bg-base-200">
             <div className="card-body flex-row items-center gap-3 p-4">
               <Receipt className="size-6 shrink-0 text-primary" aria-hidden="true" />
@@ -60,7 +75,7 @@ export default async function TenantSettingsPage() {
         </ConditionalRender>
       </div>
       <ConditionalRender cond={user.role !== "owner"}>
-        <p className="mt-4 text-sm text-base-content/60">Correo, WhatsApp, timbrado fiscal y apariencia los administra el dueño de la empresa.</p>
+        <p className="mt-4 text-sm text-base-content/60">El servidor de correo, WhatsApp y el timbrado fiscal los administra el dueño de la empresa.</p>
       </ConditionalRender>
     </>
   );

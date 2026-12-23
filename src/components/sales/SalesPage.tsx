@@ -1,3 +1,5 @@
+import { fetchStageCounts } from "@/app/actions/documents-actions";
+import RelationBadges from "@/components/ui/documents/RelationBadges";
 import Link from "next/link";
 import {
   fetchSaleNeighbors,
@@ -12,6 +14,7 @@ import {
 import DocumentStatusBar from "@/components/ui/DocumentStatusBar";
 import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/PendingNavigation";
 import RecordPager from "@/components/ui/navigation/RecordPager";
+import DocumentGenerator from "@/components/ui/documents/DocumentGenerator";
 import PageTitle from "@/components/ui/PageTitle";
 import { FormSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StateMessage from "@/components/ui/StateMessage";
@@ -53,6 +56,7 @@ export default async function SalesPage({ view, searchParams }: { view: SaleView
   if (!access.read) return <StateMessage variant="forbidden" message="No tienes permiso para ver las ventas." />;
   // Acciones de Usuarios › Permisos: sin ellas no se ven sus botones
   const can: SaleOperations = {
+    pdf: access.fields.unitPrice !== "hidden" && access.fields.discount !== "hidden",
     email: canOperate(access, "email", "update") && access.fields.unitPrice !== "hidden" && access.fields.discount !== "hidden",
     createQuotation: canOperate(access, "createQuotation", "create"),
     send: canOperate(access, "send", "update"),
@@ -123,7 +127,8 @@ export default async function SalesPage({ view, searchParams }: { view: SaleView
               <span className={`badge badge-soft badge-sm ${SALE_STAGE_BADGE[order.warehouseStage]}`}>{SALE_STAGE_LABELS[order.warehouseStage]}</span>
             )}
             {order.backorder && <span className="badge badge-warning badge-soft badge-sm">Backorder</span>}
-            {order.hasReturns && <span className="badge badge-error badge-soft badge-sm">Con devolución</span>}
+            <RelationBadges relations={order.relations} />
+            {can.pdf && <DocumentGenerator source="sale-order" id={order.id} />}
             <DocumentStatusBar steps={SALE_STEPS} current={order.status} offLabel={SALE_STATUS_LABELS[order.status]} />
             {pager && (
               <RecordPager position={pager.position} total={pager.total} previousHref={recordHref(pager.previousId)} nextHref={recordHref(pager.nextId)} />
@@ -187,12 +192,17 @@ export default async function SalesPage({ view, searchParams }: { view: SaleView
     );
   }
 
-  const [res, salespeople] = await Promise.all([fetchSaleOrders({ page, limit }, filters, parseListOrder(params)), fetchSalespeopleOptions()]);
+  const [res, salespeople, counts] = await Promise.all([
+    fetchSaleOrders({ page, limit }, filters, parseListOrder(params)),
+    fetchSalespeopleOptions(),
+    fetchStageCounts(view === "orders" ? "sale-orders" : "sale-quotations", filters.branchId),
+  ]);
   if (!res.success) return <StateMessage variant="error" message={res.message} />;
   return (
     <PendingNavigationRoot>
       <SalesList
         view={view}
+        counts={counts}
         orders={res.data ?? []}
         total={res.total ?? 0}
         page={res.page ?? page}

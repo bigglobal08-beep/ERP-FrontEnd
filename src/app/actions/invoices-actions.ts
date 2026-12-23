@@ -1,6 +1,7 @@
 "use server";
 
 import { apiRequest, pathId, runAction } from "@/lib/api";
+import type { DocumentEmailInput, IDocumentEmailInfo } from "@/lib/emailTemplates/interface";
 import type {
   AdvanceInput,
   CreditNoteInput,
@@ -163,11 +164,11 @@ const emailPath = (target: EmailTarget) =>
 
 /** Correos sugeridos (los del cliente) y si la empresa ya configuró el SMTP. */
 export async function fetchEmailRecipients(target: EmailTarget) {
-  return runAction(() => apiRequest<{ configured: boolean; to: string[] }>("GET", emailPath(target)));
+  return runAction(() => apiRequest<IDocumentEmailInfo>("GET", emailPath(target)));
 }
 
 /** Manda el PDF y el XML timbrados. */
-export async function sendDocumentEmail(target: EmailTarget, body: { to: string[]; cc: string[]; message: string | null }) {
+export async function sendDocumentEmail(target: EmailTarget, body: DocumentEmailInput) {
   return runAction(() => apiRequest<unknown>("POST", emailPath(target), { body: { ...body } }), revalidate);
 }
 
@@ -210,7 +211,12 @@ export async function fetchStatement(clientId: string, from?: string, to?: strin
   return runAction(() => apiRequest<IClientStatement>("GET", `/tenant/invoicing/statements/${pathId(clientId)}`, { query: { from, to } }));
 }
 
-export async function sendStatement(clientId: string, period: { from: string; to: string }, body: { to: string[]; cc: string[]; message: string | null }) {
+/** Destinatarios sugeridos y plantillas del estado de cuenta. */
+export async function fetchStatementEmail(clientId: string, period: { from: string; to: string }) {
+  return runAction(() => apiRequest<IDocumentEmailInfo>("GET", `/tenant/invoicing/statements/${pathId(clientId)}/email`, { query: { ...period } }));
+}
+
+export async function sendStatement(clientId: string, period: { from: string; to: string }, body: DocumentEmailInput) {
   return runAction(() =>
     apiRequest<{ to: string[] }>("POST", `/tenant/invoicing/statements/${pathId(clientId)}/email`, { query: { ...period }, body: { ...body } }),
   );

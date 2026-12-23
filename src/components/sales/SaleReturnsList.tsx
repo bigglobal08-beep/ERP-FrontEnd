@@ -1,5 +1,8 @@
 "use client";
 
+import RelationBadges from "@/components/ui/documents/RelationBadges";
+import StageTabs from "@/components/ui/documents/StageTabs";
+import type { StageCounts } from "@/lib/documents/stages";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import ListLayout, { ListBody, STICKY_HEAD, TABLE_WRAPPER } from "@/components/ui/list/ListLayout";
@@ -18,12 +21,15 @@ import { SALE_ORDERS_PATH, SALE_RETURNS_PATH } from "@/lib/sales/routes";
 export default function SaleReturnsList({
   documents,
   total,
+  counts,
   page,
   limit,
   branchFilter,
 }: {
   documents: IInventoryDocument[];
   total: number;
+  // Números de las pestañas por etapa
+  counts: StageCounts;
   page: number;
   limit: number;
   branchFilter: FilterGroup | null;
@@ -37,6 +43,7 @@ export default function SaleReturnsList({
   return (
     <ListLayout>
       <PageTitle title="Devoluciones de clientes" />
+      <StageTabs list="sale-returns" counts={counts} />
       <ListToolbar filterGroups={filterGroups} searchPlaceholder="Buscar por folio, pedido, cliente o motivo..." />
       <ListBody>
         <PendingSwap skeleton={<TableSkeleton rows={10} columns={8} />}>
@@ -64,6 +71,9 @@ export default function SaleReturnsList({
                         <Link href={listHref(SALE_RETURNS_PATH, searchParams, { id: doc.id })} className="link link-hover font-mono text-sm">
                           {doc.folio}
                         </Link>
+                        <span className="ml-2">
+                          <RelationBadges relations={doc.relations} size="xs" />
+                        </span>
                       </td>
                       <td className="font-mono text-sm whitespace-nowrap">
                         {doc.saleOrderId ? (

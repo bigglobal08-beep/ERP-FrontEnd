@@ -1,6 +1,7 @@
 "use server";
 
 import { apiRequest, listQuery, pathId, runAction } from "@/lib/api";
+import type { DocumentEmailInput, IDocumentEmailInfo } from "@/lib/emailTemplates/interface";
 import { MAX_IMPORT_FILE_BYTES, XLSX_TYPE, type IImportSummary } from "@/lib/import/interface";
 import type { ActionResponse, ListArgs } from "@/lib/definitions";
 import type { IInventoryDocument } from "@/lib/inventory/interface";
@@ -163,9 +164,9 @@ export async function applyPurchasesImport(formData: FormData) {
 
 /** Correo comercial: destinatarios del contacto principal y correo general. */
 export async function fetchPurchaseEmailRecipients(id: string) {
-  return runAction(() => apiRequest<{ configured: boolean; to: string[] }>("GET", `/tenant/purchases/orders/${pathId(id)}/email`));
+  return runAction(() => apiRequest<IDocumentEmailInfo>("GET", `/tenant/purchases/orders/${pathId(id)}/email`));
 }
 
-export async function sendPurchaseEmail(id: string, body: { to: string[]; cc: string[]; message: string | null }) {
+export async function sendPurchaseEmail(id: string, body: DocumentEmailInput) {
   return runAction(() => apiRequest<unknown>("POST", `/tenant/purchases/orders/${pathId(id)}/email`, { body: { ...body } }), revalidate);
 }

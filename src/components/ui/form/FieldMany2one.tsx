@@ -28,6 +28,8 @@ type FieldMany2oneProps<TFieldValues extends FieldValues> = {
   label?: string;
   direction?: FieldDirection;
   hint?: string;
+  // El texto secundario de la opción solo se ve al abrir la lista, no junto a la elegida (columnas angostas)
+  hintInListOnly?: boolean;
   // Explicación del campo: ícono de ayuda junto al label
   info?: string;
   placeholder?: string;
@@ -69,6 +71,7 @@ export default function FieldMany2one<TFieldValues extends FieldValues = FieldVa
   label,
   direction,
   hint,
+  hintInListOnly = false,
   info,
   placeholder = "Selecciona...",
   allowClear = false,
@@ -214,7 +217,7 @@ export default function FieldMany2one<TFieldValues extends FieldValues = FieldVa
               onBlur();
             }}
           />
-          {selected?.hint && typing === null && <span className="text-base-content/50 text-xs">{selected.hint}</span>}
+          {!hintInListOnly && selected?.hint && typing === null && <span className="text-base-content/50 text-xs">{selected.hint}</span>}
           {editing && allowClear && value && typing === null && (
             <button
               type="button"

@@ -2,6 +2,8 @@
 
 import { Check, ClipboardList, Moon, ReceiptText, ShoppingCart, Store, Sun, Truck } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
+import toast from "react-hot-toast";
+import { savePalettePreference } from "@/app/actions/theme-actions";
 import { applyPalette, currentPalette, currentTheme, PALETTES, previewTheme, type PaletteKey, type ThemePreference } from "@/lib/theme";
 
 function subscribe(onChange: () => void) {
@@ -122,8 +124,8 @@ function Preview({ theme, companyName, branchName }: { theme: string; companyNam
 }
 
 /**
- * Apariencia (prueba): plantillas al estilo Bootswatch hechas con temas de daisyUI. Por ahora se aplica solo en este
- * navegador; cuando se apruebe, se guardará para toda la empresa.
+ * Apariencia: plantillas al estilo Bootswatch hechas con temas de daisyUI. Cada usuario elige la suya; se guarda en su
+ * cuenta y se aplica al entrar en cualquier equipo (ThemeToggle).
  */
 export default function AppearanceSettings({ companyName, branchName = null }: { companyName: string; branchName?: string | null }) {
   const mode = useSyncExternalStore(subscribe, currentTheme, () => "light" as const);
@@ -131,13 +133,19 @@ export default function AppearanceSettings({ companyName, branchName = null }: {
   const selected = useSyncExternalStore(subscribe, currentPalette, () => null);
   const [previewMode, setPreviewMode] = useState<ThemePreference | null>(null);
   const shownMode = previewMode ?? mode;
-  const choose = (palette: PaletteKey) => applyPalette(palette);
+  const choose = async (palette: PaletteKey) => {
+    applyPalette(palette);
+    const res = await savePalettePreference(palette);
+    // La plantilla ya cambió en esta página; solo se avisa si se guardó en la cuenta
+    if (res.success) toast.success(res.message);
+    else toast.error(res.message);
+  };
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-base-content/70 max-w-2xl text-sm">
-          Plantillas de prueba: se aplican solo en este navegador. Cada una tiene versión clara y oscura; el botón de sol y luna de la barra sigue cambiando entre
+          Elige la tuya: se guarda en tu cuenta y no cambia la de los demás. Cada una tiene versión clara y oscura; el botón de sol y luna de la barra cambia entre
           las dos.
         </p>
         <div className="join">

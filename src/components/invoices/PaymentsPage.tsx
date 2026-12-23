@@ -1,3 +1,5 @@
+import { fetchStageCounts } from "@/app/actions/documents-actions";
+import StageTabs from "@/components/ui/documents/StageTabs";
 import Link from "next/link";
 import { fetchPayments, findPayment } from "@/app/actions/invoices-actions";
 import ListLayout, { ListBody, STICKY_HEAD, TABLE_WRAPPER } from "@/components/ui/list/ListLayout";
@@ -83,6 +85,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
 
   const branchParam = one("branchId");
   const rep = one("rep");
+  const countsRequest = fetchStageCounts("customer-payments", branchParam === "all" ? undefined : branchParam || currentBranchId || undefined);
   const res = await fetchPayments({
     page,
     limit,
@@ -120,6 +123,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
     <PendingNavigationRoot>
       <ListLayout>
         <PageTitle title="Pagos de cliente" />
+        <StageTabs list="customer-payments" counts={await countsRequest} />
         <ListToolbar
           createLabel="Registrar pago"
           createHref={can.register ? newPaymentHref() : undefined}

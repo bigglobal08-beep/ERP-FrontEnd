@@ -1,3 +1,6 @@
+import RelationBadges from "@/components/ui/documents/RelationBadges";
+import { fetchStageCounts } from "@/app/actions/documents-actions";
+import StageTabs from "@/components/ui/documents/StageTabs";
 import Link from "next/link";
 import { fetchSupplierInvoices, findSupplierInvoice } from "@/app/actions/payables-actions";
 import ListLayout, { ListBody, STICKY_HEAD, TABLE_WRAPPER } from "@/components/ui/list/ListLayout";
@@ -85,6 +88,7 @@ export default async function SupplierInvoicesPage({ kind, searchParams }: { kin
             <span className={`badge badge-soft badge-sm ${SUPPLIER_BALANCE_BADGE[doc.paymentStatus]}`}>{SUPPLIER_BALANCE_LABELS[doc.paymentStatus]}</span>
           )}
           {doc.overdue && <span className="badge badge-error badge-soft badge-sm">Vencida</span>}
+          <RelationBadges relations={doc.relations} />
         </PageTitle>
         <PendingSwap skeleton={<FormSkeleton />}>
           <SupplierInvoiceView key={doc.updatedAt} doc={doc} can={can} />
@@ -108,6 +112,8 @@ export default async function SupplierInvoicesPage({ kind, searchParams }: { kin
   const status = one("status");
   const payment = one("payment");
   const type = one("type");
+  const stageList = kind === "credit_note" ? "supplier-credit-notes" : "supplier-invoices";
+  const countsRequest = fetchStageCounts(stageList, branchParam === "all" ? undefined : branchParam || currentBranchId || undefined);
   const res = await fetchSupplierInvoices(kind, {
     page,
     limit,
@@ -162,6 +168,7 @@ export default async function SupplierInvoicesPage({ kind, searchParams }: { kin
     <PendingNavigationRoot>
       <ListLayout>
         <PageTitle title={text.title} />
+        <StageTabs list={stageList} counts={await countsRequest} />
         <ListToolbar
           createLabel={text.upload}
           createHref={can.create ? uploadSupplierInvoiceHref(kind) : undefined}
@@ -199,6 +206,9 @@ export default async function SupplierInvoicesPage({ kind, searchParams }: { kin
                               {SUPPLIER_INVOICE_STATUS_LABELS[doc.status]}
                             </span>
                           )}
+                          <span className="ml-2">
+                            <RelationBadges relations={doc.relations} size="xs" />
+                          </span>
                         </td>
                         <td>
                           <div className="font-medium">{doc.supplier.name}</div>

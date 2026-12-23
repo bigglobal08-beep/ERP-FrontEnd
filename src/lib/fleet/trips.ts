@@ -1,3 +1,4 @@
+import type { IFilledEmailTemplate } from "@/lib/emailTemplates/interface";
 // Viajes de Flota (submódulo premium de Carta Porte): juntan envíos de entrega propia y traspasos entre sucursales,
 // con sus paradas, vehículo, chofer y remolques. Su carga se reparte en grupos: uno por Carta Porte.
 
@@ -261,6 +262,7 @@ export interface IExitCoverage {
 
 export interface IWaybillEmailInfo {
   configured: boolean;
+  templates: IFilledEmailTemplate[];
   driver: { name: string; email: string } | null;
   clients: string[];
   grouped: boolean;

@@ -1,3 +1,5 @@
+import { fetchStageCounts } from "@/app/actions/documents-actions";
+import RelationBadges from "@/components/ui/documents/RelationBadges";
 import Link from "next/link";
 import { fetchSaleReturns, findSaleReturn } from "@/app/actions/sales-actions";
 import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/PendingNavigation";
@@ -38,7 +40,9 @@ export default async function SaleReturnsPage({ searchParams }: { searchParams: 
             <li>{doc.folio}</li>
           </ul>
         </div>
-        <PageTitle title={`Devolución de cliente ${doc.folio ?? ""}`} />
+        <PageTitle title={`Devolución de cliente ${doc.folio ?? ""}`}>
+          <RelationBadges relations={doc.relations} />
+        </PageTitle>
         <PendingSwap skeleton={<FormSkeleton />}>
           <SaleReturnView key={`${doc.id}-${doc.updatedAt}`} doc={doc} canInspect={canOperate(access, "inspect", "update")} />
         </PendingSwap>
@@ -49,6 +53,7 @@ export default async function SaleReturnsPage({ searchParams }: { searchParams: 
   const branchParam = allValues(params, "branchId")[0];
   const branchId = branchParam === "all" ? undefined : branchParam || currentBranchId || undefined;
   const shipmentId = allValues(params, "shipmentId")[0];
+  const countsRequest = fetchStageCounts("sale-returns", branchId);
   const res = await fetchSaleReturns({
     page,
     limit,
@@ -62,6 +67,7 @@ export default async function SaleReturnsPage({ searchParams }: { searchParams: 
     <PendingNavigationRoot>
       <SaleReturnsList
         documents={res.data ?? []}
+        counts={await countsRequest}
         total={Number(res.dataExtra?.total ?? 0)}
         page={page}
         limit={limit}
