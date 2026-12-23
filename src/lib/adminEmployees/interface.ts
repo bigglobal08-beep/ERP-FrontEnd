@@ -478,8 +478,61 @@ export interface IReportsParticipation {
   since: string | null;
 }
 
-/** Empleado como lo ve RH. Un campo oculto por permisos llega en null (las listas, vacías). */
-export interface IEmployee {
+export const BLOOD_TYPES = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] as const;
+export type BloodType = (typeof BLOOD_TYPES)[number];
+export const BLOOD_TYPE_OPTIONS: { value: BloodType; label: string }[] = BLOOD_TYPES.map((value) => ({ value, label: value }));
+
+export const ANNIVERSARY_LETTER_STATUSES = ["pending", "delivered"] as const;
+export type AnniversaryLetterStatus = (typeof ANNIVERSARY_LETTER_STATUSES)[number];
+export const ANNIVERSARY_LETTER_OPTIONS: { value: AnniversaryLetterStatus; label: string }[] = [
+  { value: "pending", label: "Pendiente" },
+  { value: "delivered", label: "Entregada" },
+];
+
+/** Domicilio particular: se puede capturar por partes. */
+export interface IEmployeeAddress {
+  street: string | null;
+  exteriorNumber: string | null;
+  interiorNumber: string | null;
+  neighborhood: string | null;
+  zipCode: string | null;
+  // Municipio
+  city: string | null;
+  state: string | null;
+  country: string | null;
+}
+
+/** Datos complementarios de la ficha. Ninguno es obligatorio: null = sin dato. */
+export interface IEmployeeProfile {
+  homePhone: IPhone | null;
+  address: IEmployeeAddress | null;
+  nationality: string | null;
+  // null = desconocido
+  bloodType: BloodType | null;
+  healthStatus: string | null;
+  education: string | null;
+  skills: string | null;
+  // 0 es un dato; null = sin dato
+  sons: number | null;
+  daughters: number | null;
+  comments: string | null;
+  companyPhone: IPhone | null;
+  companyPhoneExtension: string | null;
+  // Aquí llegan los correos de incidencias; sin él, al personal o al de su usuario ligado
+  companyEmail: string | null;
+  // La clave de CONTPAQi es payrollKey
+  aspelNoiKey: string | null;
+  anniversaryLetter: AnniversaryLetterStatus | null;
+  // Tarjeta de vales de despensa
+  voucherUid: string | null;
+  voucherCardNumber: string | null;
+}
+
+/**
+ * Empleado como lo ve RH. Un campo oculto por permisos llega en null (las listas, vacías). Los datos complementarios
+ * son opcionales por si el back aún no los manda.
+ */
+export interface IEmployee extends Partial<IEmployeeProfile> {
   id: string;
   employeeNumber: number;
   firstName: string;
@@ -498,6 +551,8 @@ export interface IEmployee {
   position: { id: string; name: string } | null;
   // Su cargo en SU departamento (líder, gerente o subgerente). Opcional por si el back aún no lo manda
   departmentRole?: DepartmentRole | null;
+  // Líder de su departamento, solo lectura. null si no hay o si es él mismo
+  leader?: IEmployeeRef | null;
   branchId: string | null;
   // Turno del horario vigente hoy (null si es personalizado o no tiene)
   shiftId: string | null;
@@ -544,7 +599,7 @@ export interface EmployeeScheduleInput {
 }
 
 /** Body del alta; el PATCH manda solo lo que cambió. Sin employeeNumber toma el siguiente. */
-export interface EmployeeInput {
+export interface EmployeeInput extends IEmployeeProfile {
   employeeNumber?: number;
   firstName: string;
   lastName: string;

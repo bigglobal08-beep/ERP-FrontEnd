@@ -5,10 +5,17 @@ import type {
   EmployeeScheduleInput,
   IDepartment,
   IEmployee,
+  IEmployeeAddress,
   IPosition,
   PositionInput,
 } from "@/lib/adminEmployees/interface";
-import { DEPARTMENT_ROLE_FIELDS, DEPARTMENT_ROLE_NAMES, DEPARTMENT_ROLES } from "@/lib/adminEmployees/interface";
+import {
+  ANNIVERSARY_LETTER_STATUSES,
+  BLOOD_TYPES,
+  DEPARTMENT_ROLE_FIELDS,
+  DEPARTMENT_ROLE_NAMES,
+  DEPARTMENT_ROLES,
+} from "@/lib/adminEmployees/interface";
 import type { IPhone } from "@/lib/companies/interface";
 import {
   checkShiftDays,
@@ -143,6 +150,35 @@ export const toScheduleChangeInput = (values: ScheduleChangeSchemaType): Employe
 
 // ---- Empleado ----
 
+const optionalText = (label: string, max: number) => z.string().trim().max(max, `${label}: máximo ${max} caracteres`);
+
+const optionalEmail = (label: string, message: string) =>
+  optionalText(label, 254).refine((value) => value === "" || z.email().safeParse(value).success, message);
+
+// Como texto: vacío (sin dato) no es lo mismo que 0
+const childCount = (label: string) =>
+  z
+    .string()
+    .trim()
+    .refine((value) => value === "" || (/^\d{1,2}$/.test(value) && Number(value) <= 30), `${label}: captura un número entero de 0 a 30`);
+
+const DEFAULT_COUNTRY = "México";
+
+// Domicilio particular: se captura por partes (el de Empresas y Sucursales, address.schema, pide casi todo)
+const employeeAddressSchema = z.object({
+  street: optionalText("Calle", 160),
+  exteriorNumber: optionalText("No. exterior", 20),
+  interiorNumber: optionalText("No. interior", 20),
+  neighborhood: optionalText("Colonia", 120),
+  zipCode: z
+    .string()
+    .trim()
+    .refine((value) => value === "" || /^\d{5}$/.test(value), "El código postal debe tener 5 dígitos"),
+  city: optionalText("Municipio", 120),
+  state: optionalText("Estado", 120),
+  country: optionalText("País", 80),
+});
+
 export const employeeSchema = z
   .object({
     // Vacío = el siguiente disponible
@@ -153,12 +189,33 @@ export const employeeSchema = z
       .refine((value) => value === "" || Number(value) >= 1, "El número de empleado debe ser mayor a 0"),
     firstName: z.string().trim().min(1, "Captura el nombre").max(80, "Nombre: máximo 80 caracteres"),
     lastName: z.string().trim().min(1, "Captura los apellidos").max(80, "Apellidos: máximo 80 caracteres"),
-    email: z
+    email: optionalEmail("Correo personal", "Ingresa un correo personal válido"),
+    ...phoneFields,
+    homePhone: z.string().trim(),
+    homePhoneOriginal: z.custom<IPhone | null>(),
+    nationality: optionalText("Nacionalidad", 50),
+    address: employeeAddressSchema,
+    bloodType: z.enum(BLOOD_TYPES).nullable(),
+    healthStatus: optionalText("Estado de salud", 200),
+    education: optionalText("Formación académica", 300),
+    skills: optionalText("Habilidades", 500),
+    sons: childCount("Hijos"),
+    daughters: childCount("Hijas"),
+    comments: optionalText("Observaciones", 1000),
+    companyPhone: z.string().trim(),
+    companyPhoneOriginal: z.custom<IPhone | null>(),
+    companyPhoneExtension: z
       .string()
       .trim()
-      .max(254, "Correo: máximo 254 caracteres")
-      .refine((value) => value === "" || z.email().safeParse(value).success, "Ingresa un correo válido"),
-    ...phoneFields,
+      .refine((value) => value === "" || /^\d{1,10}$/.test(value), "La extensión debe tener de 1 a 10 dígitos"),
+    companyEmail: optionalEmail("Correo de la empresa", "Ingresa un correo de la empresa válido"),
+    aspelNoiKey: optionalText("Clave Aspel NOI", 50),
+    anniversaryLetter: z.enum(ANNIVERSARY_LETTER_STATUSES).nullable(),
+    voucherUid: optionalText("UID", 50),
+    voucherCardNumber: z
+      .string()
+      .transform((value) => value.replace(/[\s-]/g, ""))
+      .refine((value) => value === "" || /^\d{4,20}$/.test(value), "El número de tarjeta debe tener de 4 a 20 dígitos"),
     birthDate: optionalDate,
     gender: z.enum(["female", "male", "other"]).nullable(),
     curp: upper(CURP_PATTERN, "La CURP no tiene un formato válido (18 caracteres)"),
@@ -187,7 +244,15 @@ export const employeeSchema = z
     reportsParticipation: z.object({ active: z.boolean(), since: optionalDate }),
     userId: z.string(),
   })
-  .refine(checkPhone, { path: ["phone"], message: "El teléfono debe tener 10 dígitos" })
+  .refine(checkPhone, { path: ["phone"], message: "El celular debe tener 10 dígitos" })
+  .refine((value) => checkPhone({ phone: value.homePhone, phoneOriginal: value.homePhoneOriginal }), {
+    path: ["homePhone"],
+    message: "El teléfono fijo debe tener 10 dígitos",
+  })
+  .refine((value) => checkPhone({ phone: value.companyPhone, phoneOriginal: value.companyPhoneOriginal }), {
+    path: ["companyPhone"],
+    message: "El teléfono de oficina debe tener 10 dígitos",
+  })
   .superRefine((value, ctx) => checkSchedule(value, value.customDays, "customDays", ctx));
 
 export type EmployeeSchemaInput = z.input<typeof employeeSchema>;
@@ -197,6 +262,17 @@ export type EmployeeSchemaType = z.output<typeof employeeSchema>;
 // (no se mandan: los campos restringidos se quitan del body)
 const HIDDEN_FILLERS = { firstName: "-", lastName: "-", hireDate: "2000-01-01" } as const;
 
+const toAddressValues = (address?: IEmployeeAddress | null): z.input<typeof employeeAddressSchema> => ({
+  street: address?.street ?? "",
+  exteriorNumber: address?.exteriorNumber ?? "",
+  interiorNumber: address?.interiorNumber ?? "",
+  neighborhood: address?.neighborhood ?? "",
+  zipCode: address?.zipCode ?? "",
+  city: address?.city ?? "",
+  state: address?.state ?? "",
+  country: address ? (address.country ?? "") : DEFAULT_COUNTRY,
+});
+
 export const toEmployeeValues = (employee?: IEmployee | null, access: Record<string, string> = {}): EmployeeSchemaInput => ({
   employeeNumber: employee?.employeeNumber != null ? String(employee.employeeNumber) : "",
   firstName: employee?.firstName ?? (employee && access.firstName === "hidden" ? HIDDEN_FILLERS.firstName : ""),
@@ -204,6 +280,25 @@ export const toEmployeeValues = (employee?: IEmployee | null, access: Record<str
   email: employee?.email ?? "",
   phone: phoneText(employee?.phone),
   phoneOriginal: employee?.phone ?? null,
+  homePhone: phoneText(employee?.homePhone),
+  homePhoneOriginal: employee?.homePhone ?? null,
+  nationality: employee?.nationality ?? "",
+  address: toAddressValues(employee?.address),
+  bloodType: employee?.bloodType ?? null,
+  healthStatus: employee?.healthStatus ?? "",
+  education: employee?.education ?? "",
+  skills: employee?.skills ?? "",
+  sons: employee?.sons != null ? String(employee.sons) : "",
+  daughters: employee?.daughters != null ? String(employee.daughters) : "",
+  comments: employee?.comments ?? "",
+  companyPhone: phoneText(employee?.companyPhone),
+  companyPhoneOriginal: employee?.companyPhone ?? null,
+  companyPhoneExtension: employee?.companyPhoneExtension ?? "",
+  companyEmail: employee?.companyEmail ?? "",
+  aspelNoiKey: employee?.aspelNoiKey ?? "",
+  anniversaryLetter: employee?.anniversaryLetter ?? null,
+  voucherUid: employee?.voucherUid ?? "",
+  voucherCardNumber: employee?.voucherCardNumber ?? "",
   birthDate: employee?.birthDate ?? null,
   gender: employee?.gender ?? null,
   curp: employee?.curp ?? "",
@@ -230,6 +325,22 @@ export const toEmployeeValues = (employee?: IEmployee | null, access: Record<str
 });
 
 const orNull = (value: string) => value || null;
+const numberOrNull = (value: string) => (value === "" ? null : Number(value));
+
+/** Va completo (lo que falte queda en null). El país solo no cuenta: viene puesto aunque no haya domicilio. */
+function toAddressInput({ country, ...parts }: z.output<typeof employeeAddressSchema>): IEmployeeAddress | null {
+  if (!Object.values(parts).some(Boolean)) return null;
+  return {
+    street: orNull(parts.street),
+    exteriorNumber: orNull(parts.exteriorNumber),
+    interiorNumber: orNull(parts.interiorNumber),
+    neighborhood: orNull(parts.neighborhood),
+    zipCode: orNull(parts.zipCode),
+    city: orNull(parts.city),
+    state: orNull(parts.state),
+    country: orNull(country),
+  };
+}
 
 export const toEmployeeInput = (values: EmployeeSchemaType): EmployeeInput => ({
   ...(values.employeeNumber ? { employeeNumber: Number(values.employeeNumber) } : {}),
@@ -237,6 +348,23 @@ export const toEmployeeInput = (values: EmployeeSchemaType): EmployeeInput => ({
   lastName: values.lastName,
   email: orNull(values.email),
   phone: toPhone(values.phone, values.phoneOriginal),
+  homePhone: toPhone(values.homePhone, values.homePhoneOriginal),
+  nationality: orNull(values.nationality),
+  address: toAddressInput(values.address),
+  bloodType: values.bloodType,
+  healthStatus: orNull(values.healthStatus),
+  education: orNull(values.education),
+  skills: orNull(values.skills),
+  sons: numberOrNull(values.sons),
+  daughters: numberOrNull(values.daughters),
+  comments: orNull(values.comments),
+  companyPhone: toPhone(values.companyPhone, values.companyPhoneOriginal),
+  companyPhoneExtension: orNull(values.companyPhoneExtension),
+  companyEmail: orNull(values.companyEmail),
+  aspelNoiKey: orNull(values.aspelNoiKey),
+  anniversaryLetter: values.anniversaryLetter,
+  voucherUid: orNull(values.voucherUid),
+  voucherCardNumber: orNull(values.voucherCardNumber),
   birthDate: values.birthDate,
   gender: values.gender,
   curp: orNull(values.curp),

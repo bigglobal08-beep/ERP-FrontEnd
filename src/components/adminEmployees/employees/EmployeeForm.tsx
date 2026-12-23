@@ -13,9 +13,11 @@ import FieldNumber from "@/components/ui/form/FieldNumber";
 import FieldOne2many from "@/components/ui/form/FieldOne2many";
 import FieldRestricted from "@/components/ui/form/FieldRestricted";
 import FieldText from "@/components/ui/form/FieldText";
+import FieldTextarea from "@/components/ui/form/FieldTextarea";
+import FieldWrapper from "@/components/ui/form/FieldWrapper";
 import FormFields from "@/components/ui/form/FormFields";
 import { useFormEditing } from "@/components/ui/form/formEditing";
-import FormGroup from "@/components/ui/form/FormGroup";
+import FormGroup, { FormCol } from "@/components/ui/form/FormGroup";
 import FormLayout from "@/components/ui/form/FormLayout";
 import FormTabs, { type FormTab } from "@/components/ui/form/FormTabs";
 import { modalConfirm, modalSuccess, withLoading } from "@/components/ui/modal/modal";
@@ -23,6 +25,8 @@ import SecretDialog from "@/components/ui/modal/SecretDialog";
 import useActionError from "@/hooks/useActionError";
 import useZodForm from "@/hooks/useZodForm";
 import {
+  ANNIVERSARY_LETTER_OPTIONS,
+  BLOOD_TYPE_OPTIONS,
   DEPARTMENT_ROLES,
   departmentRoleLabel,
   GENDER_OPTIONS,
@@ -49,9 +53,9 @@ import { mapShiftDayField } from "@/schemas/employee-settings.schema";
 
 type Values = EmployeeSchemaInput;
 
-// Los errores del teléfono llegan por subcampo (phone.e164Number): se marcan en el campo de texto. Los de la comida
+// Los errores de los teléfonos llegan por subcampo (phone.e164Number): se marcan en el campo de texto. Los de la comida
 // del horario (customDays.0.lunch.start), en sus dos horas
-const mapField = (field: string) => mapShiftDayField(field.replace(/^((?:emergencyContacts\.\d+\.)?phone)\..+$/, "$1"));
+const mapField = (field: string) => mapShiftDayField(field.replace(/^((?:emergencyContacts\.\d+\.)?phone|homePhone|companyPhone)\..+$/, "$1"));
 
 // En la edición el horario no va en el PATCH: se cambia en su pestaña (PUT /employees/{id}/schedule)
 const SCHEDULE_FIELDS = ["shiftId", "customDays"];
@@ -80,6 +84,21 @@ function DepartmentRoleField({ departmentId, departmentName }: { departmentId: s
         hint={!departmentId && editing ? "Elige primero un departamento" : undefined}
       />
     </fieldset>
+  );
+}
+
+/** Líder de su departamento, solo lectura: sale del departamento guardado, así que al cambiarlo se ve hasta guardar. */
+function LeaderField({ leader, stale }: { leader: IEmployee["leader"]; stale: boolean }) {
+  return (
+    <FieldWrapper label="Líder" hint={stale ? "Se actualiza al guardar" : undefined}>
+      <input
+        type="text"
+        className="input w-full"
+        aria-label="Líder"
+        disabled
+        value={leader && !stale ? `#${leader.employeeNumber} ${leader.name}` : "—"}
+      />
+    </FieldWrapper>
   );
 }
 
@@ -160,6 +179,8 @@ export default function EmployeeForm({
     ...(users ?? []).map((user) => ({ value: user.id, label: user.name, hint: user.email })),
   ];
 
+  // Un grupo con todos sus campos ocultos no se pinta (quedaría el título solo)
+  const visible = (...fields: string[]) => fields.some((field) => fieldAccess[field] !== "hidden");
   const restricted = isCreate ? Object.keys(fieldAccess) : [...Object.keys(fieldAccess), ...SCHEDULE_FIELDS];
   const tabs: FormTab[] = [
     { id: "general", label: "Datos generales" },
@@ -251,10 +272,12 @@ export default function EmployeeForm({
               />
               <FieldText<Values> name="firstName" label="Nombre(s) *" maxLength={80} />
               <FieldText<Values> name="lastName" label="Apellidos *" maxLength={80} />
-              <FieldText<Values> name="email" label="Correo" maxLength={254} inputMode="email" />
-              <FieldText<Values> name="phone" label="Teléfono" maxLength={30} inputMode="tel" hint="10 dígitos" />
+              <FieldText<Values> name="email" label="Correo personal" maxLength={254} inputMode="email" />
+              <FieldText<Values> name="phone" label="Celular" maxLength={30} inputMode="tel" hint="10 dígitos" />
+              <FieldText<Values> name="homePhone" label="Teléfono fijo" maxLength={30} inputMode="tel" hint="10 dígitos" />
               <FieldDate<Values> name="birthDate" label="Fecha de nacimiento" />
               <FieldMany2one<Values> name="gender" label="Sexo" options={GENDER_OPTIONS} allowClear />
+              <FieldText<Values> name="nationality" label="Nacionalidad" maxLength={50} />
             </FormGroup>
 
             <FormGroup title="Datos fiscales" md={3}>
@@ -268,6 +291,52 @@ export default function EmployeeForm({
                 info="Número de seguridad social del IMSS, 11 dígitos."
               />
             </FormGroup>
+
+            <ConditionalRender cond={visible("address")}>
+              <FormGroup title="Domicilio" md={3}>
+                <FieldText<Values> name="address.street" label="Calle" maxLength={160} />
+                <FieldText<Values> name="address.exteriorNumber" label="No. exterior" maxLength={20} />
+                <FieldText<Values> name="address.interiorNumber" label="No. interior" maxLength={20} />
+                <FieldText<Values> name="address.neighborhood" label="Colonia" maxLength={120} />
+                <FieldText<Values> name="address.zipCode" label="Código postal" maxLength={5} inputMode="numeric" />
+                <FieldText<Values> name="address.city" label="Municipio" maxLength={120} />
+                <FieldText<Values> name="address.state" label="Estado" maxLength={120} />
+                <FieldText<Values> name="address.country" label="País" maxLength={80} />
+              </FormGroup>
+            </ConditionalRender>
+
+            <ConditionalRender cond={visible("bloodType", "healthStatus")}>
+              <FormGroup title="Salud" md={3}>
+                <FieldMany2one<Values>
+                  name="bloodType"
+                  label="Tipo de sangre"
+                  options={BLOOD_TYPE_OPTIONS}
+                  placeholder="Desconocido"
+                  allowClear
+                />
+                <FormCol md={2}>
+                  <FieldText<Values> name="healthStatus" label="Estado de salud" maxLength={200} />
+                </FormCol>
+              </FormGroup>
+            </ConditionalRender>
+
+            <ConditionalRender cond={visible("education", "skills", "sons", "daughters")}>
+              <FormGroup title="Formación y familia" md={3}>
+                <FieldText<Values> name="education" label="Formación académica" maxLength={300} />
+                {/* Texto y no FieldNumber: ese pone 0 al dejarlo vacío, y aquí vacío es "sin dato" */}
+                <FieldText<Values> name="sons" label="Hijos" maxLength={2} inputMode="numeric" />
+                <FieldText<Values> name="daughters" label="Hijas" maxLength={2} inputMode="numeric" />
+                <FormCol md={3}>
+                  <FieldTextarea<Values> name="skills" label="Habilidades" maxLength={500} />
+                </FormCol>
+              </FormGroup>
+            </ConditionalRender>
+
+            <ConditionalRender cond={visible("comments")}>
+              <FormGroup title="Observaciones">
+                <FieldTextarea<Values> name="comments" label="Observaciones" maxLength={1000} />
+              </FormGroup>
+            </ConditionalRender>
           </div>
 
           <div className={tab === "job" ? "flex flex-col gap-6" : "hidden"}>
@@ -297,6 +366,10 @@ export default function EmployeeForm({
                   departmentName={departmentOptions.find((option) => option.value === departmentId)?.label ?? null}
                 />
               </ConditionalRender>
+              {/* Sin permiso propio: se oculta con el departamento */}
+              <ConditionalRender cond={!isCreate && visible("departmentId")}>
+                <LeaderField leader={employee?.leader} stale={(departmentId ?? null) !== (employee?.departmentId ?? null)} />
+              </ConditionalRender>
               <ConditionalRender cond={withBranches}>
                 <FieldMany2one<Values> name="branchId" label="Sucursal" options={branchOptions} allowClear />
               </ConditionalRender>
@@ -307,30 +380,72 @@ export default function EmployeeForm({
               />
             </FormGroup>
 
-            <FormGroup title="Nómina" md={3}>
-              <div className="flex flex-col gap-1">
-                <FieldNumber<Values>
-                  name="dailyWage"
-                  label="Salario diario"
-                  widget="monetary"
-                  info="Solo lo ven quienes tienen permiso. Se usa en los cálculos de nómina."
+            <ConditionalRender cond={visible("companyPhone", "companyPhoneExtension", "companyEmail")}>
+              <FormGroup title="Contacto en la empresa" md={3}>
+                <FieldText<Values> name="companyPhone" label="Teléfono de oficina" maxLength={30} inputMode="tel" hint="10 dígitos" />
+                <FieldText<Values> name="companyPhoneExtension" label="Extensión" maxLength={10} inputMode="numeric" />
+                <FieldText<Values>
+                  name="companyEmail"
+                  label="Correo de la empresa"
+                  maxLength={254}
+                  inputMode="email"
+                  info="Aquí llegan los correos de sus incidencias. Sin él se usa el personal o el de su usuario ligado."
                 />
-                {/* Historial del salario (Salarios): solo con permiso de verlo y el campo visible */}
-                {employee && wageHistory && fieldAccess.dailyWage !== "hidden" && (
-                  <WageHistoryButton
-                    employeeId={employee.id}
-                    employeeName={`#${employee.employeeNumber} ${employee.fullName}`}
-                    timeZone={wageHistory.timeZone}
+              </FormGroup>
+            </ConditionalRender>
+
+            <ConditionalRender cond={visible("dailyWage", "payrollKey", "aspelNoiKey")}>
+              <FormGroup title="Nómina" md={3}>
+                <div className="flex flex-col gap-1">
+                  <FieldNumber<Values>
+                    name="dailyWage"
+                    label="Salario diario"
+                    widget="monetary"
+                    info="Solo lo ven quienes tienen permiso. Se usa en los cálculos de nómina."
                   />
-                )}
-              </div>
-              <FieldText<Values>
-                name="payrollKey"
-                label="Clave de nómina"
-                maxLength={20}
-                info="Clave del empleado en tu sistema de nómina (ej. NOMIPAQ)."
-              />
-            </FormGroup>
+                  {/* Historial del salario (Salarios): solo con permiso de verlo y el campo visible */}
+                  {employee && wageHistory && fieldAccess.dailyWage !== "hidden" && (
+                    <WageHistoryButton
+                      employeeId={employee.id}
+                      employeeName={`#${employee.employeeNumber} ${employee.fullName}`}
+                      timeZone={wageHistory.timeZone}
+                    />
+                  )}
+                </div>
+                <FieldText<Values>
+                  name="payrollKey"
+                  label="Clave de nómina (CONTPAQi)"
+                  maxLength={20}
+                  info="Clave del empleado en tu sistema de nómina (ej. NOMIPAQ)."
+                />
+                <FieldText<Values> name="aspelNoiKey" label="Clave Aspel NOI" maxLength={50} />
+              </FormGroup>
+            </ConditionalRender>
+
+            <ConditionalRender cond={visible("voucherUid", "voucherCardNumber")}>
+              <FormGroup title="Vales de despensa" md={3}>
+                <FieldText<Values> name="voucherUid" label="UID" maxLength={50} />
+                {/* maxLength holgado: se puede pegar con espacios o guiones */}
+                <FieldText<Values>
+                  name="voucherCardNumber"
+                  label="Número de tarjeta"
+                  maxLength={40}
+                  inputMode="numeric"
+                  hint="De 4 a 20 dígitos"
+                />
+              </FormGroup>
+            </ConditionalRender>
+
+            <ConditionalRender cond={visible("anniversaryLetter")}>
+              <FormGroup title="Administración laboral" md={3}>
+                <FieldMany2one<Values>
+                  name="anniversaryLetter"
+                  label="Carta de aniversario"
+                  options={ANNIVERSARY_LETTER_OPTIONS}
+                  allowClear
+                />
+              </FormGroup>
+            </ConditionalRender>
 
             <FormGroup
               title="Participación en cálculos"
