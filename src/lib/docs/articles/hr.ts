@@ -53,7 +53,8 @@ export const HR_DOCS: IDocArticle[] = [
         body: [
           "**Vacaciones:** saldo por aniversario; «Ajustar saldo» carga lo que el empleado tomó antes del sistema.",
           "**Permisos**, **Horas extra** (con el periodo de nómina en que se pagan) e **Incapacidades** (folio, ramo y fechas).",
-          "**Constancias** con firmas (del empleado o su negativa).",
+          // CONSTANCIAS OCULTAS
+          // "**Constancias** con firmas (del empleado o su negativa).",
           "**Prestaciones** y **Prenómina:** las incidencias del periodo por fecha de nómina; un renglón de una prenómina cerrada se pasa a una abierta.",
         ],
       },
@@ -84,7 +85,7 @@ export const HR_DOCS: IDocArticle[] = [
       },
       {
         title: "Registra tu firma",
-        body: "«Mi firma»: la que se pone en constancias y actas.",
+        body: "«Mi firma»: la que se pone en actas y demás documentos que firmas.",
         href: "/app/me/signature",
       },
       {
@@ -94,7 +95,7 @@ export const HR_DOCS: IDocArticle[] = [
       },
       {
         title: "Firma lo pendiente",
-        body: "«Por firmar» junta las constancias y actas que esperan tu firma.",
+        body: "«Por firmar» junta las actas y demás documentos que esperan tu firma.",
         href: "/app/me/to-sign",
       },
     ],

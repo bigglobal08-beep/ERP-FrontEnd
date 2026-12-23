@@ -19,6 +19,10 @@ import { SectionForm, useSaveSection } from "./SettingsSection";
 
 type Values = SettingsSectionValues<"approvers">;
 
+// CONSTANCIAS OCULTAS: solo se quita su renglón. Lo guardado se sigue mandando igual, porque el back pide todos los tipos.
+// Para regresarlo, usa INCIDENCE_TYPES completo
+const VISIBLE_TYPES = INCIDENCE_TYPES.filter((type) => type !== "certificates");
+
 const SINGLE_COLUMNS = [
   { key: "dohEmployeeId", label: "Recursos Humanos", info: "Firma como RH (DOH) las incidencias de este tipo." },
   {
@@ -35,8 +39,8 @@ function CopyToAll() {
   const methods = useFormContext<Values>();
   if (!editing) return null;
   const copy = () => {
-    const source = methods.getValues(INCIDENCE_TYPES[0]);
-    for (const type of INCIDENCE_TYPES.slice(1)) {
+    const source = methods.getValues(VISIBLE_TYPES[0]);
+    for (const type of VISIBLE_TYPES.slice(1)) {
       methods.setValue(type, { ...source, alternateEmployeeIds: [...source.alternateEmployeeIds] }, { shouldDirty: true });
     }
   };
@@ -101,7 +105,7 @@ export default function ApproversTab({
             </tr>
           </thead>
           <tbody>
-            {INCIDENCE_TYPES.map((type, index) => (
+            {VISIBLE_TYPES.map((type, index) => (
               <tr key={type} className="align-top">
                 <td className="pt-4 font-medium whitespace-nowrap">
                   {INCIDENCE_TYPE_LABELS[type]}

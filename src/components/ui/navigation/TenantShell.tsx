@@ -6,7 +6,7 @@ import SessionKeeper from "@/components/login/SessionKeeper";
 import { docAccessOf } from "@/lib/docs/access";
 import TemporaryPasswordCard from "@/components/login/TemporaryPasswordCard";
 import NotificationBell from "@/components/portal/NotificationBell";
-import { EMPLOYEES_PERMISSION, PARTICIPATION_PATH, WAGES_PATH } from "@/lib/adminEmployees/routes";
+import { CERTIFICATES_PATH, EMPLOYEES_PERMISSION, PARTICIPATION_PATH, WAGES_PATH } from "@/lib/adminEmployees/routes";
 import { wageFieldVisible } from "@/lib/adminEmployees/wages";
 import { PORTAL_LINKS } from "@/lib/portal/interface";
 import { moduleAccess } from "@/lib/tenantAuth/access";
@@ -73,6 +73,8 @@ export default async function TenantShell({ children }: { children: ReactNode })
   // Salarios pide el salario diario; Participación en reportes, la participación en cálculos
   const employeeFields = moduleAccess(user, EMPLOYEES_PERMISSION).fields;
   const hiddenPaths = [
+    // CONSTANCIAS OCULTAS: quita este renglón para que regrese al menú
+    CERTIFICATES_PATH,
     !wageFieldVisible(employeeFields.dailyWage) && WAGES_PATH,
     employeeFields.reportsParticipation === "hidden" && PARTICIPATION_PATH,
   ].filter(Boolean);

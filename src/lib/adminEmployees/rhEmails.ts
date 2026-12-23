@@ -42,6 +42,19 @@ export interface IRhEmailVariable {
   example: string;
 }
 
+/** Imagen de la firma de RH. */
+export interface IRhSignatureImage {
+  id: string;
+  // Firmada, caduca en 1 hora
+  url: string | null;
+  contentType: string;
+  // Ancho en el correo, en pixeles (el alto sale proporcional)
+  width: number;
+  // Tamaño real de la imagen
+  pixelWidth: number;
+  pixelHeight: number;
+}
+
 export interface IRhEmailSettings {
   enabled: boolean;
   // Servidor propio de RH, aparte del correo del ERP (Ajustes › Correo). La contraseña nunca llega: hasPassword dice si hay una guardada
@@ -57,6 +70,9 @@ export interface IRhEmailSettings {
   };
   // Copias fijas de todo lo que manda RH (máximo 10)
   cc: string[];
+  // Firma de todos los correos de RH: va después del texto de cada plantilla
+  signatureText: string;
+  signatureImages: IRhSignatureImage[];
   templates: Record<RhEmailTemplate, IRhEmailTemplate>;
   // Texto de fábrica (botón "Restaurar texto de fábrica")
   defaultTemplates: Record<RhEmailTemplate, IRhEmailTemplate>;
@@ -81,6 +97,8 @@ export interface RhEmailSettingsInput {
     replyTo: string | null;
   };
   cc?: string[];
+  // Vacío la quita. Las imágenes no van aquí: se guardan en sus propias rutas
+  signatureText?: string;
   templates?: Partial<Record<RhEmailTemplate, IRhEmailTemplate>>;
 }
 
@@ -92,3 +110,10 @@ export interface IRhEmailPreview {
 }
 
 export const MAX_RH_CC = 10;
+
+// Firma: mismos topes que el back (helpers/employee-emails)
+export const MAX_SIGNATURE_TEXT = 1000;
+export const MAX_SIGNATURE_IMAGES = 3;
+export const SIGNATURE_IMAGE_TYPES = ["image/png", "image/jpeg"];
+export const MAX_SIGNATURE_IMAGE_BYTES = 2 * 1024 * 1024;
+export const SIGNATURE_IMAGE_WIDTH = { min: 20, max: 600 };

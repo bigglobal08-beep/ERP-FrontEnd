@@ -22,7 +22,7 @@ import {
   MY_PERMITS_PATH,
   MY_VACATIONS_PATH,
   myAbsenceActHref,
-  myCertificateHref,
+  // myCertificateHref,
   myPenaltyHref,
   NOTIFICATIONS_POLL_MS,
   openOvertimeHref,
@@ -125,8 +125,9 @@ export default function NotificationBell({ source = "portal" }: { source?: keyof
       return;
     }
     // Constancia: firma y "cancelada" llevan a su detalle en el portal
+    // CONSTANCIAS OCULTAS: un aviso anterior solo se marca como leído
     if (item.ref.type === "certificate") {
-      router.push(myCertificateHref(item.ref.id));
+      // router.push(myCertificateHref(item.ref.id));
       return;
     }
     if (item.ref.type === "overtime") {

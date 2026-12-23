@@ -4,6 +4,7 @@ import { Copy, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { modalConfirm } from "@/components/ui/modal/modal";
+import { CERTIFICATES_PERMISSION, EMPLOYEE_CONFIG_PERMISSION } from "@/lib/adminEmployees/routes";
 import { canOperate, moduleAccess, NO_ACCESS } from "@/lib/tenantAuth/access";
 import type { FieldRestriction, IModuleAccess, IPermissionModule, ITenantPermissions, ITenantUser } from "@/lib/tenantUsers/interface";
 import { toPermissionValues } from "@/schemas/tenant-user.schema";
@@ -32,6 +33,10 @@ const OPERATION_GROUPS: { key: "view" | "flow"; label: string }[] = [
     label: "Acciones de los documentos (confirmar, aplicar, cancelar…)",
   },
 ];
+// CONSTANCIAS OCULTAS: no se pintan su sección ni su campo en la Configuración de empleados; lo asignado se conserva.
+// Para regresarlas, borra estas dos funciones y donde se usan
+const isShownSection = (section: IPermissionModule) => section.key !== CERTIFICATES_PERMISSION;
+const isShownField = (module: IPermissionModule, field: string) => !(module.key === EMPLOYEE_CONFIG_PERMISSION && field === "certificates");
 const levelOf = (access: IModuleAccess, field: string): Level => access.fields[field] ?? "visible";
 
 /**
@@ -129,7 +134,7 @@ export default function TenantUserPermissions({
   const renderSection = (module: IPermissionModule, nested: boolean) => {
     const access = permissions[module.key] ?? NO_ACCESS;
     const own = mine(module.key);
-    const restricted = module.fields.filter((field) => access.fields[field.key]).length;
+    const restricted = module.fields.filter((field) => isShownField(module, field.key) && access.fields[field.key]).length;
     const blockedRequired = module.fields.filter((field) => field.required && access.fields[field.key]);
     // Sin las acciones que la sección no tiene (null en el catálogo), ej. crear o eliminar una configuración
     const actions = ACTIONS.filter((action) => module.actions[action.key] !== null);
@@ -227,7 +232,7 @@ export default function TenantUserPermissions({
                     </tr>
                   </thead>
                   <tbody>
-                    {module.fields.map((field) => {
+                    {module.fields.filter((field) => isShownField(module, field.key)).map((field) => {
                       const current = levelOf(access, field.key);
                       const ownLevel = levelOf(own, field.key);
                       return (
@@ -263,7 +268,7 @@ export default function TenantUserPermissions({
   };
 
   // Secciones agrupadas por módulo contratado (Productos: productos, unidades e impuestos)
-  const groups = catalog.reduce<{ key: string; label: string; sections: IPermissionModule[] }[]>((list, section) => {
+  const groups = catalog.filter(isShownSection).reduce<{ key: string; label: string; sections: IPermissionModule[] }[]>((list, section) => {
     const group = list.find((item) => item.key === section.module);
     if (group) group.sections.push(section);
     else

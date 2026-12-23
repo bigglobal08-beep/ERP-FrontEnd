@@ -1,4 +1,5 @@
 import { moduleAccess } from "@/lib/tenantAuth/access";
+import { CERTIFICATES_PERMISSION } from "@/lib/adminEmployees/routes";
 import type { FieldRestriction, IPermissionModule, ITenantPermissions, ITenantUser } from "@/lib/tenantUsers/interface";
 
 /**
@@ -92,6 +93,8 @@ const ACTION_NAMES = { create: "crear", update: "editar", delete: "eliminar" } a
 export function readableSectionList(permissions: ITenantPermissions, catalog: IPermissionModule[]) {
   return catalog
     .filter((section) => permissions[section.key]?.read)
+    // CONSTANCIAS OCULTAS
+    .filter((section) => section.key !== CERTIFICATES_PERMISSION)
     .map((section) => {
       const access = permissions[section.key];
       const actions = (Object.keys(ACTION_NAMES) as (keyof typeof ACTION_NAMES)[])

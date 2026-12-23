@@ -1,7 +1,7 @@
 import { fetchWhatsappSettings } from "@/app/actions/whatsapp-actions";
 import PageTitle from "@/components/ui/PageTitle";
 import StateMessage from "@/components/ui/StateMessage";
-import WhatsappAccountForm from "@/components/whatsapp/WhatsappAccountForm";
+import TenantWhatsappSettings from "@/components/whatsapp/TenantWhatsappSettings";
 import { getCurrentTenantUser } from "@/lib/tenantSession";
 import { WHATSAPP_MODULE_TABS } from "@/lib/whatsapp/routes";
 
@@ -13,12 +13,9 @@ export default async function TenantWhatsappSettingsPage() {
   return (
     <>
       <PageTitle title="Ajustes de WhatsApp" />
-      <WhatsappAccountForm
-        scope="tenant"
+      <TenantWhatsappSettings
         settings={res.data ?? null}
-        canSave
-        canTest
-        moduleLinks={WHATSAPP_MODULE_TABS.filter((tab) => modules.some((module) => module.key === tab.module))}
+        tabs={WHATSAPP_MODULE_TABS.filter((tab) => modules.some((module) => module.key === tab.module))}
       />
     </>
   );

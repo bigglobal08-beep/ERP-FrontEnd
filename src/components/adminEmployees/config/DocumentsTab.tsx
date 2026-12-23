@@ -38,7 +38,7 @@ import {
 import type { ActionResponse } from "@/lib/definitions";
 
 const TAB_INFO =
-  "Los logos y textos que salen en los PDF de permisos, vacaciones, horas extras, penalizaciones, constancias y actas. {empresa} es la razón social de los datos de facturación de la empresa.";
+  "Los logos y textos que salen en los PDF de permisos, vacaciones, horas extras, penalizaciones y actas. {empresa} es la razón social de los datos de facturación de la empresa.";
 const SIZE_INFO = "Tamaño máximo en el documento. La imagen se ajusta sin deformarse. 72 puntos = 1 pulgada.";
 const TEXTS_INFO =
   "Va antes y después de la tabla de datos del formato. Usa las variables para que se llenen solas con los datos de cada solicitud.";
@@ -67,6 +67,9 @@ export default function DocumentsTab({ documents, editable }: { documents: Actio
   const [selected, setSelected] = useState(settings?.formats[0]?.key);
 
   if (!documents.success || !settings) return <StateMessage variant="error" message={documents.message} />;
+
+  // CONSTANCIAS OCULTAS: sin su formato. Para regresarlo, usa settings.formats
+  const formats = settings.formats.filter((format) => format.key !== "certificates");
 
   // Las URL de los logos caducan en 1 hora: si una imagen falla se vuelven a pedir (una sola vez por carga)
   const refreshUrls = async () => {
@@ -101,7 +104,7 @@ export default function DocumentsTab({ documents, editable }: { documents: Actio
 
       <section className="grid gap-4 md:grid-cols-[14rem_minmax(0,1fr)]">
         <ul className="menu bg-base-200 rounded-box w-full gap-1 self-start" aria-label="Formatos">
-          {settings.formats.map((format) => {
+          {formats.map((format) => {
             const customized = DOCUMENT_TEXT_FIELDS.some((field) => format.customized[field]);
             return (
               <li key={format.key}>
@@ -119,7 +122,7 @@ export default function DocumentsTab({ documents, editable }: { documents: Actio
         </ul>
 
         {/* Todos los formatos quedan montados: cambiar de formato no pierde lo que no se ha guardado */}
-        {settings.formats.map((format) => (
+        {formats.map((format) => (
           <div key={format.key} hidden={selected !== format.key} className="min-w-0">
             <FormatTexts format={format} limits={settings.limits} editable={editable} onChanged={setSettings} />
           </div>

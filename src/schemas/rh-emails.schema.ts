@@ -1,15 +1,13 @@
 import { z } from "zod";
 import {
   MAX_RH_CC,
-  RH_EMAIL_TEMPLATES,
+  MAX_SIGNATURE_TEXT,
   type IRhEmailSettings,
-  type IRhEmailTemplate,
   type RhEmailSettingsInput,
-  type RhEmailTemplate,
 } from "@/lib/adminEmployees/rhEmails";
 
 // Mismos topes que el back (validators/employee-emails.validator). Los campos se llaman igual que los errores del
-// PATCH (smtp.host, templates.docExpiring.subject...) para marcarlos donde van
+// PATCH (smtp.host...) para marcarlos donde van
 const email = z
   .string()
   .trim()
@@ -20,20 +18,6 @@ const optionalEmail = z
   .trim()
   .max(200, "Máximo 200 caracteres")
   .refine((value) => value === "" || z.email().safeParse(value).success, "El correo no es válido");
-
-const templateSchema = z.object({
-  enabled: z.boolean(),
-  subject: z.string().trim().min(1, "Escribe el asunto").max(200, "Máximo 200 caracteres"),
-  body: z.string().trim().min(1, "Escribe el texto").max(5000, "Máximo 5000 caracteres"),
-});
-
-// Las 13 plantillas con el mismo esquema (generado de la lista, no escrito una por una)
-const templatesSchema = z.object(
-  Object.fromEntries(RH_EMAIL_TEMPLATES.map((template) => [template, templateSchema])) as Record<
-    RhEmailTemplate,
-    typeof templateSchema
-  >,
-);
 
 export const rhEmailsSchema = z
   .object({
@@ -64,7 +48,7 @@ export const rhEmailsSchema = z
           ctx.addIssue({ code: "custom", message: "Hay correos repetidos" });
         }
       }),
-    templates: templatesSchema,
+    signatureText: z.string().trim().max(MAX_SIGNATURE_TEXT, `Firma: máximo ${MAX_SIGNATURE_TEXT} caracteres`),
   })
   // Con el envío activo, lo mínimo del servidor de RH (el back lo vuelve a revisar, también la contraseña)
   .superRefine((values, ctx) => {
@@ -95,43 +79,22 @@ export const toRhEmailsValues = (settings: IRhEmailSettings): RhEmailsSchemaInpu
     replyTo: settings.smtp.replyTo ?? "",
   },
   cc: settings.cc ?? [],
-  // Todas; si alguna no viniera, la de fábrica (o vacía y apagada)
-  templates: Object.fromEntries(
-    RH_EMAIL_TEMPLATES.map((template) => {
-      const value = settings.templates[template] ?? settings.defaultTemplates[template];
-      return [template, { enabled: value?.enabled ?? false, subject: value?.subject ?? "", body: value?.body ?? "" }];
-    }),
-  ) as Record<RhEmailTemplate, IRhEmailTemplate>,
+  signatureText: settings.signatureText ?? "",
 });
 
-// Lo guardado con el mismo recorte que aplica el esquema, para compararlo con lo validado
-const trimmed = (template: IRhEmailTemplate) => ({
-  enabled: template.enabled,
-  subject: template.subject.trim(),
-  body: template.body.trim(),
+/** smtp va completo (contraseña vacía = conservar la guardada). Las plantillas no van: se guardan aparte, una por una. */
+export const toRhEmailsInput = (values: RhEmailsSchemaType): RhEmailSettingsInput => ({
+  enabled: values.enabled,
+  smtp: {
+    host: values.smtp.host || null,
+    port: values.smtp.port,
+    secure: values.smtp.secure,
+    user: values.smtp.user || null,
+    password: values.smtp.password,
+    fromName: values.smtp.fromName || null,
+    fromEmail: values.smtp.fromEmail || null,
+    replyTo: values.smtp.replyTo || null,
+  },
+  cc: values.cc,
+  signatureText: values.signatureText,
 });
-
-/**
- * RH siempre manda con su propio servidor: smtp va completo (contraseña vacía = conservar la guardada). De las
- * plantillas solo van las que cambiaron respecto a lo guardado (initial).
- */
-export const toRhEmailsInput = (values: RhEmailsSchemaType, initial: RhEmailsSchemaInput): RhEmailSettingsInput => {
-  const changed = RH_EMAIL_TEMPLATES.filter(
-    (template) => JSON.stringify(values.templates[template]) !== JSON.stringify(trimmed(initial.templates[template])),
-  );
-  return {
-    enabled: values.enabled,
-    smtp: {
-      host: values.smtp.host || null,
-      port: values.smtp.port,
-      secure: values.smtp.secure,
-      user: values.smtp.user || null,
-      password: values.smtp.password,
-      fromName: values.smtp.fromName || null,
-      fromEmail: values.smtp.fromEmail || null,
-      replyTo: values.smtp.replyTo || null,
-    },
-    cc: values.cc,
-    ...(changed.length && { templates: Object.fromEntries(changed.map((template) => [template, values.templates[template]])) }),
-  };
-};

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { checkWhatsappConnection, saveWhatsappSettings, sendWhatsappTest } from "@/app/actions/whatsapp-actions";
@@ -21,8 +20,6 @@ interface AccountProps {
   canSave: boolean;
   /** Puede mandar el mensaje de prueba: el dueño o, en GI, quien puede editar. */
   canTest: boolean;
-  /** Pestañas de WhatsApp de los módulos contratados. */
-  moduleLinks?: { label: string; href: string }[];
 }
 
 /** Cuenta de Meta de GI o de la empresa. El token guardado nunca llega aquí: solo se sabe si existe. */
@@ -46,7 +43,7 @@ export default function WhatsappAccountForm({ onTestSent, ...props }: AccountPro
   );
 }
 
-function AccountFields({ scope, settings, canSave, canTest, moduleLinks = [], onTest }: AccountProps & { onTest: () => void }) {
+function AccountFields({ scope, settings, canSave, canTest, onTest }: AccountProps & { onTest: () => void }) {
   const router = useRouter();
   const initial = {
     enabled: settings?.enabled ?? true,
@@ -129,19 +126,6 @@ function AccountFields({ scope, settings, canSave, canTest, moduleLinks = [], on
           </p>
           <p className="text-base-content/70">Última revisión con Meta: {whatsappDateTime(settings.verifiedAt)}</p>
           <p className={expiry.className || "text-base-content/70"}>{expiry.text}</p>
-          <ConditionalRender cond={moduleLinks.length > 0}>
-            <p className="mt-2">
-              Plantillas y avisos:{" "}
-              {moduleLinks.map((link, index) => (
-                <span key={link.href}>
-                  {index > 0 && " · "}
-                  <Link href={link.href} className="link link-primary">
-                    {link.label}
-                  </Link>
-                </span>
-              ))}
-            </p>
-          </ConditionalRender>
         </section>
       )}
       <section className="flex flex-col gap-3">

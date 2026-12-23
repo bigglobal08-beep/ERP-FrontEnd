@@ -33,7 +33,7 @@ import HolidaysTab from "./HolidaysTab";
 import PayrollTab from "./PayrollTab";
 import PermissionTypesTab from "./PermissionTypesTab";
 import RecordForm from "./RecordForm";
-import { AbsencesForm, ActsForm, AttendanceForm, CertificatesForm, GeneralForm, OvertimeForm, PenaltiesForm, PrepayrollForm } from "./RuleForms";
+import { AbsencesForm, ActsForm, AttendanceForm, /* CertificatesForm, */ GeneralForm, OvertimeForm, PenaltiesForm, PrepayrollForm } from "./RuleForms";
 import { SettingsSavedContext } from "./SettingsSection";
 import ShiftsTab from "./ShiftsTab";
 import VacationsForm from "./VacationsForm";
@@ -50,7 +50,8 @@ const SECTION_TABS: { id: EmployeeSettingsSection; label: string }[] = [
   { id: "prepayroll", label: "Prenómina" },
   { id: "acts", label: "Actas de inasistencia" },
   { id: "penalties", label: "Penalizaciones" },
-  { id: "certificates", label: "Constancias" },
+  // CONSTANCIAS OCULTAS
+  // { id: "certificates", label: "Constancias" },
   { id: "record", label: "Expediente" },
   { id: "approvers", label: "Aprobadores" },
   { id: "vouchers", label: "Vales" },
@@ -164,7 +165,7 @@ export default function EmployeeConfig({
     prepayroll,
     acts,
     penalties,
-    certificates,
+    // certificates,
     approvers,
     vouchers,
     attendanceBonus,
@@ -211,10 +212,12 @@ export default function EmployeeConfig({
       <ConditionalRender cond={!!penalties && isVisible("penalties")}>
         {penalties && panel("penalties", <PenaltiesForm key={JSON.stringify(penalties)} values={penalties} editable={isEditable("penalties")} />)}
       </ConditionalRender>
+      {/* CONSTANCIAS OCULTAS
       <ConditionalRender cond={!!certificates && isVisible("certificates")}>
         {certificates &&
           panel("certificates", <CertificatesForm key={JSON.stringify(certificates)} values={certificates} editable={isEditable("certificates")} />)}
       </ConditionalRender>
+      */}
       <ConditionalRender cond={!!record && isVisible("record")}>
         {record && panel("record", <RecordForm key={JSON.stringify(record)} values={record} editable={isEditable("record")} />)}
       </ConditionalRender>

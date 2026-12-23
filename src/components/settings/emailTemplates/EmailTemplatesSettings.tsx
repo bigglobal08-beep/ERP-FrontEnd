@@ -4,6 +4,7 @@ import { Archive, ArchiveRestore, Copy, Pencil, Plus, Star } from "lucide-react"
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { setDefaultEmailTemplate, updateEmailTemplate } from "@/app/actions/emailTemplates-actions";
+import EmailTemplateCard from "@/components/ui/email/EmailTemplateCard";
 import { modalConfirm, modalError, withLoading } from "@/components/ui/modal/modal";
 import type { ActionResponse } from "@/lib/definitions";
 import type { EmailTemplateType, IEmailTemplate, IEmailTemplateGroup } from "@/lib/emailTemplates/interface";
@@ -89,7 +90,7 @@ export default function EmailTemplatesSettings({ groups, userEmail }: { groups: 
               </button>
             </div>
           </div>
-          <TemplateCard name={current.system.name} subject={current.system.subject} body={current.system.body} isDefault={systemDefault} note="Del sistema, no se edita">
+          <EmailTemplateCard name={current.system.name} subject={current.system.subject} body={current.system.body} isDefault={systemDefault} note="Del sistema, no se edita">
             {!systemDefault && (
               <button type="button" className="btn btn-ghost btn-xs" onClick={() => run(setDefaultEmailTemplate(current.type, null))}>
                 <Star className="size-3" aria-hidden="true" /> Usar por defecto
@@ -98,9 +99,9 @@ export default function EmailTemplatesSettings({ groups, userEmail }: { groups: 
             <button type="button" className="btn btn-ghost btn-xs" onClick={() => copy(current.system)}>
               <Copy className="size-3" aria-hidden="true" /> Duplicar
             </button>
-          </TemplateCard>
+          </EmailTemplateCard>
           {shown.map((item) => (
-            <TemplateCard key={item.id} name={item.name} subject={item.subject} body={item.body} isDefault={item.isDefault} note={item.active ? undefined : "Archivada"}>
+            <EmailTemplateCard key={item.id} name={item.name} subject={item.subject} body={item.body} isDefault={item.isDefault} note={item.active ? undefined : "Archivada"}>
               {item.active && !item.isDefault && (
                 <button type="button" className="btn btn-ghost btn-xs" onClick={() => run(setDefaultEmailTemplate(current.type, item.id))}>
                   <Star className="size-3" aria-hidden="true" /> Usar por defecto
@@ -120,45 +121,11 @@ export default function EmailTemplatesSettings({ groups, userEmail }: { groups: 
                   {item.active ? "Archivar" : "Reactivar"}
                 </button>
               )}
-            </TemplateCard>
+            </EmailTemplateCard>
           ))}
         </section>
       </div>
       {draft && <EmailTemplateDialog group={current} draft={draft} userEmail={userEmail} onClose={() => setDraft(null)} />}
-    </div>
-  );
-}
-
-function TemplateCard({
-  name,
-  subject,
-  body,
-  isDefault,
-  note,
-  children,
-}: {
-  name: string;
-  subject: string;
-  body: string;
-  isDefault: boolean;
-  note?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className={`card card-border bg-base-100 ${isDefault ? "border-primary" : ""}`}>
-      <div className="card-body gap-2 p-4 text-sm">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 className="font-semibold break-words">{name}</h3>
-          {isDefault && <span className="badge badge-soft badge-success badge-sm">Predeterminada</span>}
-          {note && <span className="text-base-content/60 text-xs">{note}</span>}
-        </div>
-        <p className="break-words">
-          <span className="text-base-content/60">Asunto: </span>
-          {subject}
-        </p>
-        <p className="text-base-content/70 line-clamp-3 break-words whitespace-pre-line">{body}</p>
-        <div className="flex flex-wrap gap-1">{children}</div>
-      </div>
     </div>
   );
 }

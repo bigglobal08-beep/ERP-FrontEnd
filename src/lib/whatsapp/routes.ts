@@ -1,4 +1,3 @@
-import { employeeConfigTabHref } from "@/lib/adminEmployees/routes";
 import { INVOICING_SETTINGS_PATH } from "@/lib/invoices/routes";
 import { SALE_SETTINGS_PATH } from "@/lib/sales/routes";
 import type { WhatsappModule, WhatsappTarget } from "./interface";
@@ -14,11 +13,11 @@ export const GI_WHATSAPP_PERMISSIONS = {
   update: "update.settings.whatsapp",
 } as const;
 
-/** Pestaña WhatsApp en la configuración de cada módulo de la empresa. */
-export const WHATSAPP_MODULE_TABS: { module: Exclude<WhatsappModule, "admin">; label: string; href: string }[] = [
-  { module: "admin-employees", label: "Administración de empleados", href: employeeConfigTabHref("whatsapp") },
-  { module: "sale-sale", label: "Ventas", href: `${SALE_SETTINGS_PATH}?tab=whatsapp` },
-  { module: "invoicing", label: "Facturación", href: `${INVOICING_SETTINGS_PATH}?tab=whatsapp` },
+/** Módulos de la empresa con avisos por WhatsApp, en el orden de las pestañas de Ajustes › WhatsApp. */
+export const WHATSAPP_MODULE_TABS: { module: Exclude<WhatsappModule, "admin">; label: string }[] = [
+  { module: "admin-employees", label: "Administración de empleados" },
+  { module: "sale-sale", label: "Ventas" },
+  { module: "invoicing", label: "Facturación" },
 ];
 
 /** Dónde se elige la plantilla de ese documento. */

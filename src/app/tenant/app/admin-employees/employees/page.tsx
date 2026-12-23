@@ -26,7 +26,7 @@ import {
 } from "@/lib/adminEmployees/interface";
 import {
   ABSENCE_ACTS_PERMISSION,
-  CERTIFICATES_PERMISSION,
+  // CERTIFICATES_PERMISSION,
   EMPLOYEE_CONFIG_PERMISSION,
   EMPLOYEES_MODULE,
   EMPLOYEES_PATH,
@@ -156,7 +156,8 @@ async function EmployeesView({ searchParams }: { searchParams: Promise<RawSearch
                     // "Ver acta" en los documentos generados, solo con permiso de ver actas
                     canSeeActs: moduleAccess(user, ABSENCE_ACTS_PERMISSION).read,
                     canSeePenalties: moduleAccess(user, PENALTIES_PERMISSION).read,
-                    canSeeCertificates: moduleAccess(user, CERTIFICATES_PERMISSION).read,
+                    // CONSTANCIAS OCULTAS: sin "Ver constancia" en los documentos generados
+                    // canSeeCertificates: moduleAccess(user, CERTIFICATES_PERMISSION).read,
                   }
                 : null
             }

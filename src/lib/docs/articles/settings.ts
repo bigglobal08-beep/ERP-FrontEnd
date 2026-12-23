@@ -366,7 +366,9 @@ export const SETTINGS_DOCS: IDocArticle[] = [
       },
       {
         title: "Crea una plantilla",
-        body: "En la configuración de Empleados, Ventas o Facturación, pestaña **WhatsApp**: «Nueva plantilla». Escribe el texto e inserta los datos con los botones. Meta la revisa antes de poder usarla.",
+        body: "En Ajustes › WhatsApp, debajo de la cuenta, elige la pestaña del módulo (Administración de empleados, Ventas o Facturación) y usa «Nueva plantilla». Escribe el texto e inserta los datos con los botones. Meta la revisa antes de poder usarla.",
+        href: "/app/settings/whatsapp",
+        tip: "Las mismas plantillas y avisos siguen también en la configuración de cada módulo, pestaña **WhatsApp**.",
       },
       {
         title: "Actualiza la lista",
