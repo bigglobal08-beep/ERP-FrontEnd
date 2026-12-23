@@ -1,5 +1,6 @@
 "use client";
 
+import RelationBadges from "@/components/ui/documents/RelationBadges";
 import { ArrowRightLeft, FileSpreadsheet, PackageMinus, Scale } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -126,6 +127,9 @@ export default function DocumentsList({
                         <td>
                           {doc.typeLabel}
                           {doc.backorderOf && <BackorderBadge stage={doc.backorderStage} folio={doc.backorderOf.folio} size="xs" className="ml-2" />}
+                          <span className="ml-2">
+                            <RelationBadges relations={doc.relations} size="xs" />
+                          </span>
                         </td>
                         <td className="whitespace-nowrap">{doc.date}</td>
                         <td>

@@ -1,3 +1,4 @@
+import type { IDocumentRelation } from "@/lib/documents/relations";
 import type { IDocumentEmail } from "@/lib/invoices/interface";
 // Ventas (módulo contratable sale-sale; requiere Inventario y Clientes). Cotización y pedido de venta son el mismo
 // documento en distintos estados: dos vistas (Cotizaciones y Pedidos). La entrega va aparte (deliveryStatus).
@@ -130,6 +131,8 @@ export interface ISaleDeliveryAddress {
 }
 
 export interface ISaleOrder {
+  // Otros trámites ligados: devolución, nota de crédito, viaje... (RelationBadges)
+  relations?: IDocumentRelation[];
   emails?: IDocumentEmail[];
   id: string;
   folio: string;
@@ -286,6 +289,8 @@ export type ISaleTaxOption = IPurchaseTaxOption;
 
 /** Acciones de Usuarios › Permisos de Ventas (el back también las exige). */
 export interface SaleOperations {
+  /** El PDF lleva precios y descuentos: pide verlos. */
+  pdf: boolean;
   email: boolean;
   createQuotation: boolean;
   send: boolean;
@@ -363,6 +368,8 @@ export const SHIPMENT_STEP_LABELS: Record<ShipmentStatus, string> = {
 };
 
 export interface IShipment {
+  // Otros trámites ligados: devolución, nota de crédito, viaje... (RelationBadges)
+  relations?: IDocumentRelation[];
   id: string;
   folio: string;
   orderId: string;

@@ -1,3 +1,4 @@
+import type { IDocumentRelation } from "@/lib/documents/relations";
 import type { IPaymentPlan, ISupplierPaymentTerm } from "@/lib/suppliers/interface";
 import type { IDocumentEmail } from "@/lib/invoices/interface";
 // Compras (módulo contratable purchases; requiere Inventario y Proveedores). Cotización y orden de compra son el
@@ -58,6 +59,8 @@ export interface IPurchaseLine {
 }
 
 export interface IPurchaseOrder {
+  // Otros trámites ligados: devolución, nota de crédito, viaje... (RelationBadges)
+  relations?: IDocumentRelation[];
   emails?: IDocumentEmail[];
   id: string;
   folio: string;

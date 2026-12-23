@@ -1,5 +1,7 @@
 "use client";
 
+import StageTabs from "@/components/ui/documents/StageTabs";
+import type { StageCounts } from "@/lib/documents/stages";
 import { FileCode2 } from "lucide-react";
 import Link from "next/link";
 import ListLayout, { ListBody, STICKY_HEAD, TABLE_WRAPPER } from "@/components/ui/list/ListLayout";
@@ -16,12 +18,15 @@ import type { FilterGroup } from "@/lib/listSearch";
 export default function WaybillList({
   waybills,
   total,
+  counts,
   page,
   limit,
   branches,
 }: {
   waybills: IWaybill[];
   total: number;
+  // Números de las pestañas por etapa
+  counts: StageCounts;
   page: number;
   limit: number;
   branches: { value: string; label: string }[];
@@ -37,6 +42,7 @@ export default function WaybillList({
   return (
     <ListLayout>
       <PageTitle title="Cartas Porte" />
+      <StageTabs list="fleet-waybills" counts={counts} />
       <ListToolbar filterGroups={filterGroups} searchPlaceholder="Buscar por viaje, envío, traspaso, UUID o grupo..." />
       <ListBody>
         <PendingSwap skeleton={<TableSkeleton columns={7} />}>

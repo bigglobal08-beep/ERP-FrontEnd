@@ -1,3 +1,4 @@
+import type { IDocumentRelation } from "@/lib/documents/relations";
 // Facturación (módulo sale-invoice; requiere Ventas): facturas de lo entregado de los pedidos.
 export type InvoiceStatus = "draft" | "confirmed" | "stamped" | "cancelling" | "cancelled";
 export type InvoicePaymentStatus = "pending" | "partial" | "paid";
@@ -137,6 +138,8 @@ export type CreditReason = "return" | "discount" | "advance";
 export const CREDIT_REASON_LABELS: Record<CreditReason, string> = { return: "Devolución", discount: "Bonificación", advance: "Aplicación de anticipo" };
 
 export interface IInvoice {
+  // Otros trámites ligados: devolución, nota de crédito, viaje... (RelationBadges)
+  relations?: IDocumentRelation[];
   id: string;
   kind: InvoiceKind;
   // Nota de crédito: la factura relacionada (01), por qué y las devoluciones (DVC) que acredita

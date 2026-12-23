@@ -1,3 +1,4 @@
+import { fetchStageCounts } from "@/app/actions/documents-actions";
 import Link from "next/link";
 import { fetchAvailableCargo, fetchFleetOptions, fetchFleetSettings, fetchTrips, findTrip } from "@/app/actions/fleet-actions";
 import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/PendingNavigation";
@@ -113,6 +114,7 @@ export default async function TripsPage({ searchParams }: { searchParams: Promis
   // Lista
   const one = (key: string) => allValues(params, key)[0];
   const status = one("status") as TripStatus | undefined;
+  const countsRequest = fetchStageCounts("fleet-trips", isId(one("branchId")) ? one("branchId") : undefined);
   const res = await fetchTrips({
     page,
     limit,
@@ -124,7 +126,7 @@ export default async function TripsPage({ searchParams }: { searchParams: Promis
   if (!res.success) return <StateMessage variant="error" message={res.message} />;
   return (
     <PendingNavigationRoot>
-      <TripList trips={res.data ?? []} total={res.total ?? 0} page={res.page ?? page} limit={res.limit ?? limit} branches={branchOptions} canCreate={can.create} />
+      <TripList counts={await countsRequest} trips={res.data ?? []} total={res.total ?? 0} page={res.page ?? page} limit={res.limit ?? limit} branches={branchOptions} canCreate={can.create} />
     </PendingNavigationRoot>
   );
 }

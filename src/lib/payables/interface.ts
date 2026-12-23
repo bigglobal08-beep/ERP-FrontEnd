@@ -1,3 +1,4 @@
+import type { IDocumentRelation } from "@/lib/documents/relations";
 import type { IPaymentPlan } from "@/lib/suppliers/interface";
 import type { Currency } from "@/lib/currency";
 
@@ -73,6 +74,8 @@ export interface ISupplierAllocation {
 }
 
 export interface ISupplierInvoice {
+  // Otros trámites ligados: devolución, nota de crédito, viaje... (RelationBadges)
+  relations?: IDocumentRelation[];
   id: string;
   kind: SupplierDocKind;
   folio: string | null;

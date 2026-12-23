@@ -1,5 +1,8 @@
 "use client";
 
+import RelationBadges from "@/components/ui/documents/RelationBadges";
+import StageTabs from "@/components/ui/documents/StageTabs";
+import type { StageCounts } from "@/lib/documents/stages";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import ListLayout, { ListBody, STICKY_HEAD, TABLE_WRAPPER } from "@/components/ui/list/ListLayout";
@@ -19,6 +22,7 @@ export default function PurchaseDocsList({
   kind,
   documents,
   total,
+  counts,
   page,
   limit,
   branchFilter,
@@ -26,6 +30,8 @@ export default function PurchaseDocsList({
   kind: "receipts" | "returns";
   documents: IInventoryDocument[];
   total: number;
+  // Números de las pestañas por etapa
+  counts: StageCounts;
   page: number;
   limit: number;
   branchFilter: FilterGroup | null;
@@ -40,6 +46,7 @@ export default function PurchaseDocsList({
   return (
     <ListLayout>
       <PageTitle title={kind === "receipts" ? "Recepciones" : "Devoluciones"} />
+      {kind === "receipts" && <StageTabs list="purchase-receipts" counts={counts} />}
       <ListToolbar filterGroups={filterGroups} searchPlaceholder="Buscar por folio, orden de compra o proveedor..." />
       <ListBody>
         <PendingSwap skeleton={<TableSkeleton rows={10} columns={7} />}>
@@ -67,6 +74,9 @@ export default function PurchaseDocsList({
                           {doc.folio}
                         </Link>
                         {doc.fromInspection && <span className="badge badge-warning badge-soft badge-xs ml-2">Rechazo</span>}
+                        <span className="ml-2">
+                          <RelationBadges relations={doc.relations} size="xs" />
+                        </span>
                       </td>
                       <td className="font-mono text-sm">{doc.purchaseFolio ?? "-"}</td>
                       <td>{doc.supplierName ?? "-"}</td>

@@ -1,3 +1,4 @@
+import { fetchStageCounts } from "@/app/actions/documents-actions";
 import { fetchWaybills } from "@/app/actions/fleet-actions";
 import WaybillList from "@/components/fleet/trips/WaybillList";
 import { PendingNavigationRoot } from "@/components/ui/navigation/PendingNavigation";
@@ -21,6 +22,7 @@ export default async function PageFleetWaybills({ searchParams }: { searchParams
   const { page, limit, search } = parseListParams(params);
   const one = (key: string) => allValues(params, key)[0];
   const status = one("status") as WaybillStatus | undefined;
+  const countsRequest = fetchStageCounts("fleet-waybills", isId(one("branchId")) ? one("branchId") : undefined);
   const res = await fetchWaybills({
     page,
     limit,
@@ -32,6 +34,7 @@ export default async function PageFleetWaybills({ searchParams }: { searchParams
   return (
     <PendingNavigationRoot>
       <WaybillList
+        counts={await countsRequest}
         waybills={res.data ?? []}
         total={res.total ?? 0}
         page={res.page ?? page}

@@ -1,3 +1,4 @@
+import type { IDocumentRelation } from "@/lib/documents/relations";
 export type ReservationPolicy = "on_confirm" | "on_delivery";
 export type InitialLoadMethod = "excel" | "manual" | "count";
 
@@ -150,6 +151,8 @@ export interface IInventoryLine {
 }
 
 export interface IInventoryDocument {
+  // Otros trámites ligados: devolución, nota de crédito, viaje... (RelationBadges)
+  relations?: IDocumentRelation[];
   id: string;
   type: InventoryDocumentType;
   typeLabel: string;

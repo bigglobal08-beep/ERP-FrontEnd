@@ -240,6 +240,98 @@ export const SETTINGS_DOCS: IDocArticle[] = [
     related: ["enviar-documentos-por-correo", "correo-de-la-empresa"],
   },
   {
+    slug: "formatos-de-documentos",
+    title: "Ajustes › Formatos de documentos",
+    module: "settings",
+    kind: "howto",
+    summary: "Logo y color de los PDF, y qué columnas, condiciones y pie llevan las cotizaciones, los pedidos y las órdenes de compra.",
+    keywords: ["pdf", "logo", "color", "formato", "condiciones", "pie de página", "imprimir", "descargar pdf", "membrete"],
+    screens: ["/app/settings/document-formats"],
+    requires: ["/app/sales/settings", "/app/purchases/settings"],
+    steps: [
+      {
+        title: "Sube el logo y elige el color",
+        body: "Solo el dueño. Salen en todos los PDF, también en facturas, pagos, estados de cuenta y Carta Porte.",
+        href: "/app/settings/document-formats",
+      },
+      {
+        title: "Ajusta cada documento",
+        body: "Elige a la izquierda cotización, pedido u orden de compra; marca qué mostrar y escribe las condiciones y el pie de página.",
+      },
+      {
+        title: "Revisa la vista previa",
+        body: "Abre un PDF con datos de ejemplo y lo último que guardaste.",
+      },
+      {
+        title: "Úsalo en la ficha",
+        body: "«Ver PDF» lo abre y el botón de junto lo descarga. Es el mismo que se adjunta al enviar por correo.",
+      },
+    ],
+    faqs: [
+      {
+        q: "¿Quién puede cambiarlos?",
+        a: "El logo y el color, el dueño. Lo demás, también los usuarios con «Administrar formatos de documentos» en los permisos de Configuración de Ventas o Compras.",
+      },
+      {
+        q: "¿Por qué no veo «Ver PDF» en una venta?",
+        a: "Tu usuario tiene ocultos los precios o los descuentos, y el PDF los lleva.",
+      },
+      {
+        q: "¿Cambia el PDF de documentos anteriores?",
+        a: "Sí: el PDF se genera al abrirlo, con el formato actual. Los que ya se enviaron por correo no cambian.",
+      },
+    ],
+    related: ["documentos-propios", "enviar-documentos-por-correo", "plantillas-de-correo"],
+  },
+  {
+    slug: "documentos-propios",
+    title: "Ajustes › Documentos propios",
+    module: "settings",
+    kind: "howto",
+    summary: "Diseña garantías, pagarés, contratos u otros documentos por bloques y genéralos en PDF desde la ficha del cliente, la venta, el envío, la factura o la compra.",
+    keywords: ["garantía", "pagaré", "contrato", "carta", "responsiva", "documento", "diseñador", "firma", "monto en letra", "cláusulas", "generar documento"],
+    screens: ["/app/settings/document-formats"],
+    requires: ["/app/sales/settings", "/app/purchases/settings", "/app/invoicing/settings"],
+    steps: [
+      {
+        title: "Abre la pestaña «Documentos propios»",
+        body: "En Ajustes › Formatos de documentos. Elige a la izquierda desde qué ficha se va a generar: de ahí salen los datos.",
+        href: "/app/settings/document-formats",
+      },
+      {
+        title: "Crea el documento",
+        body: "«Nuevo documento» o uno de los ejemplos. Los ejemplos solo traen la estructura: el texto legal lo pone tu empresa, revisado por su abogado o contador.",
+      },
+      {
+        title: "Arma los bloques",
+        body: "Título, texto, cláusulas, tabla de datos, productos, totales, firmas, espacio y salto de página. Las variables, como {cliente} o {total_letra}, se llenan solas. La vista previa se actualiza al dejar de escribir.",
+      },
+      {
+        title: "Agrega los datos que falten",
+        body: "En «Datos por capturar»: lo que el sistema no tiene, como los meses de garantía o el aval. Se escriben al generar.",
+      },
+      {
+        title: "Genéralo",
+        body: "En la ficha, «Generar documento»: elige cuál, llena los datos y descárgalo.",
+      },
+    ],
+    faqs: [
+      {
+        q: "¿Por qué no aparece «Generar documento»?",
+        a: "Aparece cuando hay al menos un documento activo para esa ficha. En una venta, además, tu usuario debe poder ver precios y descuentos.",
+      },
+      {
+        q: "¿Se guarda el PDF?",
+        a: "No. La bitácora registra quién lo generó y de qué ficha. Guarda tú el archivo o la copia firmada.",
+      },
+      {
+        q: "¿Quién puede diseñarlos?",
+        a: "El dueño y los usuarios con «Administrar formatos de documentos» en la Configuración de Ventas (clientes, ventas y envíos), Facturación o Compras.",
+      },
+    ],
+    related: ["formatos-de-documentos"],
+  },
+  {
     slug: "timbrado-fiscal",
     title: "Ajustes › Timbrado fiscal",
     module: "settings",

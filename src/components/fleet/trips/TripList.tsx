@@ -1,5 +1,7 @@
 "use client";
 
+import StageTabs from "@/components/ui/documents/StageTabs";
+import type { StageCounts } from "@/lib/documents/stages";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import ListLayout, { ListBody, STICKY_HEAD, TABLE_WRAPPER } from "@/components/ui/list/ListLayout";
@@ -18,6 +20,7 @@ import type { FilterGroup } from "@/lib/listSearch";
 export default function TripList({
   trips,
   total,
+  counts,
   page,
   limit,
   branches,
@@ -25,6 +28,8 @@ export default function TripList({
 }: {
   trips: ITrip[];
   total: number;
+  // Números de las pestañas por etapa
+  counts: StageCounts;
   page: number;
   limit: number;
   branches: { value: string; label: string }[];
@@ -42,6 +47,7 @@ export default function TripList({
   return (
     <ListLayout>
       <PageTitle title="Viajes" />
+      <StageTabs list="fleet-trips" counts={counts} />
       <ListToolbar
         createLabel="Nuevo"
         createHref={canCreate ? newTripHref() : undefined}

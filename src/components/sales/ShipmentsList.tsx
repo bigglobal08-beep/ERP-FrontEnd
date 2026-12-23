@@ -1,3 +1,4 @@
+import RelationBadges from "@/components/ui/documents/RelationBadges";
 import Link from "next/link";
 import SortableHeader from "@/components/ui/list/SortableHeader";
 import StateMessage from "@/components/ui/StateMessage";
@@ -51,6 +52,7 @@ export default function ShipmentsList({ shipments }: { shipments: IShipment[] })
                       No entregado{shipment.failedDeliveries.length > 1 ? ` ×${shipment.failedDeliveries.length}` : ""}
                     </span>
                   )}
+                  <RelationBadges relations={shipment.relations} />
                 </div>
               </td>
               <td>

@@ -9,6 +9,7 @@ import ClientsList from "@/components/clients/ClientsList";
 import LoadingPage from "@/components/ui/LoadingPage";
 import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/PendingNavigation";
 import RecordPager from "@/components/ui/navigation/RecordPager";
+import DocumentGenerator from "@/components/ui/documents/DocumentGenerator";
 import PageTitle from "@/components/ui/PageTitle";
 import { FormSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StateMessage from "@/components/ui/StateMessage";
@@ -63,6 +64,7 @@ async function ClientDetail({ id, access, params }: { id: string; access: IModul
       <PageTitle title={client.name}>
         <span className="badge badge-ghost badge-sm">{client.code}</span>
         <StatusBadge active={client.active} />
+        <DocumentGenerator source="client" id={client.id} />
         {pager && <RecordPager position={pager.position} total={pager.total} previousHref={recordHref(pager.previousId)} nextHref={recordHref(pager.nextId)} />}
       </PageTitle>
       <PendingSwap skeleton={<FormSkeleton />}>
