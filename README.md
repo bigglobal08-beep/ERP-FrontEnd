@@ -18,8 +18,9 @@ Actualizado: **23/12/2026**.
 - [x] **GI Administración**: límite de intentos y cierre de sesiones al cambiar la contraseña.
 - [x] **PDF comercial**: cotización, pedido y orden de compra con logo, color, partidas, condiciones y firma; «Ver PDF» y descargar en la ficha. Logo y color también en facturas, pagos, estados de cuenta y Carta Porte (los datos fiscales no cambian).
 - [x] **Documentos propios** (Ajustes → Formatos de documentos): garantías, pagarés, contratos y otros, por bloques, con variables, importe en letra y datos por capturar. Se generan desde cliente, venta, envío, factura o compra.
+- [x] **PDF fiscales** (hallazgos de la prueba 1): la línea de certificados ya no se sale del margen; la hora de timbrado sale en hora local (el XML siempre estuvo bien); lo timbrado en SW pruebas lleva marca de agua «SIN VALIDEZ FISCAL» y nota al pie.
 
-**Validación:** `tsc` en ambos repos y ESLint de los archivos del front. Pasaron las suites que corrió el desarrollador hasta los números por etapa (ventas, compras, inventario, facturas y facturas de proveedor; Flota no se volvió a correr después de ese cambio). El PDF comercial y los documentos propios tienen pruebas unitarias aprobadas y casos de integración **sin correr**. Nada del 23/12 tiene resultado registrado en navegador.
+**Validación:** `tsc` en ambos repos y ESLint de los archivos del front. Pasaron las suites que corrió el desarrollador hasta los números por etapa (ventas, compras, inventario, facturas y facturas de proveedor; Flota no se volvió a correr después de ese cambio). El desarrollador corrió la suite completa antes del commit de las 13:10; `admin-users` falló solo por el cierre del Mongo temporal en Windows, ya tolerado en `tests/helpers/mongo.ts`. En navegador: liberada la prueba 1 (PDF y documentos propios). Las correcciones a los PDF posteriores a ese commit solo tienen `tsc` y PDF de muestra.
 
 **Decidido el 23/12 (comité)**
 
@@ -33,7 +34,7 @@ Actualizado: **23/12/2026**.
 
 **Pruebas en navegador**, en este orden (se marcan al pasar):
 
-- [ ] **1. PDF y documentos propios**: subir logo y color; PDF de cotización, pedido, orden de compra (varias páginas, descuentos, USD, cancelada) y factura; garantía en un envío con series; pagaré desde un cliente; vendedor con precios ocultos no ve los PDF.
+- [x] **1. PDF y documentos propios** (liberada el 23/12 por el desarrollador): subir logo y color; PDF de cotización, pedido, orden de compra (varias páginas, descuentos, USD, cancelada) y factura; garantía en un envío con series; pagaré desde un cliente; vendedor con precios ocultos no ve los PDF.
 - [ ] **2. Ciclo de venta completo**: cotización → correo con plantilla → confirmar → surtir → revisar → entregar → facturar (pruebas) → cobrar; devolución con motivo y nota de crédito.
 - [ ] **3. Ciclo de compra completo**: cotización → orden → recibir → acomodar → factura de proveedor → programar y pagar.
 - [ ] **4. Listas**: números por etapa y marcas de trámites ligados, con un usuario de una sola sucursal.
@@ -43,7 +44,8 @@ Actualizado: **23/12/2026**.
 
 **Desarrollo**
 
-- [ ] Correr la suite completa (`npm test`) y hacer el commit de los números por etapa, el PDF comercial y los documentos propios.
+- [x] Suite completa (`npm test`) y commit de los números por etapa, el PDF comercial y los documentos propios (23/12).
+- [ ] Commit de las correcciones a los PDF de la prueba 1.
 - [ ] Preparar la plantilla de productos y la de precios cuando el archivo esté en `erpgama/productos`.
 - [ ] Quitar `ERP-Backend/_to_delete` del repositorio.
 
@@ -237,7 +239,7 @@ Actualizado: **21/12/2026, 12:40**. Implementado no significa validado: nada de 
 - [ ] **Almacenes permitidos:** confirmar la regla por sucursal (sin elegir = todos los de esa sucursal) o si debe ser «sin acceso».
 - [ ] **Atribución por sesión:** los campos `stockKeeperPositionIds` / `stockKeeperUserPositions` de la configuración de Inventario quedaron sin uso (se pueden retirar del back cuando se confirme el cambio).
 - [ ] Confirmar el catálogo de **tipos de licencia federal** (A–F) que se usa en Choferes; los demás catálogos se tomaron de los catálogos de Carta Porte.
-- [ ] Cerrar el manual de usuario de Facturación; marca de agua en CFDI timbrados en SW pruebas y folio inicial por serie. (La personalización de PDF quedó el 23/12.)
+- [ ] Cerrar el manual de usuario de Facturación; folio inicial por serie. (La personalización de PDF y la marca de agua de SW pruebas quedaron el 23/12.)
 - [ ] **Siguiente (desarrollo):** «Olvidé mi contraseña» en GI Administración (Jetro); guías interactivas sobre la pantalla; manual paso a paso de Recursos humanos; figura 03 de Carta Porte según lo que responda SW.
 - [ ] Login del admin (GI): sin «Olvidé mi contraseña» (lo restablece otro administrador). El límite de intentos quedó el 23/12.
 - [ ] Pendientes heredados: filtros favoritos, compras por empaque/unidad de compra y kardex avanzado. (Cierre de sesiones y «Olvidé mi contraseña» quedaron el 21/12.)
