@@ -186,7 +186,7 @@ export async function rejectInventoryDocument(id: string, reason: string) {
 
 // ---- Carga inicial por Excel (se usa con .bind(null, warehouseId, date)) ----
 
-async function importInitialLoad(warehouseId: string, date: string, formData: FormData, mode: "review" | "apply"): Promise<ActionResponse<IImportSummary>> {
+async function importInitialLoad(warehouseId: string, date: string, formData: FormData, mode: "review" | "apply", addToStock = false): Promise<ActionResponse<IImportSummary>> {
   const file = formData.get("file");
   if (!(file instanceof File) || !file.size) return { success: false, status: 400, message: "Elige el archivo de Excel" };
   if (!file.name.toLowerCase().endsWith(".xlsx")) return { success: false, status: 415, message: "El archivo debe ser de Excel (.xlsx)" };
@@ -195,7 +195,7 @@ async function importInitialLoad(warehouseId: string, date: string, formData: Fo
   return runAction(
     () =>
       apiRequest<IImportSummary>("POST", "/tenant/inventory/initial-load/import", {
-        query: { mode, warehouseId, date },
+        query: { mode, warehouseId, date, addToStock: addToStock || undefined },
         file: { data, contentType: XLSX_TYPE, name: file.name },
       }),
     mode === "apply" ? revalidateInventory : undefined,
@@ -206,8 +206,8 @@ export async function reviewInitialLoad(warehouseId: string, date: string, formD
   return importInitialLoad(warehouseId, date, formData, "review");
 }
 
-export async function applyInitialLoad(warehouseId: string, date: string, formData: FormData) {
-  return importInitialLoad(warehouseId, date, formData, "apply");
+export async function applyInitialLoad(warehouseId: string, date: string, formData: FormData, addToStock = false) {
+  return importInitialLoad(warehouseId, date, formData, "apply", addToStock);
 }
 
 // ---- Conteos ----

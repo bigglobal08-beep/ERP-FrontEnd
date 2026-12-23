@@ -2,6 +2,7 @@ import { BookOpen, Mail, MailOpen, Receipt } from "lucide-react";
 import Link from "next/link";
 import ConditionalRender from "@/components/ui/ConditionalRender";
 import PageTitle from "@/components/ui/PageTitle";
+import { managesEmailTemplates } from "@/lib/emailTemplates/access";
 import { getCurrentTenantUser } from "@/lib/tenantSession";
 
 export default async function TenantSettingsPage() {
@@ -20,6 +21,17 @@ export default async function TenantSettingsPage() {
             </div>
           </div>
         </Link>
+        <ConditionalRender cond={managesEmailTemplates(user)}>
+          <Link href="/app/settings/email-templates" className="card card-border bg-base-100 transition-colors hover:bg-base-200">
+            <div className="card-body flex-row items-center gap-3 p-4">
+              <MailOpen className="size-6 shrink-0 text-primary" aria-hidden="true" />
+              <div>
+                <span className="font-semibold">Plantillas de correo</span>
+                <p className="text-sm text-base-content/70">Asunto y mensaje de cotizaciones, órdenes, facturas y demás documentos.</p>
+              </div>
+            </div>
+          </Link>
+        </ConditionalRender>
         <ConditionalRender cond={user.role === "owner"}>
           <Link href="/app/settings/email" className="card card-border bg-base-100 transition-colors hover:bg-base-200">
             <div className="card-body flex-row items-center gap-3 p-4">
@@ -27,15 +39,6 @@ export default async function TenantSettingsPage() {
               <div>
                 <span className="font-semibold">Correo</span>
                 <p className="text-sm text-base-content/70">Servidor SMTP y envío de documentos.</p>
-              </div>
-            </div>
-          </Link>
-          <Link href="/app/settings/email-templates" className="card card-border bg-base-100 transition-colors hover:bg-base-200">
-            <div className="card-body flex-row items-center gap-3 p-4">
-              <MailOpen className="size-6 shrink-0 text-primary" aria-hidden="true" />
-              <div>
-                <span className="font-semibold">Plantillas de correo</span>
-                <p className="text-sm text-base-content/70">Asunto y mensaje de cotizaciones, órdenes, facturas y demás documentos.</p>
               </div>
             </div>
           </Link>
@@ -51,7 +54,7 @@ export default async function TenantSettingsPage() {
         </ConditionalRender>
       </div>
       <ConditionalRender cond={user.role !== "owner"}>
-        <p className="mt-4 text-sm text-base-content/60">El correo, sus plantillas y el timbrado fiscal los administra el dueño de la empresa.</p>
+        <p className="mt-4 text-sm text-base-content/60">El servidor de correo y el timbrado fiscal los administra el dueño de la empresa.</p>
       </ConditionalRender>
     </>
   );

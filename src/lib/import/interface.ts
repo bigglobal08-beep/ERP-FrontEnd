@@ -40,6 +40,9 @@ export interface IImportSummary {
   moreErrors: number;
   items: IImportItem[];
   moreItems: number;
+  // Avisos que no impiden guardar pero hay que confirmar (hoy: carga inicial sobre productos con existencia)
+  warnings?: IImportIssue[];
+  moreWarnings?: number;
 }
 
 export const importActionLabel: Record<ImportAction, string> = {

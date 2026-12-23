@@ -202,11 +202,16 @@ export const SETTINGS_DOCS: IDocArticle[] = [
       "predeterminada",
     ],
     screens: ["/app/settings/email-templates"],
-    ownerOnly: true,
+    requires: [
+      "/app/sales/settings",
+      "/app/purchases/settings",
+      "/app/invoicing/settings",
+      "/app/fleet/settings",
+    ],
     steps: [
       {
         title: "Abre Ajustes › Plantillas de correo",
-        body: "Solo el dueño. Elige el documento a la izquierda; aparecen los de los módulos contratados.",
+        body: "Elige el documento a la izquierda; aparecen los de los módulos donde tienes permiso.",
         href: "/app/settings/email-templates",
       },
       {
@@ -223,6 +228,10 @@ export const SETTINGS_DOCS: IDocArticle[] = [
       },
     ],
     faqs: [
+      {
+        q: "¿Quién puede administrarlas?",
+        a: "El dueño y los usuarios con «Administrar plantillas de correo» en los permisos de Configuración de Ventas, Compras, Facturación o Flota. Cada quien ve solo las de sus módulos.",
+      },
       {
         q: "¿Puedo editar la Original?",
         a: "No: siempre queda como respaldo. Duplícala y edita la copia.",
