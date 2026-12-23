@@ -3,6 +3,7 @@ import { changeEmployeePassword, changeTenantPassword } from "@/app/actions/tena
 import EmployeePasswordForm from "@/components/employeeSelf/EmployeePasswordForm";
 import ConditionalRender from "@/components/ui/ConditionalRender";
 import ChangePasswordForm from "@/components/profile/ChangePasswordForm";
+import ProfileTabs from "@/components/profile/ProfileTabs";
 import LoadingPage from "@/components/ui/LoadingPage";
 import PageTitle from "@/components/ui/PageTitle";
 import StatusBadge from "@/components/ui/StatusBadge";
@@ -59,6 +60,7 @@ async function TenantProfileView() {
   return (
     <>
       <PageTitle title={user.name} />
+      <ProfileTabs current="account" />
       <dl className="mb-8 grid gap-4 sm:grid-cols-3">
         <div className="min-w-0">
           <dt className="text-base-content/60 text-xs">Correo</dt>

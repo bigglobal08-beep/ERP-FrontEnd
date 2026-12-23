@@ -1,4 +1,4 @@
-import { BookOpen, Mail, Palette, Receipt } from "lucide-react";
+import { BookOpen, Mail, MailOpen, Receipt } from "lucide-react";
 import Link from "next/link";
 import ConditionalRender from "@/components/ui/ConditionalRender";
 import PageTitle from "@/components/ui/PageTitle";
@@ -30,12 +30,12 @@ export default async function TenantSettingsPage() {
               </div>
             </div>
           </Link>
-          <Link href="/app/settings/appearance" className="card card-border bg-base-100 transition-colors hover:bg-base-200">
+          <Link href="/app/settings/email-templates" className="card card-border bg-base-100 transition-colors hover:bg-base-200">
             <div className="card-body flex-row items-center gap-3 p-4">
-              <Palette className="size-6 shrink-0 text-primary" aria-hidden="true" />
+              <MailOpen className="size-6 shrink-0 text-primary" aria-hidden="true" />
               <div>
-                <span className="font-semibold">Apariencia</span>
-                <p className="text-sm text-base-content/70">Plantillas de colores del ERP (en prueba).</p>
+                <span className="font-semibold">Plantillas de correo</span>
+                <p className="text-sm text-base-content/70">Asunto y mensaje de cotizaciones, órdenes, facturas y demás documentos.</p>
               </div>
             </div>
           </Link>
@@ -51,7 +51,7 @@ export default async function TenantSettingsPage() {
         </ConditionalRender>
       </div>
       <ConditionalRender cond={user.role !== "owner"}>
-        <p className="mt-4 text-sm text-base-content/60">Correo, timbrado fiscal y apariencia los administra el dueño de la empresa.</p>
+        <p className="mt-4 text-sm text-base-content/60">El correo, sus plantillas y el timbrado fiscal los administra el dueño de la empresa.</p>
       </ConditionalRender>
     </>
   );

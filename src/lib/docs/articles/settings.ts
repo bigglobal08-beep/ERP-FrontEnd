@@ -142,8 +142,13 @@ export const SETTINGS_DOCS: IDocArticle[] = [
         title: "Modo claro u oscuro",
         body: "El botón de sol y luna en la barra superior; se guarda en tu cuenta.",
       },
+      {
+        title: "Colores del ERP",
+        body: "En tu perfil, pestaña Apariencia: elige la plantilla de colores de tu cuenta.",
+        href: "/app/profile/appearance",
+      },
     ],
-    related: ["problemas-comunes"],
+    related: ["apariencia", "problemas-comunes"],
   },
   {
     slug: "correo-de-la-empresa",
@@ -177,7 +182,53 @@ export const SETTINGS_DOCS: IDocArticle[] = [
         body: "Activa mandar la factura al timbrar si lo quieres.",
       },
     ],
-    related: ["enviar-documentos-por-correo"],
+    related: ["enviar-documentos-por-correo", "plantillas-de-correo"],
+  },
+  {
+    slug: "plantillas-de-correo",
+    title: "Ajustes › Plantillas de correo",
+    module: "settings",
+    kind: "howto",
+    summary:
+      "Asunto y mensaje de los correos de cotizaciones, órdenes, facturas, notas, pagos, estados de cuenta y Carta Porte. Crea las que quieras y elige una predeterminada.",
+    keywords: [
+      "plantilla de correo",
+      "plantillas",
+      "asunto",
+      "mensaje del correo",
+      "texto del correo",
+      "variables",
+      "firma",
+      "predeterminada",
+    ],
+    screens: ["/app/settings/email-templates"],
+    ownerOnly: true,
+    steps: [
+      {
+        title: "Abre Ajustes › Plantillas de correo",
+        body: "Solo el dueño. Elige el documento a la izquierda; aparecen los de los módulos contratados.",
+        href: "/app/settings/email-templates",
+      },
+      {
+        title: "Crea una plantilla",
+        body: "«Nueva plantilla» o «Duplicar». Las variables, como {folio} o {contacto}, se cambian por los datos del documento; la vista previa usa datos de ejemplo.",
+      },
+      {
+        title: "Elige la predeterminada",
+        body: "«Usar por defecto». Es la que se propone al enviar y la que usan los envíos automáticos.",
+      },
+      {
+        title: "Archiva las que no uses",
+        body: "Dejan de aparecer al enviar y se pueden reactivar. La predeterminada no se archiva sin elegir otra antes.",
+      },
+    ],
+    faqs: [
+      {
+        q: "¿Puedo editar la Original?",
+        a: "No: siempre queda como respaldo. Duplícala y edita la copia.",
+      },
+    ],
+    related: ["enviar-documentos-por-correo", "correo-de-la-empresa"],
   },
   {
     slug: "timbrado-fiscal",
@@ -223,7 +274,7 @@ export const SETTINGS_DOCS: IDocArticle[] = [
   },
   {
     slug: "apariencia",
-    title: "Ajustes › Apariencia",
+    title: "Mi perfil › Apariencia",
     module: "settings",
     kind: "howto",
     summary:
@@ -237,17 +288,16 @@ export const SETTINGS_DOCS: IDocArticle[] = [
       "zephyr",
       "arcade",
     ],
-    screens: ["/app/settings/appearance"],
-    ownerOnly: true,
+    screens: ["/app/profile/appearance"],
     steps: [
       {
-        title: "Abre Ajustes › Apariencia",
-        body: "Cada plantilla muestra su vista previa en claro y oscuro con tu empresa.",
-        href: "/app/settings/appearance",
+        title: "Abre tu perfil › Apariencia",
+        body: "Clic en tu nombre › perfil › pestaña Apariencia. Cada plantilla muestra su vista previa en claro y oscuro con tu empresa.",
+        href: "/app/profile/appearance",
       },
       {
         title: "Elige",
-        body: "«Usar». Por ahora se guarda en este navegador. El sol y la luna siguen cambiando entre claro y oscuro.",
+        body: "«Usar». Se guarda en tu cuenta: la verás al entrar en cualquier equipo y no cambia la de los demás. El sol y la luna cambian entre claro y oscuro.",
       },
     ],
   },

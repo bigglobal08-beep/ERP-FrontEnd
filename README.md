@@ -35,6 +35,19 @@ Nada de esto está programado. Respuestas dadas al comité como propuesta; falta
 
 **Decidido el 22/12:** enviar una cotización u orden por correo no cambia su estado; «Marcar como enviada» sigue aparte. Son dos acciones de permisos distintas (`email` y `send`).
 
+### Pendiente: Logística (monitor de entregas y recolecciones)
+
+Alcance y propuestas aceptadas el 23/12/2026; **pospuesto** para dar prioridad a la salida a producción. Nada programado.
+
+- **Dónde**: «Logística» dentro de Ventas, con permisos propios (se puede entrar sin ver precios ni cotizaciones).
+- **Dos canales**: **Envíos** (pedidos de clientes y traspasos entre sucursales, que aparecen solos; paquetería interna y mandaditos, que se capturan) y **Recolecciones** (material con proveedor desde la orden de compra, devoluciones de clientes y mandaditos).
+- **Visita**: destino, contacto, qué se lleva o recoge, fecha y horario, prioridad, chofer y vehículo. Estados: Por programar → Programada → En ruta → Realizada; salidas No realizada (motivo) y Cancelada, con fecha y usuario de cada una para KPI. Reprogramación en ambos canales con motivo, historial y número de intentos.
+- **Regla**: no duplica nada. Entregar un pedido hace lo mismo que Surtido y envíos (inventario y Carta Porte); recoger con un proveedor no mete mercancía, eso sigue en «Recibir» de Compras.
+- **Solicitudes**: cualquier usuario con permiso pide; logística programa. Choferes de Flota si la empresa la tiene; si no, usuarios del ERP.
+- **Etapas**: 1) tablero, captura, asignar, reprogramar y motivos; 2) recolecciones desde orden de compra y devoluciones; 3) chofer en el celular con foto y firma; 4) avisos al cliente, ubicación e indicadores.
+- [ ] Preguntar al contador si recoger material con el proveedor en vehículo propio requiere Carta Porte (hoy los viajes solo aceptan envíos y traspasos).
+- [ ] Definir cómo entra el chofer en la etapa 3 (usuario del ERP o número de empleado).
+
 ### Progreso 21/12/2026 (front)
 
 - [x] **Plantilla Arcade** (Ajustes → Apariencia): réplica del estilo de [AI Retro Lab](https://elproyectox.com/) con sus colores y letras (Jersey 10 y VT323): noche morada, paneles con degradado, bordes de 2 px, esquinas de 8–10 px y neón rosa, cian, verde y amarillo con brillo. Oscuro fiel al sitio; claro inventado sobre lavanda. Ya son seis plantillas: Corporativo, Litera, Versa, Cyborg, Zephyr y Arcade.

@@ -233,7 +233,15 @@ export interface ISaleSettings {
   servicesEnabled: boolean;
   serviceInvoicing: "on_confirm" | "on_done";
   clientWithholdingsOn: "services" | "all";
+  // Motivos de devolución de cliente: uno por partida devuelta
+  returnReasons: IReturnReason[];
   updatedAt: string;
+}
+
+export interface IReturnReason {
+  id: string;
+  name: string;
+  active: boolean;
 }
 
 // Opciones de los selectores (GET /tenant/sales/options/*)

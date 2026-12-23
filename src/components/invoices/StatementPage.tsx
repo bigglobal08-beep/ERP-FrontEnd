@@ -3,10 +3,9 @@
 import { FileText, Mail } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { fetchReceivables, fetchStatement, sendStatement } from "@/app/actions/invoices-actions";
-import FormDialog from "@/components/ui/modal/FormDialog";
-import { modalSuccess, withLoading } from "@/components/ui/modal/modal";
+import { useCallback, useEffect, useState } from "react";
+import { fetchReceivables, fetchStatement, fetchStatementEmail, sendStatement } from "@/app/actions/invoices-actions";
+import DocumentEmailDialog from "@/components/ui/email/DocumentEmailDialog";
 import PageTitle from "@/components/ui/PageTitle";
 import { currencyText } from "@/lib/currency";
 import type { IClientStatement } from "@/lib/invoices/interface";
@@ -16,43 +15,17 @@ const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/
 const TYPE_LABELS = { invoice: "Factura", credit_note: "Nota de crédito", payment: "Pago" } as const;
 
 /** Mandar el estado de cuenta en PDF a los correos del cliente (o los que se escriban). */
-function SendDialog({ clientId, period, onClose }: { clientId: string; period: { from: string; to: string }; onClose: () => void }) {
-  const [to, setTo] = useState("");
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
-  const submit = async () => {
-    const list = to
-      .split(/[,;\s]+/)
-      .map((item) => item.trim())
-      .filter(Boolean);
-    if (!list.length) return setError("Escribe al menos un correo.");
-    const res = await withLoading(sendStatement(clientId, period, { to: list, cc: [], message: message.trim() || null }), "Enviando...");
-    if (!res.success) return setError(res.message);
-    onClose();
-    await modalSuccess(res.message);
-  };
+function SendDialog({ clientId, from, to, onClose }: { clientId: string; from: string; to: string; onClose: () => void }) {
+  const fetchRecipients = useCallback(() => fetchStatementEmail(clientId, { from, to }), [clientId, from, to]);
   return (
-    <FormDialog title="Mandar estado de cuenta" onClose={onClose}>
-      <div className="mb-3 flex flex-col gap-3 text-sm">
-        <label className="flex flex-col gap-1">
-          <span className="font-medium">Para *</span>
-          <input className="input input-sm w-full" value={to} onChange={(event) => setTo(event.target.value)} placeholder="cobranza@cliente.com" />
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="font-medium">Mensaje</span>
-          <textarea className="textarea textarea-sm w-full" rows={3} maxLength={2000} value={message} onChange={(event) => setMessage(event.target.value)} />
-        </label>
-      </div>
-      {error && <p className="text-error mb-3 text-sm">{error}</p>}
-      <div className="flex justify-end gap-2">
-        <button type="button" className="btn btn-sm" onClick={onClose}>
-          Cerrar
-        </button>
-        <button type="button" className="btn btn-primary btn-sm" onClick={submit}>
-          Enviar
-        </button>
-      </div>
-    </FormDialog>
+    <DocumentEmailDialog
+      title="Mandar estado de cuenta"
+      recipientHint="Se proponen los correos de facturación, el general y el del contacto principal del cliente."
+      attachmentHint="Se adjunta el estado de cuenta del periodo en PDF."
+      fetchRecipients={fetchRecipients}
+      sendEmail={(body) => sendStatement(clientId, { from, to }, body)}
+      onClose={onClose}
+    />
   );
 }
 
@@ -108,7 +81,7 @@ export default function StatementPage({ initialClientId }: { initialClientId: st
         </ul>
       </div>
       <PageTitle title={statement ? `Estado de cuenta · ${statement.client.name}` : "Estado de cuenta"} />
-      {sending && <SendDialog clientId={clientId} period={{ from, to }} onClose={() => setSending(false)} />}
+      {sending && <SendDialog clientId={clientId} from={from} to={to} onClose={() => setSending(false)} />}
       <div className="flex flex-wrap items-end gap-3 text-sm">
         <label className="flex flex-col gap-1">
           <span className="font-medium">Cliente</span>

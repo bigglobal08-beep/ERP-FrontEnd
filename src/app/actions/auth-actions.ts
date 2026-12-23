@@ -34,12 +34,15 @@ export async function changeOwnPassword(data: {
   currentPassword: string;
   newPassword: string;
 }) {
-  return runAction(() =>
-    apiRequest<null>("PATCH", "/admin/auth/me/password", {
+  const res = await runAction(() =>
+    apiRequest<{ token: string }>("PATCH", "/admin/auth/me/password", {
       body: {
         currentPassword: data.currentPassword,
         newPassword: data.newPassword,
       },
     }),
   );
+  // Las demás sesiones se cierran; ésta sigue con el token nuevo, que no llega al navegador
+  if (res.success && res.data?.token) await setSessionCookie(res.data.token);
+  return { ...res, data: undefined };
 }

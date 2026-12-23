@@ -1,22 +1,36 @@
 "use client";
 
-import { useState } from "react";
-import { returnShipment } from "@/app/actions/sales-actions";
+import { useEffect, useState } from "react";
+import { fetchReturnReasons, returnShipment } from "@/app/actions/sales-actions";
 import FormDialog from "@/components/ui/modal/FormDialog";
 import { modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import type { IShipment } from "@/lib/sales/interface";
 
 /**
- * Devolución de cliente de un envío entregado: por partida, cantidad (o series) que regresa, quién la recibió y
- * el motivo. Entra a Cuarentena para inspeccionarse.
+ * Devolución de cliente de un envío entregado: por partida, cantidad (o series) que regresa y su motivo (de
+ * Configuración de Ventas). Entra a Cuarentena para inspeccionarse.
  */
 export default function ReturnDialog({ shipment, onDone, onClose }: { shipment: IShipment; onDone: () => void; onClose: () => void }) {
   const lines = shipment.lines.filter((line) => line.quantity - line.returnedQuantity > 0);
   const [quantities, setQuantities] = useState<Record<string, string>>({});
   const [serials, setSerials] = useState<Record<string, string[]>>({});
-  const [reason, setReason] = useState("");
+  // Motivo de cada partida (id) y los que se pueden elegir (null = cargando)
+  const [reasonIds, setReasonIds] = useState<Record<string, string>>({});
+  const [reasons, setReasons] = useState<{ id: string; name: string }[] | null>(null);
   const [notes, setNotes] = useState("");
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    let alive = true;
+    void fetchReturnReasons().then((res) => {
+      if (!alive) return;
+      setReasons(res.data ?? []);
+      if (!res.success) setError(res.message);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const toggleSerial = (lineId: string, serial: string, checked: boolean) =>
     setSerials((current) => ({
@@ -39,12 +53,12 @@ export default function ReturnDialog({ shipment, onDone, onClose }: { shipment: 
     if (!body.length) return setError("Indica lo que regresa.");
     const over = body.find((line) => line.quantity > line.left);
     if (over) return setError(`Una partida rebasa lo que se puede devolver (${over.left}).`);
-    if (reason.trim().length < 3) return setError("Escribe el motivo.");
+    const missing = lines.find((line) => body.some((item) => item.shipmentLineId === line.id) && !reasonIds[line.id]);
+    if (missing) return setError(`Elige el motivo de ${missing.description}.`);
     const res = await withLoading(
       returnShipment(shipment.id, {
-        reason: reason.trim(),
         notes: notes.trim() || null,
-        lines: body.map((line) => ({ shipmentLineId: line.shipmentLineId, quantity: line.quantity, ...("serials" in line && { serials: line.serials }) })),
+        lines: body.map((line) => ({ shipmentLineId: line.shipmentLineId, reasonId: reasonIds[line.shipmentLineId], quantity: line.quantity, ...("serials" in line && { serials: line.serials }) })),
       }),
       "Guardando...",
     );
@@ -66,11 +80,13 @@ export default function ReturnDialog({ shipment, onDone, onClose }: { shipment: 
               <th className="text-right">Entregado</th>
               <th className="text-right">Devuelto</th>
               <th className="w-40">Regresa</th>
+              <th className="min-w-48">Motivo</th>
             </tr>
           </thead>
           <tbody>
             {lines.map((line) => {
               const left = line.quantity - line.returnedQuantity;
+              const comesBack = line.serials.length ? (serials[line.id] ?? []).length > 0 : Number(quantities[line.id] || 0) > 0;
               return (
                 <tr key={line.id}>
                   <td className="text-base-content/60 text-right tabular-nums">{line.lineNumber ?? "-"}</td>
@@ -110,6 +126,22 @@ export default function ReturnDialog({ shipment, onDone, onClose }: { shipment: 
                       />
                     )}
                   </td>
+                  <td>
+                    <select
+                      className="select select-xs w-full"
+                      aria-label={`Motivo de ${line.description}`}
+                      value={reasonIds[line.id] ?? ""}
+                      disabled={!comesBack || !reasons}
+                      onChange={(event) => setReasonIds((current) => ({ ...current, [line.id]: event.target.value }))}
+                    >
+                      <option value="">{reasons ? "Elige el motivo" : "Cargando…"}</option>
+                      {(reasons ?? []).map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.name}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
                 </tr>
               );
             })}
@@ -118,10 +150,6 @@ export default function ReturnDialog({ shipment, onDone, onClose }: { shipment: 
       </div>
       <div className="mb-3 grid gap-3">
         <p className="text-base-content/60 text-sm">Recibió: queda registrado a tu nombre.</p>
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Motivo *</span>
-          <textarea className="textarea textarea-sm w-full" rows={2} maxLength={300} value={reason} onChange={(event) => setReason(event.target.value)} />
-        </label>
         <label className="flex flex-col gap-1 text-sm">
           <span className="font-medium">Notas</span>
           <input className="input input-sm w-full" maxLength={300} value={notes} onChange={(event) => setNotes(event.target.value)} />

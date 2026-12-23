@@ -4,11 +4,11 @@ import { Mail } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { ActionResponse } from "@/lib/definitions";
+import type { DocumentEmailInput, IDocumentEmailInfo, IFilledEmailTemplate } from "@/lib/emailTemplates/interface";
 import ConditionalRender from "@/components/ui/ConditionalRender";
 import FormDialog from "@/components/ui/modal/FormDialog";
 import { modalConfirm, modalSuccess, withLoading } from "@/components/ui/modal/modal";
 
-export type EmailInput = { to: string[]; cc: string[]; message: string | null };
 const split = (value: string) => value.split(/[,;\s]+/).map((item) => item.trim()).filter(Boolean);
 const EMAIL = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
 
@@ -16,8 +16,8 @@ export default function DocumentEmailDialog({ title, recipientHint, attachmentHi
   title: string;
   recipientHint: string;
   attachmentHint: string;
-  fetchRecipients: () => Promise<ActionResponse<{ configured: boolean; to: string[] }>>;
-  sendEmail: (body: EmailInput) => Promise<ActionResponse<unknown>>;
+  fetchRecipients: () => Promise<ActionResponse<IDocumentEmailInfo>>;
+  sendEmail: (body: DocumentEmailInput) => Promise<ActionResponse<unknown>>;
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -26,7 +26,10 @@ export default function DocumentEmailDialog({ title, recipientHint, attachmentHi
   const [configured, setConfigured] = useState(false);
   const [to, setTo] = useState("");
   const [cc, setCc] = useState("");
-  const [message, setMessage] = useState("");
+  const [templates, setTemplates] = useState<IFilledEmailTemplate[]>([]);
+  const [selected, setSelected] = useState(0);
+  const [subject, setSubject] = useState("");
+  const [body, setBody] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -37,6 +40,10 @@ export default function DocumentEmailDialog({ title, recipientHint, attachmentHi
       if (!res.success || !res.data) return setError(res.message);
       setConfigured(res.data.configured);
       setTo(res.data.to.join(", "));
+      // La predeterminada viene primero, ya llena con los datos del documento
+      setTemplates(res.data.templates);
+      setSubject(res.data.templates[0]?.subject ?? "");
+      setBody(res.data.templates[0]?.body ?? "");
     }).catch(() => {
       if (!active) return;
       setLoading(false);
@@ -45,6 +52,15 @@ export default function DocumentEmailDialog({ title, recipientHint, attachmentHi
     return () => { active = false; };
   }, [fetchRecipients]);
 
+  const chooseTemplate = async (index: number) => {
+    const current = templates[selected];
+    const edited = subject !== current.subject || body !== current.body;
+    if (edited && !(await modalConfirm("Cambiaste el asunto o el mensaje. ¿Reemplazarlos con los de la plantilla?"))) return;
+    setSelected(index);
+    setSubject(templates[index].subject);
+    setBody(templates[index].body);
+  };
+
   const submit = async () => {
     if (loading || sending || !configured) return;
     setError("");
@@ -52,10 +68,11 @@ export default function DocumentEmailDialog({ title, recipientHint, attachmentHi
     if (!toList.length) return setError("Escribe al menos un correo.");
     const bad = [...toList, ...ccList].find((item) => !EMAIL.test(item));
     if (bad) return setError(`Correo inválido: ${bad}`);
+    if (!subject.trim() || !body.trim()) return setError("Escribe el asunto y el mensaje.");
     setSending(true);
     try {
       if (!(await modalConfirm(`¿Enviar el documento a ${toList.join(", ")}${ccList.length ? ` con copia a ${ccList.join(", ")}` : ""}?`))) return;
-      const res = await withLoading(sendEmail({ to: toList, cc: ccList, message: message.trim() || null }), "Enviando...");
+      const res = await withLoading(sendEmail({ to: toList, cc: ccList, subject: subject.trim(), body: body.trim() }), "Enviando...");
       if (!res.success) {
         setError(res.message);
         router.refresh();
@@ -83,9 +100,26 @@ export default function DocumentEmailDialog({ title, recipientHint, attachmentHi
           <span className="font-medium">Con copia</span>
           <input className="input input-sm w-full" disabled={sending} value={cc} onChange={(event) => setCc(event.target.value)} />
         </label>
+        <ConditionalRender cond={templates.length > 1}>
+          <label className="flex flex-col gap-1">
+            <span className="font-medium">Plantilla</span>
+            <select className="select select-sm w-full" disabled={sending} value={selected} onChange={(event) => chooseTemplate(Number(event.target.value))}>
+              {templates.map((item, index) => (
+                <option key={item.id ?? "system"} value={index}>
+                  {item.name}
+                  {item.isDefault ? " (predeterminada)" : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+        </ConditionalRender>
         <label className="flex flex-col gap-1">
-          <span className="font-medium">Mensaje</span>
-          <textarea className="textarea textarea-sm w-full" disabled={sending} rows={3} maxLength={2000} value={message} onChange={(event) => setMessage(event.target.value)} />
+          <span className="font-medium">Asunto *</span>
+          <input className="input input-sm w-full" disabled={loading || sending} maxLength={200} value={subject} onChange={(event) => setSubject(event.target.value)} />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="font-medium">Mensaje *</span>
+          <textarea className="textarea textarea-sm w-full" disabled={loading || sending} rows={8} maxLength={5000} value={body} onChange={(event) => setBody(event.target.value)} />
         </label>
         <p className="text-base-content/60 text-xs">{attachmentHint}</p>
       </div>

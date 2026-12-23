@@ -24,7 +24,7 @@ const employeeDetail = ({ employeeNumber, position }: NonNullable<ITenantMe["emp
 
 // Igual que AppShell, pero con el menú de módulos de la empresa y sin los accesos del admin
 export default async function TenantShell({ children }: { children: ReactNode }) {
-  const { profile, user, employee, suggestPassword, company, modules, branches, currentBranchId, theme } = await getCurrentTenant();
+  const { profile, user, employee, suggestPassword, company, modules, branches, currentBranchId, theme, palette } = await getCurrentTenant();
 
   // Empleado sin usuario: layout simple, sin el menú del ERP ni el selector de sucursal. Su portal va en la barra
   // (en pantallas chicas, en el menú del avatar)
@@ -51,7 +51,7 @@ export default async function TenantShell({ children }: { children: ReactNode })
               profileLabel="Mi perfil"
               portalLinks={!!employee}
             />
-            <ThemeToggle saved={theme} />
+            <ThemeToggle saved={theme} savedPalette={palette ?? null} />
           </div>
         </nav>
         <main className="min-h-0 min-w-0 overflow-y-auto p-3 md:p-6 flex-1">{children}</main>
@@ -100,6 +100,7 @@ export default async function TenantShell({ children }: { children: ReactNode })
           branches={branches ?? []}
           currentBranchId={currentBranchId ?? null}
           theme={theme}
+          palette={palette ?? null}
           portal={!!employee}
           bell
           help={<HelpLauncher access={docAccessOf(modules, user.role === "owner")} />}

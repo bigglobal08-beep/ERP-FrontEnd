@@ -1,6 +1,7 @@
 "use server";
 
 import { apiRequest, pathId, runAction } from "@/lib/api";
+import type { DocumentEmailInput } from "@/lib/emailTemplates/interface";
 import type { FleetKind, IFleetCatalogs, IFleetOption, IFleetRecord, IFleetSettings } from "@/lib/fleet/interface";
 import type { IAvailableCargo, IExitCoverage, ITrip, ITripDetail, ITripInput, IWaybill, IWaybillCheck, IWaybillEmailInfo, IWaybillSettings, TripAction, TripCargoSource } from "@/lib/fleet/trips";
 import { MAX_IMPORT_FILE_BYTES, XLSX_TYPE, type IImportSummary } from "@/lib/import/interface";
@@ -126,7 +127,7 @@ export async function fetchWaybillEmailInfo(id: string) {
   return runAction(() => apiRequest<IWaybillEmailInfo>("GET", `${WAYBILLS}/${pathId(id)}/email`));
 }
 
-export async function sendWaybillEmail(id: string, body: { to: string[]; cc: string[]; message: string | null; acknowledgeGrouped?: boolean }) {
+export async function sendWaybillEmail(id: string, body: DocumentEmailInput & { acknowledgeGrouped?: boolean }) {
   return runAction(() => apiRequest<unknown>("POST", `${WAYBILLS}/${pathId(id)}/email`, { body }), revalidate);
 }
 

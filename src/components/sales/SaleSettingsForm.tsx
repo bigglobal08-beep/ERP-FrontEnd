@@ -40,11 +40,16 @@ const schema = z
       )
       .min(1, "Agrega al menos una forma de envío")
       .max(30),
+    returnReasons: z
+      .array(z.object({ id: z.string(), name: z.string().trim().min(3, "Mínimo 3 caracteres").max(80, "Máximo 80 caracteres"), active: z.boolean() }))
+      .min(1, "Agrega al menos un motivo")
+      .max(50),
   })
   .superRefine((values, ctx) => {
     if (values.shippingMethods.filter((item) => item.isDefault).length > 1) {
       ctx.addIssue({ code: "custom", path: ["shippingMethods"], message: "Solo una forma de envío puede ser la predeterminada" });
     }
+    if (!values.returnReasons.some((item) => item.active)) ctx.addIssue({ code: "custom", path: ["returnReasons"], message: "Deja al menos un motivo activo" });
     if (!values.shippingMethods.some((item) => item.active)) ctx.addIssue({ code: "custom", path: ["shippingMethods"], message: "Deja al menos una activa" });
   });
 type Values = z.input<typeof schema>;
@@ -74,6 +79,7 @@ export default function SaleSettingsForm({
       serviceInvoicing: settings.serviceInvoicing ?? "on_done",
       clientWithholdingsOn: settings.clientWithholdingsOn ?? "services",
       shippingMethods: settings.shippingMethods.map((item) => ({ ...item })),
+      returnReasons: (settings.returnReasons ?? []).map((item) => ({ ...item })),
     },
   });
   const showError = useActionError(methods.setError);
@@ -84,6 +90,7 @@ export default function SaleSettingsForm({
         ...values,
         defaultPriceList: values.defaultPriceList || null,
         shippingMethods: values.shippingMethods.map(({ id, ...item }) => ({ ...item, ...(id && { id }) })),
+        returnReasons: values.returnReasons.map(({ id, ...item }) => ({ ...item, ...(id && { id }) })),
       }),
       "Guardando configuración...",
     );
@@ -184,6 +191,31 @@ export default function SaleSettingsForm({
                 label: "Predeterminada",
                 className: "w-32",
                 render: (path) => <FieldBoolean<Values> name={`${path}.isDefault` as "shippingMethods.0.isDefault"} label="Sí" variant="toggle" />,
+              },
+            ]}
+          />
+          <FieldOne2many<Values>
+            name="returnReasons"
+            numbered={false}
+            label="Motivos de devolución"
+            hint="Se eligen por partida al registrar una devolución del cliente. Uno que ya se usó se archiva (Activo), no se quita."
+            variant="grid"
+            addLabel="Agregar motivo"
+            emptyText="Sin motivos."
+            max={50}
+            newRow={() => ({ id: "", name: "", active: true })}
+            columns={[
+              {
+                key: "name",
+                label: "Motivo *",
+                className: "min-w-64",
+                render: (path) => <FieldText<Values> name={`${path}.name` as "returnReasons.0.name"} maxLength={80} placeholder="Ej. Medida incorrecta" />,
+              },
+              {
+                key: "active",
+                label: "Activo",
+                className: "w-24",
+                render: (path) => <FieldBoolean<Values> name={`${path}.active` as "returnReasons.0.active"} label="Sí" variant="toggle" />,
               },
             ]}
           />

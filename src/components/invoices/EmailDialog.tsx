@@ -2,17 +2,18 @@
 
 import { useCallback } from "react";
 import { fetchEmailRecipients, sendDocumentEmail } from "@/app/actions/invoices-actions";
-import DocumentEmailDialog, { type EmailInput } from "@/components/ui/email/DocumentEmailDialog";
+import DocumentEmailDialog from "@/components/ui/email/DocumentEmailDialog";
+import type { DocumentEmailInput } from "@/lib/emailTemplates/interface";
 import type { EmailTarget, IDocumentEmail } from "@/lib/invoices/interface";
 
 const dateTime = (value: string) => new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Mexico_City" }).format(new Date(value));
 
 export function EmailDialog({ target: { kind, id }, title, onClose }: { target: EmailTarget; title: string; onClose: () => void }) {
   const fetchRecipients = useCallback(() => fetchEmailRecipients({ kind, id }), [kind, id]);
-  const sendEmail = useCallback((body: EmailInput) => sendDocumentEmail({ kind, id }, body), [kind, id]);
+  const sendEmail = useCallback((body: DocumentEmailInput) => sendDocumentEmail({ kind, id }, body), [kind, id]);
   return <DocumentEmailDialog title={title} onClose={onClose} fetchRecipients={fetchRecipients} sendEmail={sendEmail}
     recipientHint="Se proponen los correos de facturación, el general y el del contacto principal del cliente."
-    attachmentHint="Se adjuntan el PDF y el XML timbrados." />;
+    attachmentHint="Al final del correo se agrega el resumen del comprobante. Se adjuntan el PDF y el XML timbrados." />;
 }
 
 /** Bitácora de envíos por correo del documento. */
