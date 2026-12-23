@@ -4,9 +4,68 @@ Front del ERP multiempresa: panel del administrador (`admin.<BASE_DOMAIN>`) y ap
 
 ## Estado actual y pendientes
 
-Actualizado: **22/12/2026**.
+Actualizado: **23/12/2026**.
 
-**Criterio de lectura:** este resumen reúne el estado vigente al cierre del 22/12/2026. Las entradas de la bitácora conservan el historial; sus listas antiguas pueden mencionar como pendientes funciones implementadas después. Implementado no significa validado en navegador, con servicios reales o desplegado.
+**Criterio de lectura:** este resumen reúne el estado vigente al cierre del 23/12/2026. Las entradas de la bitácora conservan el historial; sus listas antiguas pueden mencionar como pendientes funciones implementadas después. Implementado no significa validado en navegador, con servicios reales o desplegado.
+
+### Progreso 23/12/2026
+
+- [x] **Plantillas de correo** (Ajustes → Plantillas de correo): varias por tipo de documento, una predeterminada y la Original del sistema; al enviar se elige plantilla y se retocan asunto y mensaje. Permiso «Administrar plantillas de correo» en la Configuración de Ventas, Compras, Facturación y Flota.
+- [x] **Apariencia en el perfil**: cada usuario elige la suya y queda guardada en su cuenta.
+- [x] **Motivos de devolución** por partida, configurables en Ventas.
+- [x] **Números por etapa y marcas de trámites ligados** en las listas de documentos (observación del comité).
+- [x] **Aviso de carga inicial repetida** al importar existencias.
+- [x] **GI Administración**: límite de intentos y cierre de sesiones al cambiar la contraseña.
+- [x] **PDF comercial**: cotización, pedido y orden de compra con logo, color, partidas, condiciones y firma; «Ver PDF» y descargar en la ficha. Logo y color también en facturas, pagos, estados de cuenta y Carta Porte (los datos fiscales no cambian).
+- [x] **Documentos propios** (Ajustes → Formatos de documentos): garantías, pagarés, contratos y otros, por bloques, con variables, importe en letra y datos por capturar. Se generan desde cliente, venta, envío, factura o compra.
+
+**Validación:** `tsc` en ambos repos y ESLint de los archivos del front. Pasaron las suites que corrió el desarrollador hasta los números por etapa (ventas, compras, inventario, facturas y facturas de proveedor; Flota no se volvió a correr después de ese cambio). El PDF comercial y los documentos propios tienen pruebas unitarias aprobadas y casos de integración **sin correr**. Nada del 23/12 tiene resultado registrado en navegador.
+
+**Decidido el 23/12 (comité)**
+
+- Salida: mínimo el **04/01/2027**. Hasta entonces, solo correcciones; los PDF fueron la excepción acordada.
+- La empresa del piloto **empieza de cero**: solo se importa el catálogo de productos, sin existencias ni costos; los precios se definen nuevos.
+- Los certificados del SAT (GI y piloto) se esperan antes del 2 de enero. Si no llegan, el piloto factura en el sistema actual.
+- Infraestructura de producción y GI Administración: Jetro.
+- El desarrollador corre `npm test` una vez, antes del commit.
+
+### Pendientes para salir a producción
+
+**Pruebas en navegador**, en este orden (se marcan al pasar):
+
+- [ ] **1. PDF y documentos propios**: subir logo y color; PDF de cotización, pedido, orden de compra (varias páginas, descuentos, USD, cancelada) y factura; garantía en un envío con series; pagaré desde un cliente; vendedor con precios ocultos no ve los PDF.
+- [ ] **2. Ciclo de venta completo**: cotización → correo con plantilla → confirmar → surtir → revisar → entregar → facturar (pruebas) → cobrar; devolución con motivo y nota de crédito.
+- [ ] **3. Ciclo de compra completo**: cotización → orden → recibir → acomodar → factura de proveedor → programar y pagar.
+- [ ] **4. Listas**: números por etapa y marcas de trámites ligados, con un usuario de una sola sucursal.
+- [ ] **5. Usuarios**: permisos por acción, almacenes permitidos, apariencia en el perfil, «Olvidé mi contraseña» y sesión vencida.
+- [ ] **6. Empresa vacía**: arranque completo con la Guía de arranque, incluida la importación de productos y precios.
+- [ ] **7. Flota y Carta Porte** en SW pruebas, si entran en el piloto.
+
+**Desarrollo**
+
+- [ ] Correr la suite completa (`npm test`) y hacer el commit de los números por etapa, el PDF comercial y los documentos propios.
+- [ ] Preparar la plantilla de productos y la de precios cuando el archivo esté en `erpgama/productos`.
+- [ ] Quitar `ERP-Backend/_to_delete` del repositorio.
+
+**Comité**
+
+- [ ] Precios de venta antes del 30/12: número y nombre de las listas, la predeterminada y el descuento máximo. Un producto sin precio ni costo se puede vender a cualquier precio sin autorización: cargar los precios antes de abrir ventas.
+- [ ] Decidir si Carta Porte entra en el piloto, si una factura confirmada regresa a borrador y qué campos de Ventas se restringen.
+- [ ] Revisar la condición predeterminada de la cotización de venta y los textos legales de garantía, pagaré y contrato con su abogado o contador.
+
+**Jetro**
+
+- [ ] Base de producción propia, respaldos con restauración probada y servidor; «Olvidé mi contraseña» en GI Administración.
+
+### Idea: diseñador visual de formatos (después del arranque)
+
+Propuesta del 23/12/2026, sin fecha y sin programar. Lienzo del tamaño del papel (carta, media carta, oficio, ticket, etiqueta o medida libre) donde el usuario arrastra los elementos que ofrece cada módulo: logo, emisor, cliente, folio, renglones, totales, QR, textos, líneas e imágenes.
+
+- **Zonas**: encabezado y pie fijos, y en medio una que crece con los renglones y pasa de página; lo que va después de la tabla se recorre.
+- **Fiscales**: no deja guardar un formato sin los datos obligatorios del SAT.
+- **Complementa a los bloques**, no los reemplaza: contratos y pagarés siguen por bloques; el lienzo es para facturas, tickets, etiquetas, remisiones y preimpresos.
+- **Etapas**: 1) editor con papel, zonas y renglones, en cotización y pedido; 2) etiquetas y tickets con código de barras; 3) factura y Carta Porte.
+- [ ] El comité junta los formatos que quiere imprimir y sus medidas de papel.
 
 ### Progreso 22/12/2026
 
@@ -19,19 +78,6 @@ Actualizado: **22/12/2026**.
 - [x] **Renglones de venta** (front): la columna Lista muestra solo el nombre; el precio y la cantidad mínima se ven al abrir la lista.
 
 **Validación:** `tsc` en ambos repos y ESLint de los archivos del front. Las pruebas en navegador siguen en curso (desarrollador y comité); las suites de integración nuevas no tienen resultado registrado.
-
-### Por planificar el 23/12/2026 (comité, 22/12)
-
-Nada de esto está programado. Respuestas dadas al comité como propuesta; falta confirmar lo marcado.
-
-- [ ] **Surtido y envíos**: número de documentos pendientes en las pestañas «Por surtir» (pedidos con algo por surtir) y «En proceso» (envíos sin entregar ni rechazar), de la sucursal actual y los almacenes permitidos, sin los filtros de la lista.
-- [ ] **Ajustes → Plantillas de correo** (tarjeta nueva), con base en el motor de RH (`helpers/employee-emails.ts`: variables, vista previa, correo de prueba):
-  - Varias plantillas con nombre por tipo de documento (cotización, pedido, orden de compra, factura, pago, Carta Porte…), una por defecto en cada tipo y una inicial del sistema.
-  - En el asistente de correo: abre con la de por defecto llena, selector con las de ese tipo, asunto y mensaje editables solo para ese envío; pregunta antes de reemplazar lo escrito.
-  - Los envíos automáticos usan la de por defecto. Esta no se archiva ni elimina sin elegir otra.
-- [ ] **Ajustes → Generador de documentos** (tarjeta nueva), con base en `helpers/document-templates.ts` y `helpers/document-pdf.ts`: documentos nuevos por módulo (carta de garantía, contrato, pagaré…) y personalizar cotización y orden de compra (logo, colores, textos, columnas). Factura y Carta Porte: solo logo, colores y notas; los datos fiscales no se tocan. Se arma por bloques, no es un diseñador libre.
-- [ ] **Orden propuesto**: pestañas → plantillas de correo de Ventas, Compras y Facturación → formato de cotización y orden de compra → documentos nuevos.
-- [ ] **Por confirmar con el comité**: qué documentos nuevos primero (3 a 5 ejemplos reales), quién edita las plantillas (dueño o también usuarios con permiso) y si RH conserva su pantalla (propuesta: sí, por ahora).
 
 **Decidido el 22/12:** enviar una cotización u orden por correo no cambia su estado; «Marcar como enviada» sigue aparte. Son dos acciones de permisos distintas (`email` y `send`).
 
@@ -184,16 +230,16 @@ Actualizado: **21/12/2026, 12:40**. Implementado no significa validado: nada de 
 - [x] Mostrar las retenciones del cliente en los renglones nuevos del pedido antes de guardar.
 - [ ] Definir con el comité los permisos por campo pendientes; decidir el tratamiento del saldo de facturas con cancelación solicitada.
 - [ ] **Carta Porte** (submódulo premium de Flota): implementada de punta a punta; falta validarla con SW y en navegador (ver Punto de reanudación). Evidencia de entrega y KPI siguen en la planificación.
-- [ ] **Apariencia:** guardar la plantilla por empresa en el back (hoy solo en el navegador); decidir si Zephyr pasa a ser la predeterminada; revisar pantallas con colores fijos; ¿más plantillas o color de marca?
+- [ ] **Apariencia** (ya se guarda por usuario): decidir si Zephyr pasa a ser la predeterminada; revisar pantallas con colores fijos; ¿más plantillas o color de marca?
 - [ ] **Arcade:** revisar en navegador el tamaño (letra base de 19 px por VT323: todo crece un poco), tablas anchas y menú lateral, y el modo claro (sin referencia en el sitio).
 - [ ] **Condiciones de pago:** confirmar la regla de una factura de proveedor con varias O.C. de condiciones distintas (hoy toma las de la primera); decidir si los días de crédito también se pactan por O.C.
 - [ ] **Historial del producto:** confirmar si «fecha de factura (empresa)» es la fecha del CFDI del proveedor (implementado) o la fecha en que la empresa la registró; ¿paginar más allá de los últimos 100?
 - [ ] **Almacenes permitidos:** confirmar la regla por sucursal (sin elegir = todos los de esa sucursal) o si debe ser «sin acceso».
 - [ ] **Atribución por sesión:** los campos `stockKeeperPositionIds` / `stockKeeperUserPositions` de la configuración de Inventario quedaron sin uso (se pueden retirar del back cuando se confirme el cambio).
 - [ ] Confirmar el catálogo de **tipos de licencia federal** (A–F) que se usa en Choferes; los demás catálogos se tomaron de los catálogos de Carta Porte.
-- [ ] Cerrar el manual de usuario de Facturación; marca de agua para CFDI de pruebas, personalización de PDFs y folio inicial por serie.
-- [ ] **Siguiente (desarrollo):** «Olvidé mi contraseña» y límite de intentos en el login de GI Administración; guías interactivas sobre la pantalla; manual paso a paso de Recursos humanos; figura 03 de Carta Porte según lo que responda SW.
-- [ ] Login del admin (GI): sin «Olvidé mi contraseña» ni límite de intentos (por ahora lo restablece otro administrador).
+- [ ] Cerrar el manual de usuario de Facturación; marca de agua en CFDI timbrados en SW pruebas y folio inicial por serie. (La personalización de PDF quedó el 23/12.)
+- [ ] **Siguiente (desarrollo):** «Olvidé mi contraseña» en GI Administración (Jetro); guías interactivas sobre la pantalla; manual paso a paso de Recursos humanos; figura 03 de Carta Porte según lo que responda SW.
+- [ ] Login del admin (GI): sin «Olvidé mi contraseña» (lo restablece otro administrador). El límite de intentos quedó el 23/12.
 - [ ] Pendientes heredados: filtros favoritos, compras por empaque/unidad de compra y kardex avanzado. (Cierre de sesiones y «Olvidé mi contraseña» quedaron el 21/12.)
 - [ ] Cobro del ERP a las empresas con Stripe: definir primero el modelo comercial. Es distinto del timbrado fiscal del tenant.
 
@@ -857,6 +903,20 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 - [ ] Probar en navegador: sesión vencida (borrar la cookie de sesión y guardar; y abrir una pantalla), servidor detenido, retenciones, aviso del viaje y Documentación con un usuario que no sea el dueño.
 - [ ] Que RH y el comité revisen los artículos.
+
+### 23/12/2026: plantillas de correo, números por etapa, PDF comercial y documentos propios
+
+- **Plantillas de correo** (`components/settings/emailTemplates/`, `components/ui/email/DocumentEmailDialog.tsx`): pantalla en Ajustes y selector al enviar.
+- **Apariencia** en `/app/profile/appearance`; la ruta anterior redirige.
+- **Listas de documentos** (`components/ui/documents/StageTabs.tsx`, `RelationBadges.tsx`, `components/ui/CountBadge.tsx`, `lib/documents/`): números por etapa y marcas de trámites ligados, genéricos.
+- **PDF comercial**: `components/ui/documents/OrderPdfButtons.tsx`; las rutas `sales/download` y `purchases/download` aceptan `kind=pdf&id=` y `download=1`.
+- **Formatos de documentos** (`/app/settings/document-formats`): pestañas «Cotizaciones, pedidos y órdenes» (`components/settings/documentFormats/`) y «Documentos propios» (`components/settings/documentDesigner/`). La vista previa se pide 0.9 s después de dejar de escribir.
+- **Generar documento**: `components/ui/documents/DocumentGenerator.tsx` en el título de la ficha; aparece solo si hay documentos activos. `apiDownload` acepta un body y entonces va por POST.
+- **Documentación**: artículos «Formatos de documentos» y «Documentos propios».
+
+**Pendientes**
+
+- [ ] Probar en navegador lo anterior (ver «Pendientes para salir a producción»).
 
 ## Getting Started
 
