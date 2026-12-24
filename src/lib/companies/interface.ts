@@ -46,6 +46,23 @@ export interface ICompany {
   updatedAt: string;
 }
 
+/** Usuario dueño de la empresa (permiso update.companies.owner). */
+export interface ICompanyOwner {
+  id: string;
+  name: string;
+  email: string;
+  // Tiene una contraseña temporal sin cambiar
+  mustChangePassword: boolean;
+  // null: no es temporal o no vence
+  temporaryPasswordExpiresAt: string | null;
+  passwordChangedAt: string | null;
+  // null: nunca ha entrado
+  lastLoginAt: string | null;
+}
+
+/** Solo lo que cambia; el back pide al menos uno. */
+export type UpdateCompanyOwnerInput = { name?: string; email?: string };
+
 export type CreateCompanyInput = {
   tenant: string;
   nameCompany: string;

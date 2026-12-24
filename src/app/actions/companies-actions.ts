@@ -4,7 +4,9 @@ import { apiRequest, listQuery, pathId, runAction } from "@/lib/api";
 import type {
   CreateCompanyInput,
   ICompany,
+  ICompanyOwner,
   UpdateCompanyInput,
+  UpdateCompanyOwnerInput,
 } from "@/lib/companies/interface";
 import type {
   AssignCompanyModule,
@@ -49,6 +51,36 @@ export async function deleteCompany(id: string, reasonDelete: string) {
       apiRequest<unknown>("DELETE", `/admin/companies-clients/${pathId(id)}`, {
         body: { reasonDelete },
       }),
+    revalidate,
+  );
+}
+
+// ---- Usuario dueño: permiso update.companies.owner (aparte de companies-clients.update) ----
+
+export async function fetchCompanyOwner(id: string) {
+  return runAction(() =>
+    apiRequest<ICompanyOwner>("GET", `/admin/companies-clients/${pathId(id)}/owner`),
+  );
+}
+
+export async function updateCompanyOwner(id: string, data: UpdateCompanyOwnerInput) {
+  return runAction(
+    () =>
+      apiRequest<ICompanyOwner>("PATCH", `/admin/companies-clients/${pathId(id)}/owner`, {
+        body: data,
+      }),
+    revalidate,
+  );
+}
+
+/** La contraseña temporal llega una sola vez, en dataExtra.temporaryPassword. */
+export async function resetCompanyOwnerPassword(id: string) {
+  return runAction(
+    () =>
+      apiRequest<ICompanyOwner>(
+        "POST",
+        `/admin/companies-clients/${pathId(id)}/owner/reset-password`,
+      ),
     revalidate,
   );
 }

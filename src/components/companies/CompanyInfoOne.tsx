@@ -10,7 +10,7 @@ import { modalPrompt, modalSuccess, withLoading } from "@/components/ui/modal/mo
 import PageTitle from "@/components/ui/PageTitle";
 import StateMessage from "@/components/ui/StateMessage";
 import useActionError from "@/hooks/useActionError";
-import type { ICompany } from "@/lib/companies/interface";
+import type { ICompany, ICompanyOwner } from "@/lib/companies/interface";
 import type {
   ICompanyModule,
   ICompanyModuleAssigned,
@@ -19,6 +19,7 @@ import SwSapienSettings from "@/components/settings/SwSapienSettings";
 import type { BillingActions, ISwSapienSettings } from "@/lib/swSapien/interface";
 import CompanyForm from "./CompanyForm";
 import CompanyModulesAssign from "./CompanyModulesAssign";
+import CompanyOwnerForm from "./CompanyOwnerForm";
 
 export default function CompanyInfoOne({
   company,
@@ -30,6 +31,7 @@ export default function CompanyInfoOne({
   canDelete,
   canReadCatalog,
   billing,
+  owner,
 }: {
   company: ICompany;
   baseDomain: string;
@@ -47,10 +49,12 @@ export default function CompanyInfoOne({
     canUpdate: boolean;
     actions: BillingActions;
   } | null;
+  // null = sin permiso update.companies.owner (no se muestra la sección)
+  owner: { data: ICompanyOwner | null; error?: string } | null;
 }) {
   const router = useRouter();
   const showError = useActionError();
-  const [section, setSection] = useState<"data" | "modules" | "billing">("data");
+  const [section, setSection] = useState<"data" | "modules" | "billing" | "owner">("data");
 
   const handleDelete = async () => {
     const reason = await modalPrompt(
@@ -91,7 +95,7 @@ export default function CompanyInfoOne({
         </ConditionalRender>
       </PageTitle>
 
-      <div className="join mb-4">
+      <div className="join mb-4 flex-wrap">
         <button
           type="button"
           className={`btn btn-sm join-item ${section === "data" ? "btn-neutral" : ""}`}
@@ -113,6 +117,15 @@ export default function CompanyInfoOne({
             onClick={() => setSection("billing")}
           >
             Facturación
+          </button>
+        </ConditionalRender>
+        <ConditionalRender cond={!!owner}>
+          <button
+            type="button"
+            className={`btn btn-sm join-item ${section === "owner" ? "btn-neutral" : ""}`}
+            onClick={() => setSection("owner")}
+          >
+            Usuario administrador
           </button>
         </ConditionalRender>
       </div>
@@ -169,6 +182,16 @@ export default function CompanyInfoOne({
               actions={billing.actions}
               description={`Cuenta con la que ${company.nameCompany} factura a su cartera de clientes. Su dueño también puede configurarla en Ajustes › Timbrado fiscal.`}
             />
+          )}
+        </div>
+      )}
+
+      {owner && (
+        <div className={section === "owner" ? "" : "hidden"}>
+          {owner.data ? (
+            <CompanyOwnerForm companyId={company.id} owner={owner.data} />
+          ) : (
+            <StateMessage variant="error" message={owner.error ?? "No se pudo obtener al usuario administrador."} />
           )}
         </div>
       )}

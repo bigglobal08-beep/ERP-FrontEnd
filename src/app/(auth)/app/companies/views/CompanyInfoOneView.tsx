@@ -1,5 +1,6 @@
 import {
   fetchCompanyAssignedModules,
+  fetchCompanyOwner,
   findCompanyById,
 } from "@/app/actions/companies-actions";
 import {
@@ -25,11 +26,13 @@ export default async function CompanyInfoOneView({
 }) {
   const canReadCatalog = can(admin, "company-modules.read");
   const canListBilling = can(admin, "list.companies.billing");
-  const [company, assigned, catalog, billing] = await Promise.all([
+  const canManageOwner = can(admin, "update.companies.owner");
+  const [company, assigned, catalog, billing, owner] = await Promise.all([
     findCompanyById(id),
     fetchCompanyAssignedModules(id),
     canReadCatalog ? fetchCompanyModules() : null,
     canListBilling ? fetchCompanyBilling(id) : null,
+    canManageOwner ? fetchCompanyOwner(id) : null,
   ]);
 
   if (!company.success || !company.data) {
@@ -53,6 +56,12 @@ export default async function CompanyInfoOneView({
       canUpdate={can(admin, "companies-clients.update")}
       canDelete={can(admin, "companies-clients.delete")}
       canReadCatalog={canReadCatalog}
+      owner={
+        owner && {
+          data: owner.success ? (owner.data ?? null) : null,
+          error: owner.success ? undefined : owner.message,
+        }
+      }
       billing={
         billing && {
           settings: billing.success ? (billing.data ?? null) : null,
