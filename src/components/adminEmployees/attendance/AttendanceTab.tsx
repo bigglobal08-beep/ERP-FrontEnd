@@ -1,6 +1,5 @@
 "use client";
 
-import { Plus } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
@@ -146,6 +145,8 @@ export default function AttendanceTab({
   timeZone,
   canAdd,
   canVoid,
+  adding,
+  onCloseAdd,
 }: {
   days: IAttendanceDay[];
   total: number;
@@ -157,24 +158,18 @@ export default function AttendanceTab({
   timeZone: string;
   canAdd: boolean;
   canVoid: boolean;
+  // "Agregar checada" está en el encabezado de la pantalla
+  adding: boolean;
+  onCloseAdd: () => void;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState<IAttendanceDay | null>(null);
-  const [adding, setAdding] = useState(false);
   // Para mostrar el nombre del empleado filtrado
   const knownEmployees = [...new Map(days.map((day) => [day.employee.id, toEmployeeOption(day.employee)])).values()];
 
   return (
     <section>
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <AttendanceFilters filters={filters} range={range} knownEmployees={knownEmployees} />
-        {canAdd && (
-          <button type="button" className="btn btn-neutral btn-sm" onClick={() => setAdding(true)}>
-            <Plus className="size-4" />
-            Agregar checada
-          </button>
-        )}
-      </div>
+      <AttendanceFilters filters={filters} range={range} knownEmployees={knownEmployees} />
 
       <PendingSwap skeleton={<TableSkeleton columns={7} rows={8} />}>
         {error ? (
@@ -229,9 +224,9 @@ export default function AttendanceTab({
       {adding && (
         <ManualCheckDialog
           timeZone={timeZone}
-          onClose={() => setAdding(false)}
+          onClose={onCloseAdd}
           onDone={(day) => {
-            setAdding(false);
+            onCloseAdd();
             // Muestra el día como quedó
             setOpen(day);
             router.refresh();

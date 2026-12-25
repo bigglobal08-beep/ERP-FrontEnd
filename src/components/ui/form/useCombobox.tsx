@@ -19,6 +19,8 @@ type UseComboboxOptions = {
   selected?: string | null;
   // Permite crear lo escrito cuando no existe
   allowCreate?: boolean;
+  // Palabra antes de lo escrito cuando no está en la lista: Crear "X"
+  createLabel?: string;
   onSelect: (value: string) => void;
   maxItems?: number;
 };
@@ -32,6 +34,7 @@ export default function useCombobox({
   query,
   selected,
   allowCreate = true,
+  createLabel = "Crear",
   onSelect,
   maxItems = 50,
 }: UseComboboxOptions) {
@@ -107,7 +110,7 @@ export default function useCombobox({
               <>
                 <Plus className="size-4 shrink-0 opacity-60" />
                 <span>
-                  Crear <strong>&quot;{item.value}&quot;</strong>
+                  {createLabel} <strong>&quot;{item.value}&quot;</strong>
                 </span>
               </>
             ) : (

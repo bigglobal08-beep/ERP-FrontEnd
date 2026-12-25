@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { Plus } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import FormTabs from "@/components/ui/form/FormTabs";
+import PageTitle from "@/components/ui/PageTitle";
 import type { IDepartment, IPosition } from "@/lib/adminEmployees/interface";
 import type { ActionResponse } from "@/lib/definitions";
 import type { IModuleAccess } from "@/lib/tenantAuth/interface";
@@ -16,13 +18,19 @@ export default function DepartmentsScreen({
   positions,
   access,
   initialTab,
+  actions,
 }: {
   departments: ActionResponse<IDepartment[]>;
   positions: ActionResponse<IPosition[]>;
   access: IModuleAccess;
   initialTab?: string;
+  // Botones del encabezado que resuelve el servidor (Organigrama)
+  actions?: ReactNode;
 }) {
   const [tab, setTab] = useState<TabId>(initialTab === "positions" ? "positions" : "departments");
+
+  // Diálogo de alta abierto desde el encabezado: crea lo de la pestaña que se ve
+  const [creating, setCreating] = useState<TabId | null>(null);
 
   // La pestaña va en la URL sin navegar (no vuelve a pedir datos): sirve para recargar o compartir el enlace
   const changeTab = (id: string) => {
@@ -32,10 +40,19 @@ export default function DepartmentsScreen({
     window.history.replaceState(null, "", `?${params.toString()}`);
   };
 
-  const common = { canCreate: access.create, canUpdate: access.update, fieldAccess: access.fields };
+  const common = { canUpdate: access.update, fieldAccess: access.fields, onCloseCreate: () => setCreating(null) };
 
   return (
     <>
+      <PageTitle title="Departamentos">
+        {actions}
+        {access.create && (
+          <button type="button" className="btn btn-neutral btn-sm" onClick={() => setCreating(tab)}>
+            <Plus className="size-4" aria-hidden="true" />
+            {tab === "departments" ? "Nuevo departamento" : "Nuevo puesto"}
+          </button>
+        )}
+      </PageTitle>
       <FormTabs
         tabs={[
           { id: "departments", label: "Departamentos" },
@@ -45,10 +62,10 @@ export default function DepartmentsScreen({
         onChange={changeTab}
       />
       <div role="tabpanel" hidden={tab !== "departments"}>
-        <DepartmentsTab departments={departments} {...common} />
+        <DepartmentsTab departments={departments} creating={creating === "departments"} {...common} />
       </div>
       <div role="tabpanel" hidden={tab !== "positions"}>
-        <PositionsTab positions={positions} departments={departments.data ?? []} {...common} />
+        <PositionsTab positions={positions} departments={departments.data ?? []} creating={creating === "positions"} {...common} />
       </div>
     </>
   );

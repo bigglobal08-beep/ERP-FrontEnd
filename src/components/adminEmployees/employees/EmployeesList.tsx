@@ -1,6 +1,6 @@
 "use client";
 
-import { Lock, Network, TriangleAlert, Upload } from "lucide-react";
+import { Lock, Network, Plus, TriangleAlert, Upload } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -204,11 +204,16 @@ export default function EmployeesList({
             Carga masiva
           </button>
         )}
+        {/* En el encabezado y no junto a los filtros: ahí se recorría al bajar de línea */}
+        {canCreate && (
+          <Link href={newEmployeeHref} className="btn btn-neutral btn-sm">
+            <Plus className="size-4" aria-hidden="true" />
+            Nuevo
+          </Link>
+        )}
       </PageTitle>
       {importing && <EmployeesImportDialog onClose={() => setImporting(false)} onImported={imported} />}
       <ListToolbar
-        createLabel="Nuevo"
-        createHref={canCreate ? newEmployeeHref : undefined}
         // Sin menú Filtros: los filtros de empleados van en sus propios selects
         filterGroups={[]}
         actions={<EmployeeFilters options={options} />}

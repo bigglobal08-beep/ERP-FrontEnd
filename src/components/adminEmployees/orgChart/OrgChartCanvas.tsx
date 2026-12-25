@@ -68,6 +68,26 @@ function initialNodes(nodes: IOrgNode[]): ChartNode[] {
   return nodes.map((node) => ({ ...node, _expanded: visible.has(node.id) }));
 }
 
+/**
+ * El modo compacto de la librería acomoda en dos columnas todo lo que no tiene hijos, también los departamentos vacíos.
+ * Los departamentos van siempre en línea: durante el cálculo se marcan con hijos (lista vacía) para que no los tome.
+ * Las personas de un departamento sí siguen en dos columnas.
+ */
+function keepDepartmentsInLine(chart: OrgChart<ChartNode>) {
+  const calculate = chart.calculateCompactFlexDimensions.bind(chart);
+  chart.calculateCompactFlexDimensions = (root) => {
+    const departments = root.descendants().filter((node) => node.data.type === "department" && !node.children);
+    const previous = departments.map((node) => node.children);
+    departments.forEach((node) => {
+      node.children = [];
+    });
+    calculate(root);
+    departments.forEach((node, index) => {
+      node.children = previous[index];
+    });
+  };
+}
+
 export default function OrgChartCanvas({ nodes, onOpenEmployee }: { nodes: IOrgNode[]; onOpenEmployee?: (employeeId: string) => void }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<OrgChart<ChartNode> | null>(null);
@@ -83,6 +103,7 @@ export default function OrgChartCanvas({ nodes, onOpenEmployee }: { nodes: IOrgN
     if (!container) return;
     const chart = new OrgChart<ChartNode>();
     chartRef.current = chart;
+    keepDepartmentsInLine(chart);
     chart
       // Acepta el elemento aunque los tipos solo digan selector CSS
       .container(container as unknown as string)

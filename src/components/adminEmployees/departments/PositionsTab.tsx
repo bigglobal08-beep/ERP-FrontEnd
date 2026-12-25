@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, Plus } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import toast from "react-hot-toast";
@@ -85,19 +85,25 @@ function PositionDialog({
 export default function PositionsTab({
   positions,
   departments,
-  canCreate,
   canUpdate,
   fieldAccess,
+  creating,
+  onCloseCreate,
 }: {
   positions: ActionResponse<IPosition[]>;
   departments: IDepartment[];
-  canCreate: boolean;
   canUpdate: boolean;
   fieldAccess: FieldAccess;
+  // El botón de crear está en el encabezado de la pantalla
+  creating: boolean;
+  onCloseCreate: () => void;
 }) {
   const router = useRouter();
-  // undefined = cerrado, null = nuevo
-  const [dialog, setDialog] = useState<IPosition | null | undefined>(undefined);
+  const [editing, setEditing] = useState<IPosition | null>(null);
+  const closeDialog = () => {
+    setEditing(null);
+    onCloseCreate();
+  };
   const [departmentId, setDepartmentId] = useState("");
   const list = (positions.data ?? []).filter((position) => !departmentId || position.departmentId === departmentId);
   const canArchive = canUpdate && !fieldAccess.active;
@@ -117,7 +123,7 @@ export default function PositionsTab({
 
   return (
     <section>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="mb-3">
         <select
           aria-label="Filtrar por departamento"
           className="select select-sm w-56"
@@ -131,12 +137,6 @@ export default function PositionsTab({
             </option>
           ))}
         </select>
-        {canCreate && (
-          <button type="button" className="btn btn-neutral btn-sm" onClick={() => setDialog(null)}>
-            <Plus className="size-4" />
-            Nuevo puesto
-          </button>
-        )}
       </div>
 
       {!positions.success ? (
@@ -177,7 +177,7 @@ export default function PositionsTab({
                   </td>
                   {canUpdate && (
                     <td>
-                      <button type="button" aria-label={`Editar ${position.name}`} className="btn btn-ghost btn-xs btn-square" onClick={() => setDialog(position)}>
+                      <button type="button" aria-label={`Editar ${position.name}`} className="btn btn-ghost btn-xs btn-square" onClick={() => setEditing(position)}>
                         <Pencil className="size-4" />
                       </button>
                     </td>
@@ -189,8 +189,8 @@ export default function PositionsTab({
         </div>
       )}
 
-      {dialog !== undefined && (
-        <PositionDialog position={dialog} departments={departments} fieldAccess={fieldAccess} onClose={() => setDialog(undefined)} />
+      {(creating || editing) && (
+        <PositionDialog position={editing} departments={departments} fieldAccess={fieldAccess} onClose={closeDialog} />
       )}
     </section>
   );

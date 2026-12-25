@@ -1,7 +1,8 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { usePathname } from "next/navigation";
-import type { ComponentProps } from "react";
+import { useState, type ComponentProps } from "react";
 import FormTabs from "@/components/ui/form/FormTabs";
 import { PendingNavigationRoot, usePendingNavigation } from "@/components/ui/navigation/PendingNavigation";
 import PageTitle from "@/components/ui/PageTitle";
@@ -35,14 +36,23 @@ export default function AttendanceScreen({
 }: {
   tab: AttendanceTabId;
   pendingCount: number | null;
-  checks?: ComponentProps<typeof AttendanceTab>;
+  checks?: Omit<ComponentProps<typeof AttendanceTab>, "adding" | "onCloseAdd">;
   offline?: ComponentProps<typeof PendingChecksTab>;
 }) {
+  const [adding, setAdding] = useState(false);
+
   return (
     <PendingNavigationRoot>
-      <PageTitle title="Checadas" />
+      <PageTitle title="Checadas">
+        {tab === "checks" && checks?.canAdd && (
+          <button type="button" className="btn btn-neutral btn-sm" onClick={() => setAdding(true)}>
+            <Plus className="size-4" aria-hidden="true" />
+            Agregar checada
+          </button>
+        )}
+      </PageTitle>
       <Tabs tab={tab} pendingCount={pendingCount} />
-      {tab === "checks" && checks && <AttendanceTab {...checks} />}
+      {tab === "checks" && checks && <AttendanceTab {...checks} adding={adding} onCloseAdd={() => setAdding(false)} />}
       {tab === "offline" && offline && <PendingChecksTab {...offline} />}
     </PendingNavigationRoot>
   );

@@ -12,7 +12,7 @@ import FieldSelect from "@/components/ui/form/FieldSelect";
 import FieldTags from "@/components/ui/form/FieldTags";
 import FieldText from "@/components/ui/form/FieldText";
 import FieldTextarea from "@/components/ui/form/FieldTextarea";
-import FormGroup from "@/components/ui/form/FormGroup";
+import FormGroup, { FormCol } from "@/components/ui/form/FormGroup";
 import FormLayout from "@/components/ui/form/FormLayout";
 import { modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import useActionError from "@/hooks/useActionError";
@@ -155,8 +155,10 @@ export default function DeviceForm({ device }: { device?: IDevice }) {
           options={STATUS_OPTIONS}
           info="Solo los activos aportan su celular, extensión y correo al Directorio. Uno asignado no se da de baja: primero se recoge."
         />
+        <FormCol md={2}>
+          <FieldTextarea<Values> name="notes" label="Notas" maxLength={1000} rows={2} />
+        </FormCol>
       </FormGroup>
-      <FieldTextarea<Values> name="notes" label="Notas" maxLength={1000} rows={2} />
 
       <FormGroup title="Especificaciones" md={2} lg={3}>
         <FieldText<Values> name="specs.brand" label="Marca *" maxLength={80} />
@@ -179,14 +181,16 @@ export default function DeviceForm({ device }: { device?: IDevice }) {
           <FieldText<Values> name="specs.architecture" label="Arquitectura" maxLength={40} placeholder="Ej. 64 bits" />
           <FieldText<Values> name="specs.graphicCard" label="Tarjeta de video" maxLength={100} />
         </ConditionalRender>
+        <FormCol md={2}>
+          <FieldTextarea<Values>
+            name="specs.condition"
+            label="Estado físico"
+            maxLength={500}
+            rows={2}
+            info="Notas del estado físico del equipo."
+          />
+        </FormCol>
       </FormGroup>
-      <FieldTextarea<Values>
-        name="specs.condition"
-        label="Estado físico"
-        maxLength={500}
-        rows={2}
-        info="Notas del estado físico del equipo."
-      />
 
       <NetworkFields />
 

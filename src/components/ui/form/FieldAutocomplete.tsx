@@ -25,6 +25,8 @@ type FieldAutocompleteProps<TFieldValues extends FieldValues> = {
   maxLength?: number;
   // false: solo se puede elegir de la lista
   allowCreate?: boolean;
+  // Palabra para usar lo escrito cuando no está en la lista (por defecto "Crear")
+  createLabel?: string;
   rules?: RegisterOptions<TFieldValues>;
 };
 
@@ -43,6 +45,7 @@ export default function FieldAutocomplete<TFieldValues extends FieldValues = Fie
   placeholder = "Selecciona o escribe...",
   maxLength,
   allowCreate = true,
+  createLabel,
   rules,
 }: FieldAutocompleteProps<TFieldValues>) {
   const { editing } = useFormEditing();
@@ -59,6 +62,7 @@ export default function FieldAutocomplete<TFieldValues extends FieldValues = Fie
     query: typing ?? "",
     selected: current,
     allowCreate,
+    createLabel,
     onSelect: (selected) => {
       onChange(selected);
       setTyping(null);

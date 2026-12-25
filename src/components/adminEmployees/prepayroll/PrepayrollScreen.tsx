@@ -9,7 +9,7 @@ import { usePermitFilterUpdate } from "@/components/portal/PermitFilters";
 import FieldMany2one, { type Many2oneOption } from "@/components/ui/form/FieldMany2one";
 import ListSearch from "@/components/ui/list/ListSearch";
 import { modalConfirm, modalError, modalSuccess, withLoading } from "@/components/ui/modal/modal";
-import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/PendingNavigation";
+import { PendingNavigationRoot, PendingSwap, usePendingNavigation } from "@/components/ui/navigation/PendingNavigation";
 import PageTitle from "@/components/ui/PageTitle";
 import { TableSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StateMessage from "@/components/ui/StateMessage";
@@ -71,6 +71,57 @@ function SummaryCards({ prepayroll }: { prepayroll: IPrepayroll }) {
       {card("Sin fecha", summary.missingDate, true)}
       {card("Choques", summary.conflicts, true)}
     </div>
+  );
+}
+
+/** Botones del encabezado. Mientras carga otro periodo se deshabilitan: todavía apuntan al anterior. */
+function HeaderActions({
+  prepayroll,
+  canClose,
+  onClose,
+}: {
+  prepayroll: IPrepayroll;
+  canClose: boolean;
+  onClose: () => void;
+}) {
+  const { pending } = usePendingNavigation();
+  return (
+    <>
+      <button
+        type="button"
+        className="btn btn-sm"
+        disabled={pending}
+        onClick={() => void downloadXlsx(prepayrollExcelHref(prepayroll.period.id), "prenomina.xlsx")}
+      >
+        <Download className="size-4" aria-hidden="true" />
+        Descargar Excel
+      </button>
+      <button
+        type="button"
+        className="btn btn-sm"
+        disabled={pending}
+        onClick={() => void downloadXlsx(prepayrollNomipaqHref(prepayroll.period.id), "nomipaq.xlsx")}
+      >
+        <FileSpreadsheet className="size-4" aria-hidden="true" />
+        Plantilla NOMIPAQ
+      </button>
+      {prepayroll.period.status === "open" && canClose && (
+        <span
+          className={prepayroll.canClose ? "" : "tooltip tooltip-left"}
+          data-tip={prepayroll.canClose ? undefined : CANT_CLOSE_TEXT}
+        >
+          <button
+            type="button"
+            className="btn btn-sm btn-primary"
+            disabled={pending || !prepayroll.canClose}
+            onClick={() => onClose()}
+          >
+            <Lock className="size-4" aria-hidden="true" />
+            Cerrar prenómina
+          </button>
+        </span>
+      )}
+    </>
   );
 }
 
@@ -401,7 +452,9 @@ export default function PrepayrollScreen({
 
   return (
     <PendingNavigationRoot>
-      <PageTitle title="Prenómina" />
+      <PageTitle title="Prenómina">
+        {prepayroll && !error && <HeaderActions prepayroll={prepayroll} canClose={canClose} onClose={() => void close()} />}
+      </PageTitle>
       <PeriodPicker periods={periods} year={year} period={period}>
         {period && (
           <>
@@ -439,42 +492,8 @@ export default function PrepayrollScreen({
                 </div>
               )}
 
-              <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+              <div className="mb-3">
                 <SummaryCards prepayroll={prepayroll} />
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    onClick={() => void downloadXlsx(prepayrollExcelHref(prepayroll.period.id), "prenomina.xlsx")}
-                  >
-                    <Download className="size-4" aria-hidden="true" />
-                    Descargar Excel
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    onClick={() => void downloadXlsx(prepayrollNomipaqHref(prepayroll.period.id), "nomipaq.xlsx")}
-                  >
-                    <FileSpreadsheet className="size-4" aria-hidden="true" />
-                    Plantilla NOMIPAQ
-                  </button>
-                  {isOpen && canClose && (
-                    <span
-                      className={prepayroll.canClose ? "" : "tooltip tooltip-left"}
-                      data-tip={prepayroll.canClose ? undefined : CANT_CLOSE_TEXT}
-                    >
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-primary"
-                        disabled={!prepayroll.canClose}
-                        onClick={() => void close()}
-                      >
-                        <Lock className="size-4" aria-hidden="true" />
-                        Cerrar prenómina
-                      </button>
-                    </span>
-                  )}
-                </div>
               </div>
 
               <Filters departments={departments} knownEmployees={knownEmployees} />

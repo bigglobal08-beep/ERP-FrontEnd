@@ -6,12 +6,14 @@ import { useWatch } from "react-hook-form";
 import { createEmployee, updateEmployee } from "@/app/actions/employees-actions";
 import ConditionalRender from "@/components/ui/ConditionalRender";
 import type { FieldAccess } from "@/components/ui/form/fieldAccess";
+import FieldAutocomplete from "@/components/ui/form/FieldAutocomplete";
 import FieldBoolean from "@/components/ui/form/FieldBoolean";
 import FieldDate from "@/components/ui/form/FieldDate";
 import FieldMany2one, { type Many2oneOption } from "@/components/ui/form/FieldMany2one";
 import FieldNumber from "@/components/ui/form/FieldNumber";
 import FieldOne2many from "@/components/ui/form/FieldOne2many";
 import FieldRestricted from "@/components/ui/form/FieldRestricted";
+import FieldState from "@/components/ui/form/FieldState";
 import FieldText from "@/components/ui/form/FieldText";
 import FieldTextarea from "@/components/ui/form/FieldTextarea";
 import FieldWrapper from "@/components/ui/form/FieldWrapper";
@@ -20,6 +22,7 @@ import { useFormEditing } from "@/components/ui/form/formEditing";
 import FormGroup, { FormCol } from "@/components/ui/form/FormGroup";
 import FormLayout from "@/components/ui/form/FormLayout";
 import FormTabs, { type FormTab } from "@/components/ui/form/FormTabs";
+import usePostalCode from "@/components/ui/form/usePostalCode";
 import { modalConfirm, modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import SecretDialog from "@/components/ui/modal/SecretDialog";
 import useActionError from "@/hooks/useActionError";
@@ -34,6 +37,7 @@ import {
   type IEmployeeFormOptions,
   type IUserOption,
 } from "@/lib/adminEmployees/interface";
+import { EDUCATION_OPTIONS, KINSHIP_OPTIONS, NATIONALITY_OPTIONS } from "@/lib/adminEmployees/profileOptions";
 import { employeeHref } from "@/lib/adminEmployees/routes";
 import EmployeeSchedule from "@/components/adminEmployees/schedules/EmployeeSchedule";
 import SchedulePicker, { type ScheduleShiftOption } from "@/components/adminEmployees/schedules/SchedulePicker";
@@ -99,6 +103,30 @@ function LeaderField({ leader, stale }: { leader: IEmployee["leader"]; stale: bo
         value={leader && !stale ? `#${leader.employeeNumber} ${leader.name}` : "—"}
       />
     </FieldWrapper>
+  );
+}
+
+/** Domicilio particular: opcional y por partes (FieldsAddress pide casi todo). El código postal llena lo demás. */
+function EmployeeAddressFields() {
+  const { neighborhoods, hint, onZipCodeChange } = usePostalCode("address");
+  return (
+    <>
+      <FieldText<Values> name="address.street" label="Calle" maxLength={160} />
+      <FieldText<Values> name="address.exteriorNumber" label="No. exterior" maxLength={20} />
+      <FieldText<Values> name="address.interiorNumber" label="No. interior" maxLength={20} />
+      <FieldText<Values> name="address.country" label="País" maxLength={80} />
+      <FieldText<Values>
+        name="address.zipCode"
+        label="Código postal"
+        maxLength={5}
+        inputMode="numeric"
+        hint={hint}
+        onChange={onZipCodeChange}
+      />
+      <FieldAutocomplete<Values> name="address.neighborhood" label="Colonia" options={neighborhoods} createLabel="Usar" maxLength={120} />
+      <FieldText<Values> name="address.city" label="Municipio" maxLength={120} />
+      <FieldState<Values> name="address.state" countryName="address.country" />
+    </>
   );
 }
 
@@ -277,7 +305,7 @@ export default function EmployeeForm({
               <FieldText<Values> name="homePhone" label="Teléfono fijo" maxLength={30} inputMode="tel" hint="10 dígitos" />
               <FieldDate<Values> name="birthDate" label="Fecha de nacimiento" />
               <FieldMany2one<Values> name="gender" label="Sexo" options={GENDER_OPTIONS} allowClear />
-              <FieldText<Values> name="nationality" label="Nacionalidad" maxLength={50} />
+              <FieldMany2one<Values> name="nationality" label="Nacionalidad" options={NATIONALITY_OPTIONS} allowCreate allowClear maxLength={50} />
             </FormGroup>
 
             <FormGroup title="Datos fiscales" md={3}>
@@ -294,14 +322,7 @@ export default function EmployeeForm({
 
             <ConditionalRender cond={visible("address")}>
               <FormGroup title="Domicilio" md={3}>
-                <FieldText<Values> name="address.street" label="Calle" maxLength={160} />
-                <FieldText<Values> name="address.exteriorNumber" label="No. exterior" maxLength={20} />
-                <FieldText<Values> name="address.interiorNumber" label="No. interior" maxLength={20} />
-                <FieldText<Values> name="address.neighborhood" label="Colonia" maxLength={120} />
-                <FieldText<Values> name="address.zipCode" label="Código postal" maxLength={5} inputMode="numeric" />
-                <FieldText<Values> name="address.city" label="Municipio" maxLength={120} />
-                <FieldText<Values> name="address.state" label="Estado" maxLength={120} />
-                <FieldText<Values> name="address.country" label="País" maxLength={80} />
+                <EmployeeAddressFields />
               </FormGroup>
             </ConditionalRender>
 
@@ -314,27 +335,34 @@ export default function EmployeeForm({
                   placeholder="Desconocido"
                   allowClear
                 />
-                <FormCol md={2}>
-                  <FieldText<Values> name="healthStatus" label="Estado de salud" maxLength={200} />
-                </FormCol>
+                <FieldText<Values> name="healthStatus" label="Estado de salud" maxLength={200} />
               </FormGroup>
             </ConditionalRender>
 
             <ConditionalRender cond={visible("education", "skills", "sons", "daughters")}>
               <FormGroup title="Formación y familia" md={3}>
-                <FieldText<Values> name="education" label="Formación académica" maxLength={300} />
+                <FieldMany2one<Values>
+                  name="education"
+                  label="Formación académica"
+                  options={EDUCATION_OPTIONS}
+                  allowCreate
+                  allowClear
+                  maxLength={300}
+                />
                 {/* Texto y no FieldNumber: ese pone 0 al dejarlo vacío, y aquí vacío es "sin dato" */}
                 <FieldText<Values> name="sons" label="Hijos" maxLength={2} inputMode="numeric" />
                 <FieldText<Values> name="daughters" label="Hijas" maxLength={2} inputMode="numeric" />
-                <FormCol md={3}>
+                <FormCol md={2}>
                   <FieldTextarea<Values> name="skills" label="Habilidades" maxLength={500} />
                 </FormCol>
               </FormGroup>
             </ConditionalRender>
 
             <ConditionalRender cond={visible("comments")}>
-              <FormGroup title="Observaciones">
-                <FieldTextarea<Values> name="comments" label="Observaciones" maxLength={1000} />
+              <FormGroup title="Observaciones" md={3}>
+                <FormCol md={2}>
+                  <FieldTextarea<Values> name="comments" label="Observaciones" maxLength={1000} />
+                </FormCol>
               </FormGroup>
             </ConditionalRender>
           </div>
@@ -492,7 +520,14 @@ export default function EmployeeForm({
                     key: "kinship",
                     label: "Parentesco",
                     className: "min-w-36",
-                    render: (path) => <FieldText<Values> name={`${path}.kinship` as "emergencyContacts.0.kinship"} maxLength={40} />,
+                    render: (path) => (
+                      <FieldMany2one<Values>
+                        name={`${path}.kinship` as "emergencyContacts.0.kinship"}
+                        options={KINSHIP_OPTIONS}
+                        allowCreate
+                        maxLength={40}
+                      />
+                    ),
                   },
                   {
                     key: "phone",

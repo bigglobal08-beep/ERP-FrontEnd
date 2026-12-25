@@ -12,32 +12,61 @@ import { getCurrentTenantUser } from "@/lib/tenantSession";
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
+// Revisa permisos sin frenar el título
+const orgChartAction = (
+  <Suspense fallback={null}>
+    <OrgChartButton />
+  </Suspense>
+);
+
+// Encabezado mientras cargan los datos o cuando no hay permiso; con datos lo pinta DepartmentsScreen (lleva el botón de crear)
+const pageTitle = <PageTitle title="Departamentos">{orgChartAction}</PageTitle>;
+
 async function DepartmentsView({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
   const [params, { user, modules }] = await Promise.all([searchParams, getCurrentTenantUser()]);
   if (!modules.some((module) => module.key === EMPLOYEES_MODULE)) {
-    return <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el módulo de Administración de empleados." />;
+    return (
+      <>
+        {pageTitle}
+        <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el módulo de Administración de empleados." />
+      </>
+    );
   }
   // Permisos de quien entra en Departamentos (el dueño todo; el back también lo valida). No hay eliminar: se archiva
   const access = moduleAccess(user, DEPARTMENTS_PERMISSION);
-  if (!access.read) return <StateMessage variant="forbidden" message="No tienes permiso para ver los departamentos." />;
+  if (!access.read) {
+    return (
+      <>
+        {pageTitle}
+        <StateMessage variant="forbidden" message="No tienes permiso para ver los departamentos." />
+      </>
+    );
+  }
 
   const [departments, positions] = await Promise.all([fetchDepartments(), fetchPositions()]);
-  return <DepartmentsScreen departments={departments} positions={positions} access={access} initialTab={first(params.tab)} />;
+  return (
+    <DepartmentsScreen
+      departments={departments}
+      positions={positions}
+      access={access}
+      initialTab={first(params.tab)}
+      actions={orgChartAction}
+    />
+  );
 }
 
 // Se sirve en <slug>.<dominio>/app/admin-employees/departments por el rewrite de proxy.ts
 export default function PageDepartments({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
   return (
-    <>
-      <PageTitle title="Departamentos">
-        {/* Revisa permisos sin frenar el título */}
-        <Suspense fallback={null}>
-          <OrgChartButton />
-        </Suspense>
-      </PageTitle>
-      <Suspense fallback={<LoadingPage message="Cargando departamentos..." />}>
-        <DepartmentsView searchParams={searchParams} />
-      </Suspense>
-    </>
+    <Suspense
+      fallback={
+        <>
+          {pageTitle}
+          <LoadingPage message="Cargando departamentos..." />
+        </>
+      }
+    >
+      <DepartmentsView searchParams={searchParams} />
+    </Suspense>
   );
 }

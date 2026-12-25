@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, Plus } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import toast from "react-hot-toast";
@@ -109,18 +109,24 @@ function DepartmentDialog({
 
 export default function DepartmentsTab({
   departments,
-  canCreate,
   canUpdate,
   fieldAccess,
+  creating,
+  onCloseCreate,
 }: {
   departments: ActionResponse<IDepartment[]>;
-  canCreate: boolean;
   canUpdate: boolean;
   fieldAccess: FieldAccess;
+  // El botón de crear está en el encabezado de la pantalla
+  creating: boolean;
+  onCloseCreate: () => void;
 }) {
   const router = useRouter();
-  // undefined = cerrado, null = nuevo
-  const [dialog, setDialog] = useState<IDepartment | null | undefined>(undefined);
+  const [editing, setEditing] = useState<IDepartment | null>(null);
+  const closeDialog = () => {
+    setEditing(null);
+    onCloseCreate();
+  };
   const list = departments.data ?? [];
   const show = (field: string) => fieldAccess[field] !== "hidden";
   const canArchive = canUpdate && !fieldAccess.active;
@@ -140,15 +146,6 @@ export default function DepartmentsTab({
 
   return (
     <section>
-      {canCreate && (
-        <div className="mb-3 flex justify-end">
-          <button type="button" className="btn btn-neutral btn-sm" onClick={() => setDialog(null)}>
-            <Plus className="size-4" />
-            Nuevo departamento
-          </button>
-        </div>
-      )}
-
       {!departments.success ? (
         <StateMessage variant="error" message={departments.message} />
       ) : !list.length ? (
@@ -193,7 +190,7 @@ export default function DepartmentsTab({
                   </td>
                   {canUpdate && (
                     <td>
-                      <button type="button" aria-label={`Editar ${department.name}`} className="btn btn-ghost btn-xs btn-square" onClick={() => setDialog(department)}>
+                      <button type="button" aria-label={`Editar ${department.name}`} className="btn btn-ghost btn-xs btn-square" onClick={() => setEditing(department)}>
                         <Pencil className="size-4" />
                       </button>
                     </td>
@@ -205,7 +202,7 @@ export default function DepartmentsTab({
         </div>
       )}
 
-      {dialog !== undefined && <DepartmentDialog department={dialog} fieldAccess={fieldAccess} onClose={() => setDialog(undefined)} />}
+      {(creating || editing) && <DepartmentDialog department={editing} fieldAccess={fieldAccess} onClose={closeDialog} />}
     </section>
   );
 }
