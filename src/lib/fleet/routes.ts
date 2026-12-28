@@ -1,7 +1,9 @@
 import type { FleetKind } from "./interface";
 
 export const FLEET_MODULE = "fleet";
-export const FLEET_REQUIRED_MODULES = ["branches-tenants", FLEET_MODULE];
+// Solo el módulo propio: los que requiere los garantiza el contrato (el back lo valida). modules trae lo que el usuario
+// puede ver, y pedir aquí los demás dejaba fuera a quien no tiene permiso de Clientes o Sucursales.
+export const FLEET_REQUIRED_MODULES = [FLEET_MODULE];
 export const FLEET_SETTINGS_PERMISSION = "fleet-settings";
 export const FLEET_SETTINGS_PATH = "/app/fleet/settings";
 export const FLEET_DOWNLOAD_PATH = "/app/fleet/download";

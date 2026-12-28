@@ -19,8 +19,9 @@ Actualizado: **23/12/2026**.
 - [x] **PDF comercial**: cotización, pedido y orden de compra con logo, color, partidas, condiciones y firma; «Ver PDF» y descargar en la ficha. Logo y color también en facturas, pagos, estados de cuenta y Carta Porte (los datos fiscales no cambian).
 - [x] **Documentos propios** (Ajustes → Formatos de documentos): garantías, pagarés, contratos y otros, por bloques, con variables, importe en letra y datos por capturar. Se generan desde cliente, venta, envío, factura o compra.
 - [x] **PDF fiscales** (hallazgos de la prueba 1): la línea de certificados ya no se sale del margen; la hora de timbrado sale en hora local (el XML siempre estuvo bien); lo timbrado en SW pruebas lleva marca de agua «SIN VALIDEZ FISCAL» y nota al pie.
+- [x] **Pruebas de salida en navegador** (tarde del 23/12, empresa de pruebas): pasaron los ciclos de venta y de compra, las listas y los permisos. Las correcciones están en la bitácora.
 
-**Validación:** `tsc` en ambos repos y ESLint de los archivos del front. Pasaron las suites que corrió el desarrollador hasta los números por etapa (ventas, compras, inventario, facturas y facturas de proveedor; Flota no se volvió a correr después de ese cambio). El desarrollador corrió la suite completa antes del commit de las 13:10; `admin-users` falló solo por el cierre del Mongo temporal en Windows, ya tolerado en `tests/helpers/mongo.ts`. En navegador: liberada la prueba 1 (PDF y documentos propios). Las correcciones a los PDF posteriores a ese commit solo tienen `tsc` y PDF de muestra.
+**Validación:** `tsc` en ambos repos y ESLint de los archivos del front. Pasaron las suites que corrió el desarrollador hasta los números por etapa (ventas, compras, inventario, facturas y facturas de proveedor; Flota no se volvió a correr después de ese cambio). El desarrollador corrió la suite completa antes del commit de las 13:10; `admin-users` falló solo por el cierre del Mongo temporal en Windows, ya tolerado en `tests/helpers/mongo.ts`. En navegador: liberada la prueba 1 (PDF y documentos propios). Las correcciones a los PDF posteriores a ese commit solo tienen `tsc` y PDF de muestra. **Los arreglos de las pruebas de la tarde tienen `tsc`, ESLint y sus pruebas unitarias; falta la suite completa (`npm test`) antes de su commit.**
 
 **Decidido el 23/12 (comité)**
 
@@ -35,17 +36,21 @@ Actualizado: **23/12/2026**.
 **Pruebas en navegador**, en este orden (se marcan al pasar):
 
 - [x] **1. PDF y documentos propios** (liberada el 23/12 por el desarrollador): subir logo y color; PDF de cotización, pedido, orden de compra (varias páginas, descuentos, USD, cancelada) y factura; garantía en un envío con series; pagaré desde un cliente; vendedor con precios ocultos no ve los PDF.
-- [ ] **2. Ciclo de venta completo**: cotización → correo con plantilla → confirmar → surtir → revisar → entregar → facturar (pruebas) → cobrar; devolución con motivo y nota de crédito.
-- [ ] **3. Ciclo de compra completo**: cotización → orden → recibir → acomodar → factura de proveedor → programar y pagar.
-- [ ] **4. Listas**: números por etapa y marcas de trámites ligados, con un usuario de una sola sucursal.
-- [ ] **5. Usuarios**: permisos por acción, almacenes permitidos, apariencia en el perfil, «Olvidé mi contraseña» y sesión vencida.
+- [x] **2. Ciclo de venta completo** (23/12, pedido MTZ/PV-00008): cotización → confirmar → surtir con backorder → revisar y entregar con otro usuario → facturar y timbrar en SW pruebas → pago parcial con complemento; devolución con motivo, liberación, merma y nota de crédito. Saldos y existencias cuadran.
+  - [ ] Falta enviar un correo con plantilla (a una dirección propia).
+- [x] **3. Ciclo de compra completo** (23/12, orden MTZ/OC-00012): cotización → orden → recepción parcial → inspección, rechazo y devolución → acomodo → cierre del faltante → factura de proveedor → pago. Existencias y costo promedio cuadran.
+  - [ ] Falta ver en pantalla el descuento por pronto pago corregido (con una factura de proveedor con saldo).
+- [x] **4. Listas** (23/12): los números de cada pestaña coinciden con sus renglones, las marcas de trámites ligados salen bien y cada sucursal ve solo lo suyo. Flota no tenía documentos.
+- [ ] **5. Usuarios** (en curso): ya pasaron los permisos por pantalla, el menú, la apariencia por usuario y que una visita sin sesión vaya al inicio de sesión. Faltan: «Olvidé mi contraseña» con un correo real (y que el enlace no sirva dos veces), almacenes permitidos y sesión vencida a mitad de una captura.
 - [ ] **6. Empresa vacía**: arranque completo con la Guía de arranque, incluida la importación de productos y precios.
 - [ ] **7. Flota y Carta Porte** en SW pruebas, si entran en el piloto.
 
 **Desarrollo**
 
 - [x] Suite completa (`npm test`) y commit de los números por etapa, el PDF comercial y los documentos propios (23/12).
-- [ ] Commit de las correcciones a los PDF de la prueba 1.
+- [x] Commit de las correcciones a los PDF de la prueba 1 (23/12).
+- [ ] `npm test` y commit de las correcciones de las pruebas 2 a 5.
+- [ ] Después de reconstruir: ver el aviso de versión nueva (dejar una pestaña abierta, reconstruir el front y dar Guardar).
 - [ ] Preparar la plantilla de productos y la de precios cuando el archivo esté en `erpgama/productos`.
 - [ ] Quitar `ERP-Backend/_to_delete` del repositorio.
 
@@ -919,6 +924,21 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 **Pendientes**
 
 - [ ] Probar en navegador lo anterior (ver «Pendientes para salir a producción»).
+
+### 23/12/2026 (tarde): correcciones de las pruebas de salida
+
+- **Aviso de versión nueva** (`components/ui/modal/NewVersionNotice.tsx`, `askReload` en `modal.ts`): una pestaña abierta desde antes de publicar ya no falla en silencio al guardar; avisa que no se guardó y ofrece recargar.
+- **Acceso por permisos** (`lib/*/routes.ts`): cada pantalla exige solo su módulo. Antes, un usuario de almacén no entraba a Surtido y envíos si no tenía también Clientes.
+- **Compras**: cantidad 1 al agregar un producto, aviso al confirmar con un renglón en $0.00, y el pendiente en 0 cuando la orden ya terminó.
+- **Ventas**: el precio libre se marca con color; «Quedármelo» no sale si el surtido ya es tuyo; la ventana de devolución es más ancha para que se vea el motivo, que es obligatorio.
+- **Pago a proveedor**: el descuento por pronto pago se recalcula al cambiar la forma de pago.
+- **Importes** (`lineAmounts` en `lib/purchases/interface.ts`): mismo redondeo que el CFDI, para ventas y compras.
+- **Inventario**: las etiquetas Backorder y Por recibir de un traspaso salen solo mientras sigue abierto.
+- **Generales**: campos que se encimaban en Configuración (`FieldWrapper`) y fechas con la zona horaria de México (evita el error de hidratación de React).
+
+**Pendientes**
+
+- [ ] Ver en pantalla el aviso de versión nueva, el pronto pago y las etiquetas de los traspasos.
 
 ## Getting Started
 

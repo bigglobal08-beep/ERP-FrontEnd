@@ -69,7 +69,7 @@ export default function ReturnDialog({ shipment, onDone, onClose }: { shipment: 
   };
 
   return (
-    <FormDialog title={`Devolución del cliente · ${shipment.folio}`} onClose={onClose}>
+    <FormDialog title={`Devolución del cliente · ${shipment.folio}`} onClose={onClose} wide>
       <p className="text-base-content/70 mb-3 text-sm">Lo devuelto entra a Cuarentena: ahí se inspecciona y se libera o se manda a Merma.</p>
       <div className="mb-3 overflow-x-auto">
         <table className="table table-sm">

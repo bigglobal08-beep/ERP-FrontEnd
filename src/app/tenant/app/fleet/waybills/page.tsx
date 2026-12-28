@@ -16,7 +16,7 @@ const isId = (value: string | undefined) => !!value && /^[a-f\d]{24}$/i.test(val
 export default async function PageFleetWaybills({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
   const [params, { user, modules, branches }] = await Promise.all([searchParams, getCurrentTenantUser()]);
   if (!FLEET_REQUIRED_MODULES.every((key) => modules.some((module) => module.key === key))) {
-    return <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el módulo de Flota." />;
+    return <StateMessage variant="forbidden" message="No tienes acceso al módulo de Flota. Pídelo a quien administra los usuarios de tu empresa." />;
   }
   if (!moduleAccess(user, FLEET_WAYBILLS_PERMISSION).read) return <StateMessage variant="forbidden" message="No tienes permiso para ver las Cartas Porte." />;
   const { page, limit, search } = parseListParams(params);

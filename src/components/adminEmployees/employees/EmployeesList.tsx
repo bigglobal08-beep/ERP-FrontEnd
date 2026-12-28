@@ -25,7 +25,7 @@ import {
 import { EMPLOYEES_PATH, newEmployeeHref, ORG_CHART_PATH } from "@/lib/adminEmployees/routes";
 import { listHref } from "@/lib/listParams";
 
-const dateTime = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short" });
+const dateTime = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Mexico_City" });
 
 // Cómo entra el empleado: con el usuario ligado, con su contraseña o con su NIP
 function AccessCell({ employee }: { employee: IEmployee }) {

@@ -14,7 +14,7 @@ import { listHref } from "@/lib/listParams";
 import type { ITenantUser } from "@/lib/tenantUsers/interface";
 import { newTenantUserHref, TENANT_USERS_PATH } from "@/lib/tenantUsers/routes";
 
-const dateTime = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short" });
+const dateTime = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Mexico_City" });
 
 /** Usuarios de la empresa en tabla simple (son pocos: sin paginar, sin importación ni acciones en lote). */
 export default function TenantUsersList({

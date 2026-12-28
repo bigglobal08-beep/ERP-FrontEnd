@@ -45,7 +45,7 @@ const TEXTS: Record<SupplierDocKind, { title: string; one: string; empty: string
 export default async function SupplierInvoicesPage({ kind, searchParams }: { kind: SupplierDocKind; searchParams: Promise<RawSearchParams> }) {
   const [params, { user, modules, branches, currentBranchId }] = await Promise.all([searchParams, getCurrentTenantUser()]);
   if (!PAYABLES_REQUIRED_MODULES.every((key) => modules.some((module) => module.key === key))) {
-    return <StateMessage variant="forbidden" message="Tu empresa no tiene contratados Facturación y el catálogo de Proveedores." />;
+    return <StateMessage variant="forbidden" message="No tienes acceso a Cuentas por pagar. Pídelo a quien administra los usuarios de tu empresa." />;
   }
   const text = TEXTS[kind];
   const access = moduleAccess(user, kind === "credit_note" ? SUPPLIER_CREDIT_NOTES_PERMISSION : SUPPLIER_INVOICES_PERMISSION);

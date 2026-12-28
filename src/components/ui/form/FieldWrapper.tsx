@@ -45,7 +45,7 @@ export default function FieldWrapper({
       {/* row: 2 columnas solo si el propio campo mide ≥ 24rem (container query);
           en contenedores angostos (móvil, modales, paneles) queda en vertical */}
       <div
-        className={`grid gap-1.5 ${isRow ? "@sm:grid-cols-[10rem_minmax(0,1fr)] @sm:items-start @sm:gap-x-4" : ""}`}
+        className={`grid grid-cols-[minmax(0,1fr)] gap-1.5 ${isRow ? "@sm:grid-cols-[10rem_minmax(0,1fr)] @sm:items-start @sm:gap-x-4" : ""}`}
       >
         {label ? (
           <div
@@ -67,13 +67,13 @@ export default function FieldWrapper({
           // Sin label, en row se deja la columna vacía para que el control quede alineado con los demás
           isRow && <div className="hidden @sm:block" />
         )}
-        <div className="grid min-w-0 gap-1.5">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5">
           {children}
           {/* En modo toast el mensaje va en el toast; el campo solo conserva su borde rojo */}
           {error && errorMode === "inline" ? (
-            <p className="label text-error">{error}</p>
+            <p className="label text-error whitespace-normal">{error}</p>
           ) : (
-            hint && <p className="label">{hint}</p>
+            hint && <p className="label whitespace-normal">{hint}</p>
           )}
         </div>
       </div>

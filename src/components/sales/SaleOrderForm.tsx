@@ -279,9 +279,11 @@ function LinePrice({ path, readOnly }: { path: string; readOnly: boolean }) {
   // Solo lectura por permiso: el precio sale de la lista elegida
   if (readOnly) return <span className="cell-text text-right tabular-nums">{unitPrice !== null && unitPrice !== undefined ? saleMoney(unitPrice) : "-"}</span>;
   return (
-    <div className="relative min-w-0 flex-1">
+    <div className="min-w-0 flex-1" title={listName ? undefined : "Precio libre (no sale de una lista)"}>
       <FieldNumber<Values>
         name={`${path}.unitPrice` as "lines.0.unitPrice"}
+        // La columna Lista ya dice «Libre»; aquí basta el color
+        className={listName ? "" : "text-warning"}
         widget="monetary"
         currency="MXN"
         onChange={(value, form) => {
@@ -294,7 +296,6 @@ function LinePrice({ path, readOnly }: { path: string; readOnly: boolean }) {
             form.setValue(`${path}.priceListName` as "lines.0.priceListName", null, { shouldDirty: true });
         }}
       />
-      {!listName && <span className="badge badge-warning badge-soft badge-xs pointer-events-none absolute top-1 left-1">Libre</span>}
     </div>
   );
 }
@@ -397,7 +398,7 @@ export default function SaleOrderForm({
     for (const line of order?.lines ?? []) {
       if (!line.isService) continue;
       map.set(line.productId, null);
-      map.set(`line:${line.id}`, line.serviceDoneAt ? new Date(line.serviceDoneAt).toLocaleDateString("es-MX") : null);
+      map.set(`line:${line.id}`, line.serviceDoneAt ? new Date(line.serviceDoneAt).toLocaleDateString("es-MX", { timeZone: "America/Mexico_City" }) : null);
     }
     return map;
   });

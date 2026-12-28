@@ -4,7 +4,9 @@ import type { SupplierDocKind } from "./interface";
 export const SUPPLIER_INVOICES_PERMISSION = "supplier-invoices";
 export const SUPPLIER_CREDIT_NOTES_PERMISSION = "supplier-credit-notes";
 export const SUPPLIER_PAYMENTS_PERMISSION = "supplier-payments";
-export const PAYABLES_REQUIRED_MODULES = ["branches-tenants", "catalog-suppliers", "invoicing"];
+// Solo el módulo propio: los que requiere los garantiza el contrato (el back lo valida). modules trae lo que el usuario
+// puede ver, y pedir aquí los demás dejaba fuera a quien no tiene permiso de Clientes o Sucursales.
+export const PAYABLES_REQUIRED_MODULES = ["invoicing"];
 export const SUPPLIER_INVOICES_PATH = "/app/invoicing/supplier-invoices";
 export const SUPPLIER_CREDIT_NOTES_PATH = "/app/invoicing/supplier-credit-notes";
 export const SUPPLIER_PAYMENTS_PATH = "/app/invoicing/supplier-payments";

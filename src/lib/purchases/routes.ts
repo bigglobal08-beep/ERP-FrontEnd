@@ -8,7 +8,9 @@ export const PURCHASES_MODULE = "purchase-purchase";
 export const PURCHASES_PERMISSION = "purchases-orders";
 export const PURCHASE_SETTINGS_PERMISSION = "purchases-settings";
 // Compras requiere Sucursales, Inventario y Proveedores
-export const PURCHASES_REQUIRED_MODULES = ["branches-tenants", "catalog-inventory", "catalog-suppliers", PURCHASES_MODULE];
+// Solo el módulo propio: los que requiere los garantiza el contrato (el back lo valida). modules trae lo que el usuario
+// puede ver, y pedir aquí los demás dejaba fuera a quien no tiene permiso de Clientes o Sucursales.
+export const PURCHASES_REQUIRED_MODULES = [PURCHASES_MODULE];
 
 export const QUOTATIONS_PATH = "/app/purchases/quotations";
 export const ORDERS_PATH = "/app/purchases/orders";

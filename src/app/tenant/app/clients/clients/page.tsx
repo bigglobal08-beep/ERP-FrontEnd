@@ -99,7 +99,7 @@ async function NewClient({ access }: { access: IModuleAccess }) {
 async function ClientsView({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
   const [params, { user, modules }] = await Promise.all([searchParams, getCurrentTenantUser()]);
   if (!modules.some((module) => module.key === CLIENTS_MODULE)) {
-    return <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el catálogo de clientes." />;
+    return <StateMessage variant="forbidden" message="No tienes acceso al catálogo de clientes. Pídelo a quien administra los usuarios de tu empresa." />;
   }
   // Permisos del usuario en Clientes (el dueño todo; el back también lo valida)
   const access = moduleAccess(user, CLIENTS_MODULE);

@@ -1,6 +1,8 @@
 // API global de modales: se puede llamar desde componentes, hooks o código fuera de React
 // (helpers de fetch, interceptores de API). <ModalProvider /> en el layout los dibuja.
 
+import { unstable_isUnrecognizedActionError as isUnrecognizedAction } from "next/navigation";
+
 export type ModalVariant = "info" | "success" | "warning" | "error" | "confirm";
 
 export type ModalOptions = {
@@ -140,7 +142,6 @@ export function alertLoading(message?: string) {
     setState({ ...state, loadings: state.loadings.filter((l) => l.id !== id) });
 }
 
-/** Muestra la carga mientras se resuelve la promesa y la cierra siempre, aunque falle. */
 /**
  * Sesión vencida en una acción (status 401 con dataExtra.sessionExpired): quien la atiende (SessionKeeper) pide la
  * contraseña ahí mismo. Se registra desde el layout para no importar acciones aquí.
@@ -171,6 +172,26 @@ export async function handleSessionExpired<T>(result: T): Promise<T> {
   } as T;
 }
 
+let reloadAsked = false;
+let reloadOpen = false;
+/**
+ * Se publicó una versión nueva y esta pestaña es de la anterior: hay que recargarla. Lo que corre solo (ej. la campana)
+ * lo pregunta una vez; lo que hace el usuario (byUser), cada vez, porque no se guardó.
+ */
+export function askReload(byUser = false) {
+  if (reloadOpen || (reloadAsked && !byUser)) return;
+  reloadAsked = true;
+  reloadOpen = true;
+  const message = byUser
+    ? "El sistema se actualizó y esto no se guardó. Recarga la página y vuelve a intentarlo; si estabas capturando, copia antes lo que necesites."
+    : "El sistema se actualizó. Recarga la página para seguir; si estabas capturando, copia antes lo que necesites.";
+  void modalConfirm(message, { title: "Hay una versión nueva", confirmText: "Recargar", cancelText: "Después" }).then((reload) => {
+    reloadOpen = false;
+    if (reload) window.location.reload();
+  });
+}
+
+/** Muestra la carga mientras se resuelve la promesa y la cierra siempre, aunque falle. */
 export async function withLoading<T>(
   task: Promise<T> | (() => Promise<T>),
   message?: string,
@@ -179,6 +200,9 @@ export async function withLoading<T>(
   let result: T;
   try {
     result = await (typeof task === "function" ? task() : task);
+  } catch (error) {
+    if (isUnrecognizedAction(error)) askReload(true);
+    throw error;
   } finally {
     close();
   }

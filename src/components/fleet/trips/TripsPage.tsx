@@ -21,7 +21,7 @@ const STATUSES: TripStatus[] = ["draft", "confirmed", "in_route", "finished", "c
 export default async function TripsPage({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
   const [params, { user, modules, branches, currentBranchId }] = await Promise.all([searchParams, getCurrentTenantUser()]);
   if (!FLEET_REQUIRED_MODULES.every((key) => modules.some((module) => module.key === key))) {
-    return <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el módulo de Flota." />;
+    return <StateMessage variant="forbidden" message="No tienes acceso al módulo de Flota. Pídelo a quien administra los usuarios de tu empresa." />;
   }
   const access = moduleAccess(user, FLEET_TRIPS_PERMISSION);
   if (!access.read) return <StateMessage variant="forbidden" message="No tienes permiso para ver los viajes." />;

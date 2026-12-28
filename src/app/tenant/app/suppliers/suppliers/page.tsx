@@ -79,7 +79,7 @@ async function NewSupplier({ access }: { access: IModuleAccess }) {
 async function SuppliersView({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
   const [params, { user, modules }] = await Promise.all([searchParams, getCurrentTenantUser()]);
   if (!modules.some((module) => module.key === SUPPLIERS_MODULE)) {
-    return <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el catálogo de proveedores." />;
+    return <StateMessage variant="forbidden" message="No tienes acceso al catálogo de proveedores. Pídelo a quien administra los usuarios de tu empresa." />;
   }
   // Permisos del usuario en Proveedores (el dueño todo; el back también lo valida)
   const access = moduleAccess(user, SUPPLIERS_MODULE);

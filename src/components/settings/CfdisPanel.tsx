@@ -31,7 +31,7 @@ const statusBadges: Record<CfdiStatus, { label: string; className: string }> = {
 };
 
 const formatDateTime = (value: string | null) =>
-  value ? new Date(value).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" }) : "—";
+  value ? new Date(value).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Mexico_City" }) : "—";
 
 // Facturas timbradas con la configuración y su cancelación. Se carga al abrir la pestaña
 // y otra vez cuando cambia reloadKey (por ejemplo, después de timbrar una de prueba)

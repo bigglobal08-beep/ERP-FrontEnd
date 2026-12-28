@@ -193,7 +193,7 @@ export const formatKg = (value: number | null) => (value === null ? "Sin peso" :
 export const formatDay = (value: string | null) =>
   value ? new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${value}T00:00:00Z`)) : "-";
 export const formatDateTime = (value: string | null) =>
-  value ? new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(value)) : "-";
+  value ? new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Mexico_City" }).format(new Date(value)) : "-";
 export const formatAddress = (address: IAddress | null) =>
   address
     ? [`${address.street} ${address.exteriorNumber}${address.interiorNumber ? ` int. ${address.interiorNumber}` : ""}`, address.neighborhood, `${address.city}, ${address.state}`, address.zipCode]

@@ -11,7 +11,7 @@ import { getCurrentTenantUser } from "@/lib/tenantSession";
 async function PenaltyView({ params }: { params: Promise<{ id: string }> }) {
   const [{ id }, { user, modules }] = await Promise.all([params, getCurrentTenantUser()]);
   if (!modules.some((module) => module.key === EMPLOYEES_MODULE)) {
-    return <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el módulo de Administración de empleados." />;
+    return <StateMessage variant="forbidden" message="No tienes acceso al módulo de Administración de empleados. Pídelo a quien administra los usuarios de tu empresa." />;
   }
   const access = moduleAccess(user, PENALTIES_PERMISSION);
   if (!access.read) return <StateMessage variant="forbidden" message="No tienes permiso para ver las penalizaciones." />;

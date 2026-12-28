@@ -30,7 +30,7 @@ const Breadcrumbs = ({ current, params = {} }: { current: string; params?: RawSe
 async function TenantUsersView({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
   const [params, { user: me, modules }] = await Promise.all([searchParams, getCurrentTenantUser()]);
   if (!modules.some((module) => module.key === TENANT_USERS_MODULE)) {
-    return <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el módulo de usuarios." />;
+    return <StateMessage variant="forbidden" message="No tienes acceso al módulo de usuarios. Pídelo a quien administra los usuarios de tu empresa." />;
   }
   // Permisos de quien entra en Usuarios (el dueño todo; el back también lo valida)
   const access = moduleAccess(me, TENANT_USERS_MODULE);

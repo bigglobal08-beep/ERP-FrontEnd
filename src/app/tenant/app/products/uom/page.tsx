@@ -28,7 +28,7 @@ const Breadcrumbs = ({ current, params = {} }: { current: string; params?: RawSe
 async function UomsView({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
   const [params, { user, modules }] = await Promise.all([searchParams, getCurrentTenantUser()]);
   if (!modules.some((module) => module.key === "products")) {
-    return <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el módulo de productos." />;
+    return <StateMessage variant="forbidden" message="No tienes acceso al módulo de productos. Pídelo a quien administra los usuarios de tu empresa." />;
   }
   // Submenú con permisos propios (el back también lo valida)
   const access = moduleAccess(user, "products-uoms");

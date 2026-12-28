@@ -6,7 +6,9 @@ export const INVOICES_PERMISSION = "customer-invoices";
 export const CREDIT_NOTES_PERMISSION = "customer-credit-notes";
 export const INVOICING_SETTINGS_PERMISSION = "invoicing-settings";
 // Facturación requiere Ventas (y lo que Ventas requiere)
-export const INVOICES_REQUIRED_MODULES = ["branches-tenants", "catalog-inventory", "catalog-clients", "sale-sale", INVOICE_MODULE];
+// Solo el módulo propio: los que requiere los garantiza el contrato (el back lo valida). modules trae lo que el usuario
+// puede ver, y pedir aquí los demás dejaba fuera a quien no tiene permiso de Clientes o Sucursales.
+export const INVOICES_REQUIRED_MODULES = [INVOICE_MODULE];
 export const INVOICES_PATH = "/app/invoicing/customer-invoices";
 export const CREDIT_NOTES_PATH = "/app/invoicing/customer-credit-notes";
 export const INVOICING_SETTINGS_PATH = "/app/invoicing/settings";

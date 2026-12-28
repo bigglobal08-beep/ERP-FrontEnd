@@ -28,7 +28,7 @@ async function DepartmentsView({ searchParams }: { searchParams: Promise<RawSear
     return (
       <>
         {pageTitle}
-        <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el módulo de Administración de empleados." />
+        <StateMessage variant="forbidden" message="No tienes acceso al módulo de Administración de empleados. Pídelo a quien administra los usuarios de tu empresa." />
       </>
     );
   }

@@ -15,7 +15,7 @@ export default async function PageInvoicingSettings({ searchParams }: { searchPa
   const [{ tab }, { user, modules }] = await Promise.all([searchParams, getCurrentTenantUser()]);
   // También para quien solo usa cuentas por pagar (sin Ventas)
   if (!["branches-tenants", INVOICE_MODULE].every((key) => modules.some((module) => module.key === key))) {
-    return <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el módulo de Facturación." />;
+    return <StateMessage variant="forbidden" message="No tienes acceso al módulo de Facturación. Pídelo a quien administra los usuarios de tu empresa." />;
   }
   const access = moduleAccess(user, INVOICING_SETTINGS_PERMISSION);
   if (!access.read) return <StateMessage variant="forbidden" message="No tienes permiso para ver la configuración de Facturación." />;

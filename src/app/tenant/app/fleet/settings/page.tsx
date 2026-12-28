@@ -11,7 +11,7 @@ import { getCurrentTenantUser } from "@/lib/tenantSession";
 export default async function PageFleetSettings() {
   const { user, modules } = await getCurrentTenantUser();
   if (!FLEET_REQUIRED_MODULES.every((key) => modules.some((module) => module.key === key))) {
-    return <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el módulo de Flota." />;
+    return <StateMessage variant="forbidden" message="No tienes acceso al módulo de Flota. Pídelo a quien administra los usuarios de tu empresa." />;
   }
   const access = moduleAccess(user, FLEET_SETTINGS_PERMISSION);
   if (!access.read) return <StateMessage variant="forbidden" message="No tienes permiso para ver la configuración de Flota." />;

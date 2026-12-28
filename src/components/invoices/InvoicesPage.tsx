@@ -34,7 +34,7 @@ import InvoiceView from "./InvoiceView";
 export default async function InvoicesPage({ kind, searchParams }: { kind: InvoiceKind; searchParams: Promise<RawSearchParams> }) {
   const [params, { user, modules, branches, currentBranchId }] = await Promise.all([searchParams, getCurrentTenantUser()]);
   if (!INVOICES_REQUIRED_MODULES.every((key) => modules.some((module) => module.key === key))) {
-    return <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el módulo de Facturación (requiere Ventas)." />;
+    return <StateMessage variant="forbidden" message="No tienes acceso al módulo de Facturación. Pídelo a quien administra los usuarios de tu empresa." />;
   }
   // Notas de crédito y anticipos comparten la pantalla; solo las facturas se capturan con el formulario de facturas
   const isNotes = kind !== "invoice";

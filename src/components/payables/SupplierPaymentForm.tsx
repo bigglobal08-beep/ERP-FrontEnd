@@ -55,7 +55,7 @@ export default function SupplierPaymentForm({
 
   useEffect(() => {
     if (!supplierId) return;
-    fetchPayableSupplierInvoices(supplierId, scheduledDate, payment?.id).then((res) => {
+    fetchPayableSupplierInvoices(supplierId, scheduledDate, payment?.id, paymentForm).then((res) => {
       const list = res.data ?? [];
       setInvoices(list);
       // Desde una factura: su saldo libre (menos el pronto pago sugerido)
@@ -67,7 +67,7 @@ export default function SupplierPaymentForm({
         setCurrency(from.currency);
       }
     });
-  }, [supplierId, scheduledDate, initialInvoiceId, payment]);
+  }, [supplierId, scheduledDate, paymentForm, initialInvoiceId, payment]);
 
   const chooseSupplier = (id: string) => {
     setSupplierId(id);

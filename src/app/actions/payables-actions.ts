@@ -121,8 +121,8 @@ export async function findSupplierPayment(id: string) {
   return runAction(() => apiRequest<ISupplierPayment>("GET", `${PAYMENTS_API}/${pathId(id)}`));
 }
 
-export async function fetchPayableSupplierInvoices(supplierId: string, payDay?: string, exceptId?: string) {
-  return runAction(() => apiRequest<IPayableSupplierInvoice[]>("GET", `${PAYMENTS_API}/payable`, { query: { supplierId, payDay, exceptId } }));
+export async function fetchPayableSupplierInvoices(supplierId: string, payDay?: string, exceptId?: string, paymentForm?: string) {
+  return runAction(() => apiRequest<IPayableSupplierInvoice[]>("GET", `${PAYMENTS_API}/payable`, { query: { supplierId, payDay, exceptId, paymentForm } }));
 }
 
 export async function saveSupplierPayment(id: string | null, body: SupplierPaymentInput) {

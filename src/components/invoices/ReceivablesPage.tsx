@@ -22,7 +22,7 @@ const cell = (value: number, strong = false) => (
 export default async function ReceivablesPage({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
   const [params, { user, modules, branches, currentBranchId }] = await Promise.all([searchParams, getCurrentTenantUser()]);
   if (!INVOICES_REQUIRED_MODULES.every((key) => modules.some((module) => module.key === key))) {
-    return <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el módulo de Facturación." />;
+    return <StateMessage variant="forbidden" message="No tienes acceso al módulo de Facturación. Pídelo a quien administra los usuarios de tu empresa." />;
   }
   const access = moduleAccess(user, PAYMENTS_PERMISSION);
   if (!access.read) return <StateMessage variant="forbidden" message="No tienes permiso para ver las cuentas por cobrar." />;

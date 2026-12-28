@@ -111,7 +111,7 @@ async function NewProduct({ access }: { access: IModuleAccess }) {
 async function ProductsView({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
   const [params, { user, modules }] = await Promise.all([searchParams, getCurrentTenantUser()]);
   if (!modules.some((module) => module.key === PRODUCTS_MODULE)) {
-    return <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el módulo de productos." />;
+    return <StateMessage variant="forbidden" message="No tienes acceso al módulo de productos. Pídelo a quien administra los usuarios de tu empresa." />;
   }
   // Permisos del usuario en Productos (el dueño todo; el back también lo valida)
   const access = moduleAccess(user, PRODUCTS_MODULE);

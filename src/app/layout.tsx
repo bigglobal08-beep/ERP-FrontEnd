@@ -3,6 +3,7 @@ import "./globals.css";
 // Marco, letra y estilo de cada plantilla de apariencia (después de globals para poder sobrescribir)
 import "./appearance.css";
 import ModalProvider from "@/components/ui/modal/ModalProvider";
+import NewVersionNotice from "@/components/ui/modal/NewVersionNotice";
 import AppToaster from "@/components/ui/AppToaster";
 import { Inter, Jersey_10, Roboto, VT323 } from "next/font/google";
 import { THEME_SCRIPT } from "@/lib/theme";
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </div>
         </div>
         <ModalProvider />
+        <NewVersionNotice />
         <AppToaster />
       </body>
     </html>

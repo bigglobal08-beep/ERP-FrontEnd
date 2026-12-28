@@ -49,7 +49,7 @@ export default async function SalesPage({ view, searchParams }: { view: SaleView
   const [params, { user, modules, branches, currentBranchId }] = await Promise.all([searchParams, getCurrentTenantUser()]);
   if (!SALES_REQUIRED_MODULES.every((key) => modules.some((module) => module.key === key))) {
     return (
-      <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el módulo de Ventas (requiere también Inventario, Sucursales y Clientes)." />
+      <StateMessage variant="forbidden" message="No tienes acceso al módulo de Ventas. Pídelo a quien administra los usuarios de tu empresa." />
     );
   }
   const access = moduleAccess(user, SALES_PERMISSION);

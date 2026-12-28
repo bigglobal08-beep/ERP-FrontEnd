@@ -22,7 +22,7 @@ async function ParticipationView({ searchParams }: { searchParams: Promise<RawSe
   const [params, { user, modules }] = await Promise.all([searchParams, getCurrentTenantUser()]);
   if (!modules.some((module) => module.key === EMPLOYEES_MODULE)) {
     return (
-      <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el módulo de Administración de empleados." />
+      <StateMessage variant="forbidden" message="No tienes acceso al módulo de Administración de empleados. Pídelo a quien administra los usuarios de tu empresa." />
     );
   }
   const access = moduleAccess(user, PARTICIPATION_PERMISSION);

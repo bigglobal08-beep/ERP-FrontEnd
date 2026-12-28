@@ -227,8 +227,10 @@ export const purchaseMoney = (value: number, currency: PurchaseCurrency = "MXN")
 
 /** Importes de un renglón como los calcula el back (tasa sobre el subtotal, cuota por unidad; retenciones restan). */
 export function lineAmounts(line: { quantity: number; unitPrice: number; discount: number; taxIds: string[] }, taxes: IPurchaseTaxOption[]) {
-  const round = (value: number) => Math.round(value * 100) / 100;
-  const subtotal = round(line.quantity * line.unitPrice * (1 - line.discount / 100));
+  const round = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
+  // Importe y descuento se redondean por separado, como en el CFDI
+  const amount = round(line.quantity * line.unitPrice);
+  const subtotal = round(amount - round((amount * line.discount) / 100));
   const taxTotal = round(
     line.taxIds.reduce((sum, id) => {
       const tax = taxes.find((item) => item.id === id);

@@ -26,7 +26,7 @@ import {
 type Phase = "form" | "saving" | "done";
 
 const formatDate = (value: string) =>
-  new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(value));
+  new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit", timeZone: "America/Mexico_City" }).format(new Date(value));
 
 // Inicio de sesión con la contraseña que puso alguien más: se ofrece cambiarla antes de entrar. Se puede posponer
 // unas cuantas sesiones (mustChangePasswordNow: ya no) y la temporal vence (temporaryPasswordExpiresAt)

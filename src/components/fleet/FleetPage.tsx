@@ -18,7 +18,7 @@ const isId = (value: string | undefined) => !!value && /^[a-f\d]{24}$/i.test(val
 export default async function FleetPage({ kind, searchParams }: { kind: FleetKind; searchParams: Promise<RawSearchParams> }) {
   const [params, { user, modules, branches, currentBranchId }] = await Promise.all([searchParams, getCurrentTenantUser()]);
   if (!FLEET_REQUIRED_MODULES.every((key) => modules.some((module) => module.key === key))) {
-    return <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el módulo de Flota." />;
+    return <StateMessage variant="forbidden" message="No tienes acceso al módulo de Flota. Pídelo a quien administra los usuarios de tu empresa." />;
   }
   const texts = FLEET_TEXTS[kind];
   const access = moduleAccess(user, FLEET_PERMISSIONS[kind]);

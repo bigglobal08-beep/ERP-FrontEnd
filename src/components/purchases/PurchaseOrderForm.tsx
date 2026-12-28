@@ -104,7 +104,10 @@ function LineProduct({
         const product = value ? products.get(value) : undefined;
         form.setValue(`${path}.productSku` as "lines.0.productSku", product?.sku ?? "");
         form.setValue(`${path}.productLabel` as "lines.0.productLabel", product?.name ?? "");
-        if (product) form.setValue(`${path}.taxIds` as "lines.0.taxIds", product.purchaseTaxIds);
+        if (!product) return;
+        form.setValue(`${path}.taxIds` as "lines.0.taxIds", product.purchaseTaxIds);
+        // Como en Ventas: al elegir el producto se propone 1
+        if (!form.getValues(`${path}.quantity` as "lines.0.quantity")) form.setValue(`${path}.quantity` as "lines.0.quantity", 1);
       }}
     />
   );
@@ -246,8 +249,9 @@ export default function PurchaseOrderForm({
       if (text === null) return;
       reason = text.trim();
     } else if (step === "confirm") {
+      const withoutPrice = (order.lines ?? []).filter((line) => !line.unitPrice).map((line) => line.description);
       const ok = await modalConfirm(
-        `${order.folio} pasa a orden de compra en firme por ${purchaseMoney(order.total, order.currency)}. Ya no se editan cantidades ni precios.`,
+        `${order.folio} pasa a orden de compra en firme por ${purchaseMoney(order.total, order.currency)}. Ya no se editan cantidades ni precios.${withoutPrice.length ? ` Ojo: ${withoutPrice.join(", ")} va sin precio ($0.00) y así entrará su costo al inventario.` : ""}`,
         {
           title: "¿Confirmar la orden de compra?",
           confirmText: "Confirmar",
@@ -375,7 +379,7 @@ export default function PurchaseOrderForm({
       )}
       {order?.closeReason && (
         <div role="note" className="alert alert-soft mb-3 text-sm">
-          {order.status === "cancelled" ? "Cancelada" : "Faltante cerrado"}: {order.closeReason}
+          {order.status === "cancelled" ? "Cancelada" : "Faltante cerrado"}: {(order.closeReason ?? "").replace(/^Faltante cerrado \((.*)\)$/, "$1")}
         </div>
       )}
       <FormLayout
@@ -540,7 +544,8 @@ export default function PurchaseOrderForm({
                   </thead>
                   <tbody>
                     {order.lines.map((line) => {
-                      const pending = Math.max(line.quantity - line.receivedQuantity, 0);
+                      // Cerrado el faltante, ya no se espera nada
+                      const pending = order.status === "done" ? 0 : Math.max(line.quantity - line.receivedQuantity, 0);
                       return (
                         <tr key={line.id}>
                           <td className="text-base-content/60 text-right tabular-nums">{line.number}</td>

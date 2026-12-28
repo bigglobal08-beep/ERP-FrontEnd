@@ -24,7 +24,7 @@ async function departmentOptions(canReadDepartments: boolean): Promise<{ id: str
 async function OrgChartView({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
   const [params, { user, modules }] = await Promise.all([searchParams, getCurrentTenantUser()]);
   if (!modules.some((module) => module.key === EMPLOYEES_MODULE)) {
-    return <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el módulo de Administración de empleados." />;
+    return <StateMessage variant="forbidden" message="No tienes acceso al módulo de Administración de empleados. Pídelo a quien administra los usuarios de tu empresa." />;
   }
   // Lo ve quien lee Empleados o Departamentos (el back valida lo mismo)
   const employees = moduleAccess(user, EMPLOYEES_PERMISSION);

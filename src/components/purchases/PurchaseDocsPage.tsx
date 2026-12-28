@@ -21,7 +21,7 @@ export default async function PurchaseDocsPage({ kind, searchParams }: { kind: "
     return (
       <StateMessage
         variant="forbidden"
-        message="Tu empresa no tiene contratado el módulo de Compras (requiere también Inventario, Sucursales y Proveedores)."
+        message="No tienes acceso al módulo de Compras. Pídelo a quien administra los usuarios de tu empresa."
       />
     );
   }

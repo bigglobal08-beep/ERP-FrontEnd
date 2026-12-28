@@ -8,7 +8,9 @@ export const SALES_MODULE = "sale-sale";
 export const SALES_PERMISSION = "sales-orders";
 export const SALE_SETTINGS_PERMISSION = "sales-settings";
 // Ventas requiere Sucursales, Inventario y Clientes
-export const SALES_REQUIRED_MODULES = ["branches-tenants", "catalog-inventory", "catalog-clients", SALES_MODULE];
+// Solo el módulo propio: los que requiere los garantiza el contrato (el back lo valida). modules trae lo que el usuario
+// puede ver, y pedir aquí los demás dejaba fuera a quien no tiene permiso de Clientes o Sucursales.
+export const SALES_REQUIRED_MODULES = [SALES_MODULE];
 
 export const SALE_QUOTATIONS_PATH = "/app/sales/quotations";
 export const SALE_ORDERS_PATH = "/app/sales/orders";

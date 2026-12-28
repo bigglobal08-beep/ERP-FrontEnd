@@ -42,7 +42,7 @@ function periodStart(period: string | undefined): string | undefined {
 export default async function ShipmentsPage({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
   const [params, { user, modules, currentBranchId }] = await Promise.all([searchParams, getCurrentTenantUser()]);
   if (!SALES_REQUIRED_MODULES.every((key) => modules.some((module) => module.key === key))) {
-    return <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el módulo de Ventas." />;
+    return <StateMessage variant="forbidden" message="No tienes acceso al módulo de Ventas. Pídelo a quien administra los usuarios de tu empresa." />;
   }
   const access = moduleAccess(user, SALE_SHIPMENTS_PERMISSION);
   if (!access.read) return <StateMessage variant="forbidden" message="No tienes permiso para ver el surtido y los envíos." />;
@@ -153,7 +153,7 @@ export default async function ShipmentsPage({ searchParams }: { searchParams: Pr
     body = !res.success ? (
       <StateMessage variant="error" message={res.message} />
     ) : (
-      <ToPickList orders={res.data ?? []} canPick={can.pick} canAssign={can.assign} branchId={currentBranchId} />
+      <ToPickList orders={res.data ?? []} canPick={can.pick} canAssign={can.assign} currentUserId={user.id} branchId={currentBranchId} />
     );
   } else {
     const status = one("status") as ShipmentStatus | undefined;

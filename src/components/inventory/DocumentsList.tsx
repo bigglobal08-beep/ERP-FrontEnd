@@ -126,7 +126,7 @@ export default function DocumentsList({
                         </td>
                         <td>
                           {doc.typeLabel}
-                          {doc.backorderOf && <BackorderBadge stage={doc.backorderStage} folio={doc.backorderOf.folio} size="xs" className="ml-2" />}
+                          {doc.backorderOf && !["done", "cancelled"].includes(doc.status) && <BackorderBadge stage={doc.backorderStage} folio={doc.backorderOf.folio} size="xs" className="ml-2" />}
                           <span className="ml-2">
                             <RelationBadges relations={doc.relations} size="xs" />
                           </span>

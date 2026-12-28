@@ -22,7 +22,7 @@ const cell = (value: number, strong = false) => (
 export default async function PayablesPage({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
   const [params, { user, modules, branches, currentBranchId }] = await Promise.all([searchParams, getCurrentTenantUser()]);
   if (!PAYABLES_REQUIRED_MODULES.every((key) => modules.some((module) => module.key === key))) {
-    return <StateMessage variant="forbidden" message="Tu empresa no tiene contratados Facturación y el catálogo de Proveedores." />;
+    return <StateMessage variant="forbidden" message="No tienes acceso a Cuentas por pagar. Pídelo a quien administra los usuarios de tu empresa." />;
   }
   const access = moduleAccess(user, SUPPLIER_PAYMENTS_PERMISSION);
   if (!access.read) return <StateMessage variant="forbidden" message="No tienes permiso para ver las cuentas por pagar." />;

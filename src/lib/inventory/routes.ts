@@ -1,7 +1,9 @@
 // Rutas de Inventario: módulo contratable propio (catalog-inventory) que requiere Sucursales. Módulo normal (no "use client")
 export const INVENTORY_MODULE = "catalog-inventory";
 /** Inventario necesita los dos módulos contratados. */
-export const INVENTORY_REQUIRED_MODULES = ["branches-tenants", INVENTORY_MODULE];
+// Solo el módulo propio: los que requiere los garantiza el contrato (el back lo valida). modules trae lo que el usuario
+// puede ver, y pedir aquí los demás dejaba fuera a quien no tiene permiso de Clientes o Sucursales.
+export const INVENTORY_REQUIRED_MODULES = [INVENTORY_MODULE];
 /** Configuración del módulo Inventario. */
 export const INVENTORY_SETTINGS_PATH = "/app/inventory/settings";
 /** Sección de permisos de la configuración. */

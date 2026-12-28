@@ -35,7 +35,7 @@ const Breadcrumbs = ({ current, params = {} }: { current: string; params?: RawSe
 async function BranchesView({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
   const [params, { user, modules }] = await Promise.all([searchParams, getCurrentTenantUser()]);
   if (!modules.some((module) => module.key === BRANCHES_MODULE)) {
-    return <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el módulo de sucursales." />;
+    return <StateMessage variant="forbidden" message="No tienes acceso al módulo de sucursales. Pídelo a quien administra los usuarios de tu empresa." />;
   }
   // Permisos del usuario en Sucursales (el dueño todo; el back también lo valida)
   const access = moduleAccess(user, BRANCHES_MODULE);

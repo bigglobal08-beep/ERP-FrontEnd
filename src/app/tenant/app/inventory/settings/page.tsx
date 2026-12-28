@@ -15,7 +15,7 @@ import { getCurrentTenantUser } from "@/lib/tenantSession";
 async function InventorySettingsView() {
   const { user, modules } = await getCurrentTenantUser();
   if (!INVENTORY_REQUIRED_MODULES.every((key) => modules.some((module) => module.key === key))) {
-    return <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el módulo de Inventario (requiere también Sucursales)." />;
+    return <StateMessage variant="forbidden" message="No tienes acceso al módulo de Inventario. Pídelo a quien administra los usuarios de tu empresa." />;
   }
   // Permisos por pestaña (el dueño todo; el back también lo valida)
   const inventory = moduleAccess(user, INVENTORY_SETTINGS_PERMISSION);

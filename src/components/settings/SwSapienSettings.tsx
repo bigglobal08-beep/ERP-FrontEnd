@@ -56,7 +56,7 @@ const mapField = (field: string) =>
   })[field] ?? field;
 
 const formatDate = (value: string | null) =>
-  value ? new Date(value).toLocaleDateString("es-MX", { dateStyle: "long" }) : "—";
+  value ? new Date(value).toLocaleDateString("es-MX", { dateStyle: "long", timeZone: "America/Mexico_City" }) : "—";
 
 // Configuración del proveedor de timbrado (PAC). Se usa en tres lugares, cada uno con sus server actions:
 // GI Administración (factura el ERP a las empresas), una empresa desde el panel admin y el dueño de la

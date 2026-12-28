@@ -11,7 +11,7 @@ import { getCurrentTenantUser } from "@/lib/tenantSession";
 async function PurchaseSettingsView() {
   const { user, modules } = await getCurrentTenantUser();
   if (!PURCHASES_REQUIRED_MODULES.every((key) => modules.some((module) => module.key === key))) {
-    return <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el módulo de Compras." />;
+    return <StateMessage variant="forbidden" message="No tienes acceso al módulo de Compras. Pídelo a quien administra los usuarios de tu empresa." />;
   }
   const access = moduleAccess(user, PURCHASE_SETTINGS_PERMISSION);
   if (!access.read) return <StateMessage variant="forbidden" message="No tienes permiso para ver la configuración de Compras." />;

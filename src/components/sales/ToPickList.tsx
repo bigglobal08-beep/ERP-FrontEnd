@@ -25,10 +25,13 @@ export default function ToPickList({
   orders,
   canPick,
   canAssign,
+  currentUserId,
 }: {
   orders: IToPickOrder[];
   canPick: boolean;
   canAssign: boolean;
+  /** Quien ya lo tiene no necesita «Quedármelo». */
+  currentUserId: string;
   // Ya no se usa (antes filtraba la lista de almacenistas); se conserva para no romper a quien lo pasa
   branchId?: string | null;
 }) {
@@ -117,7 +120,7 @@ export default function ToPickList({
                       Surtir
                     </button>
                   )}
-                  {order.picking && canAssign && canPick && (
+                  {order.picking && order.picking.keeperId !== currentUserId && canAssign && canPick && (
                     <button type="button" className="btn btn-ghost btn-xs" title="Pasa el pedido a tu nombre" onClick={() => take(order, true)}>
                       <UserCog className="size-3.5" />
                       Quedármelo

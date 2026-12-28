@@ -37,7 +37,7 @@ const first = (value: string | string[] | undefined) => (Array.isArray(value) ? 
 async function WarehousesView({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
   const [params, { user, modules }] = await Promise.all([searchParams, getCurrentTenantUser()]);
   if (!INVENTORY_REQUIRED_MODULES.every((key) => modules.some((module) => module.key === key))) {
-    return <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el módulo de Inventario (requiere también Sucursales)." />;
+    return <StateMessage variant="forbidden" message="No tienes acceso al módulo de Inventario. Pídelo a quien administra los usuarios de tu empresa." />;
   }
   // Permisos del usuario en Almacenes (el dueño todo; el back también lo valida)
   const access = moduleAccess(user, WAREHOUSES_PERMISSION);

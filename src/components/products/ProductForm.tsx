@@ -70,7 +70,7 @@ const loadSatProductKeys = async (search: string) => {
 };
 
 const dateText = (date: string) =>
-  new Date(date).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" });
+  new Date(date).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Mexico_City" });
 
 /**
  * Aplica la galería del formulario en el back, en este orden para no pasar nunca de 5:

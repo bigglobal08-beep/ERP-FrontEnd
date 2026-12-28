@@ -13,7 +13,7 @@ import { getCurrentTenantUser } from "@/lib/tenantSession";
 async function SaleSettingsView({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
   const [{ tab }, { user, modules }] = await Promise.all([searchParams, getCurrentTenantUser()]);
   if (!SALES_REQUIRED_MODULES.every((key) => modules.some((module) => module.key === key))) {
-    return <StateMessage variant="forbidden" message="Tu empresa no tiene contratado el módulo de Ventas." />;
+    return <StateMessage variant="forbidden" message="No tienes acceso al módulo de Ventas. Pídelo a quien administra los usuarios de tu empresa." />;
   }
   const access = moduleAccess(user, SALE_SETTINGS_PERMISSION);
   if (!access.read) return <StateMessage variant="forbidden" message="No tienes permiso para ver la configuración de Ventas." />;
