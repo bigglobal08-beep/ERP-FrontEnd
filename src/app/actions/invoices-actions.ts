@@ -172,9 +172,12 @@ export async function sendDocumentEmail(target: EmailTarget, body: DocumentEmail
   return runAction(() => apiRequest<unknown>("POST", emailPath(target), { body: { ...body } }), revalidate);
 }
 
-/** Factura de todo lo entregado sin facturar del pedido; stamp = timbrarla de una vez (y mandarla si está activo). */
-export async function invoiceFromOrder(orderId: string, stamp: boolean) {
-  return runAction(() => apiRequest<IInvoice>("POST", `${INVOICES_API}/from-order/${pathId(orderId)}`, { body: { stamp } }), revalidate);
+/**
+ * Factura de todo lo entregado sin facturar del pedido; stamp = timbrarla de una vez (y mandarla si está activo).
+ * paymentForm: la que se elige al facturar si el pedido de contado no la trae.
+ */
+export async function invoiceFromOrder(orderId: string, stamp: boolean, paymentForm: string | null = null) {
+  return runAction(() => apiRequest<IInvoice>("POST", `${INVOICES_API}/from-order/${pathId(orderId)}`, { body: { stamp, ...(paymentForm && { paymentForm }) } }), revalidate);
 }
 
 // ---- Configuración de Facturación ----

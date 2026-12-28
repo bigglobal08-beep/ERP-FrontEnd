@@ -140,7 +140,7 @@ export default function WarehouseForm({
               name="usesLocations"
               label="Controla ubicaciones"
               variant="toggle"
-              hint="Zonas, pasillos, racks y niveles; al activarlo se crean Recepción y Embarque. Guarda para ver la pestaña Ubicaciones."
+              hint="Zonas, pasillos, racks y niveles; al activarlo se crean Recepción y Embarque. Guarda y crea en la pestaña Ubicaciones dónde se acomoda la mercancía: sin eso no se puede vender."
             />
             <FieldBoolean<Values>
               name="salesDefault"

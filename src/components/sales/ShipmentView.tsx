@@ -76,7 +76,9 @@ function StepDialog({
     <FormDialog title={`${info.title} · ${shipment.folio}`} onClose={onClose}>
       <div className="mb-4 grid gap-3">
         {step === "check" && shipment.pickedBy && (
-          <p className="text-base-content/70 text-sm">Surtió {shipment.pickedBy}: la revisión la hace otro usuario (quien surtió no revisa su propio surtido).</p>
+          <p className="text-base-content/70 text-sm">
+            Surtió {shipment.pickedBy}. La revisión la hace otro usuario, salvo que en Configuración de Ventas esté activado «Puede revisar quien surtió».
+          </p>
         )}
         {step === "ship" && <p className="text-base-content/70 text-sm">Al embarcar sale del almacén (salida por venta) y queda por entregar.</p>}
         {step === "fail" && (

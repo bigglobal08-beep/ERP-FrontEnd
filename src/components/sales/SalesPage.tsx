@@ -136,7 +136,14 @@ export default async function SalesPage({ view, searchParams }: { view: SaleView
           </PageTitle>
           {(toInvoice || !!invoices?.data?.length) && (
             <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
-              {toInvoice && <InvoiceOrderButtons orderId={order.id} folio={order.folio} canStamp={canOperate(invoicesAccess, "stamp", "update")} />}
+              {toInvoice && (
+                <InvoiceOrderButtons
+                  orderId={order.id}
+                  folio={order.folio}
+                  canStamp={canOperate(invoicesAccess, "stamp", "update")}
+                  askPaymentForm={order.paymentMethod !== "PPD" && (!order.paymentForm || order.paymentForm === "99")}
+                />
+              )}
               {!!invoices?.data?.length && <span className="text-base-content/70">Facturas:</span>}
               {(invoices?.data ?? []).map((invoice) => (
                 <Link key={invoice.id} href={invoiceHref(invoice.id, invoice.kind)} className="flex items-center gap-1">

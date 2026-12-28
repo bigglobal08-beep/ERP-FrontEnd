@@ -1,6 +1,7 @@
 "use client";
 
 import { PackageCheck } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { fetchInventoryLocations, putawayStock } from "@/app/actions/inventory-actions";
@@ -13,6 +14,7 @@ import { TableSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StateMessage from "@/components/ui/StateMessage";
 import type { IInventoryLocation, IPendingPutaway } from "@/lib/inventory/interface";
 import type { FilterGroup } from "@/lib/listSearch";
+import { warehouseHref } from "@/lib/warehouses/routes";
 
 /** Tiempo que lleva en Recepción: "25 min", "3 h", "2 días". */
 function waiting(since: string | null) {
@@ -68,6 +70,8 @@ export default function PutawayList({
   const set = (id: string, change: Partial<Choice>) => setChoices((current) => ({ ...current, [id]: { ...current[id], ...change } }));
   const picked = rows.filter((row) => choices[row.quantId]?.selected);
   const branches = [...new Set(picked.map((row) => row.branchId))];
+  // Almacenes que aún no tienen dónde acomodar (recién creados: solo Recepción y Embarque); undefined = cargando
+  const withoutLocations = [...new Map(rows.map((row) => [row.warehouseId, row])).values()].filter((row) => locations[row.warehouseId]?.length === 0);
 
   const start = async () => {
     if (!picked.length) return modalError("Marca lo que vas a acomodar.");
@@ -145,6 +149,18 @@ export default function PutawayList({
           </div>
         </FormDialog>
       )}
+      {canPutaway &&
+        withoutLocations.map((row) => (
+          <div key={row.warehouseId} role="alert" className="alert alert-warning alert-soft mb-3 text-sm">
+            <span>
+              {row.warehouseCode} · {row.warehouseName} todavía no tiene ubicaciones para guardar mercancía. Crea al menos una en la pestaña Ubicaciones{" "}
+              <Link href={warehouseHref(row.warehouseId)} className="link">
+                de su ficha
+              </Link>{" "}
+              y regresa a acomodar; mientras tanto, lo recibido no se puede vender.
+            </span>
+          </div>
+        ))}
       <ListBody>
         <PendingSwap skeleton={<TableSkeleton rows={8} columns={8} />}>
           {!rows.length ? (
