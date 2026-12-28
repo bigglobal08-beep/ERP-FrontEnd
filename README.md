@@ -4,9 +4,23 @@ Front del ERP multiempresa: panel del administrador (`admin.<BASE_DOMAIN>`) y ap
 
 ## Estado actual y pendientes
 
-Actualizado: **23/12/2026**.
+Actualizado: **28/12/2026**.
 
-**Criterio de lectura:** este resumen reúne el estado vigente al cierre del 23/12/2026. Las entradas de la bitácora conservan el historial; sus listas antiguas pueden mencionar como pendientes funciones implementadas después. Implementado no significa validado en navegador, con servicios reales o desplegado.
+**Criterio de lectura:** este resumen reúne el estado vigente al cierre del 28/12/2026. Las entradas de la bitácora conservan el historial; sus listas antiguas pueden mencionar como pendientes funciones implementadas después. Implementado no significa validado en navegador, con servicios reales o desplegado.
+
+### Progreso 28/12/2026
+
+- [x] **Pruebas de salida 2 a 6 en navegador**: ventas, compras, listas, usuarios y empresa vacía pasaron. Solo queda por confirmar «Olvidé mi contraseña» con un correo real; Flota y Carta Porte, si entran en el piloto.
+- [x] **Empresa vacía**: una empresa nueva hizo compra, acomodo, venta, entrega y factura en borrador. Los puntos donde se atoraba ahora dicen qué falta y dónde se configura.
+- [x] **Sin timbre simulado en producción**: una empresa sin timbrado configurado ya no puede dejar facturas «Timbradas» sin validez fiscal.
+- [x] **Forma de pago al facturar**: si el pedido de contado no la trae, se pregunta en ese momento.
+- [x] **Importación de productos rápida**: 5,000 productos se revisan y guardan en unos 10 segundos (antes, 40 productos tardaban más de 30).
+- [x] **Dirección de empresa equivocada**: el inicio de sesión lo dice, en lugar de culpar a la contraseña.
+- [x] **Correo de un pedido** con su PDF, recibido en una dirección real.
+
+**Validación:** `tsc` en ambos repos y ESLint del front; el desarrollador corrió `npm test` en verde antes del commit del 28/12 (back `d5465b2`, front `d77c3b3`).
+
+**Decidido el 28/12:** el diseñador visual de formatos empieza en su propia rama, `disenador-formatos`. `staging` recibe solo correcciones hasta la salida, y la rama se une después del arranque.
 
 ### Progreso 23/12/2026
 
@@ -37,20 +51,22 @@ Actualizado: **23/12/2026**.
 
 - [x] **1. PDF y documentos propios** (liberada el 23/12 por el desarrollador): subir logo y color; PDF de cotización, pedido, orden de compra (varias páginas, descuentos, USD, cancelada) y factura; garantía en un envío con series; pagaré desde un cliente; vendedor con precios ocultos no ve los PDF.
 - [x] **2. Ciclo de venta completo** (23/12, pedido MTZ/PV-00008): cotización → confirmar → surtir con backorder → revisar y entregar con otro usuario → facturar y timbrar en SW pruebas → pago parcial con complemento; devolución con motivo, liberación, merma y nota de crédito. Saldos y existencias cuadran.
-  - [ ] Falta enviar un correo con plantilla (a una dirección propia).
+  - [x] Correo enviado y recibido con su PDF (28/12). Elegir entre varias plantillas al enviar sigue sin probarse: la empresa de pruebas no tiene una segunda.
 - [x] **3. Ciclo de compra completo** (23/12, orden MTZ/OC-00012): cotización → orden → recepción parcial → inspección, rechazo y devolución → acomodo → cierre del faltante → factura de proveedor → pago. Existencias y costo promedio cuadran.
-  - [ ] Falta ver en pantalla el descuento por pronto pago corregido (con una factura de proveedor con saldo).
+  - [x] Descuento por pronto pago visto en pantalla (28/12): 5 % en efectivo, ninguno en transferencia.
 - [x] **4. Listas** (23/12): los números de cada pestaña coinciden con sus renglones, las marcas de trámites ligados salen bien y cada sucursal ve solo lo suyo. Flota no tenía documentos.
-- [ ] **5. Usuarios** (en curso): ya pasaron los permisos por pantalla, el menú, la apariencia por usuario y que una visita sin sesión vaya al inicio de sesión. Faltan: «Olvidé mi contraseña» con un correo real (y que el enlace no sirva dos veces), almacenes permitidos y sesión vencida a mitad de una captura.
-- [ ] **6. Empresa vacía**: arranque completo con la Guía de arranque, incluida la importación de productos y precios.
+- [ ] **5. Usuarios** (28/12, falta un punto): pasaron los permisos por pantalla, el menú, la apariencia por usuario, los almacenes permitidos, la sesión vencida a mitad de una captura y el aviso de versión nueva.
+  - [ ] Falta «Olvidé mi contraseña» con un correo real, y que el enlace no sirva dos veces.
+- [x] **6. Empresa vacía** (28/12): arranque completo con la Guía de arranque, incluida la importación de productos y precios, hasta la factura en borrador (esa empresa no tiene timbrado configurado).
 - [ ] **7. Flota y Carta Porte** en SW pruebas, si entran en el piloto.
 
 **Desarrollo**
 
 - [x] Suite completa (`npm test`) y commit de los números por etapa, el PDF comercial y los documentos propios (23/12).
 - [x] Commit de las correcciones a los PDF de la prueba 1 (23/12).
-- [ ] `npm test` y commit de las correcciones de las pruebas 2 a 5.
-- [ ] Después de reconstruir: ver el aviso de versión nueva (dejar una pestaña abierta, reconstruir el front y dar Guardar).
+- [x] `npm test` y commit de las correcciones de las pruebas 2 a 6 (28/12).
+- [x] Aviso de versión nueva visto en pantalla (28/12).
+- [ ] En producción: emisor, CSD y nombre del remitente reales en cada empresa; en pruebas salen los del SAT y «Globalbigtest».
 - [ ] Preparar la plantilla de productos y la de precios cuando el archivo esté en `erpgama/productos`.
 - [ ] Quitar `ERP-Backend/_to_delete` del repositorio.
 
@@ -62,11 +78,12 @@ Actualizado: **23/12/2026**.
 
 **Jetro**
 
+- [ ] No definir `ALLOW_SIMULATED_STAMP` en producción (ver la bitácora del 28/12).
 - [ ] Base de producción propia, respaldos con restauración probada y servidor; «Olvidé mi contraseña» en GI Administración.
 
-### Idea: diseñador visual de formatos (después del arranque)
+### Siguiente fase: diseñador visual de formatos
 
-Propuesta del 23/12/2026, sin fecha y sin programar. Lienzo del tamaño del papel (carta, media carta, oficio, ticket, etiqueta o medida libre) donde el usuario arrastra los elementos que ofrece cada módulo: logo, emisor, cliente, folio, renglones, totales, QR, textos, líneas e imágenes.
+Propuesta del 23/12/2026; empieza en la rama `disenador-formatos` y se une a `staging` después del arranque. Lienzo del tamaño del papel (carta, media carta, oficio, ticket, etiqueta o medida libre) donde el usuario arrastra los elementos que ofrece cada módulo: logo, emisor, cliente, folio, renglones, totales, QR, textos, líneas e imágenes.
 
 - **Zonas**: encabezado y pie fijos, y en medio una que crece con los renglones y pasa de página; lo que va después de la tabla se recorre.
 - **Fiscales**: no deja guardar un formato sin los datos obligatorios del SAT.
@@ -938,7 +955,21 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 **Pendientes**
 
-- [ ] Ver en pantalla el aviso de versión nueva, el pronto pago y las etiquetas de los traspasos.
+- [x] Aviso de versión nueva y pronto pago vistos en pantalla (28/12).
+- [ ] Ver en pantalla las etiquetas de los traspasos.
+
+### 28/12/2026: correcciones de la empresa vacía
+
+- **Forma de pago al facturar** (`InvoiceOrderButtons`): si el pedido de contado no la trae, la pregunta en una ventana. Si se crea el borrador pero no se timbra, sale como advertencia.
+- **Almacén sin ubicaciones**: «Por acomodar» avisa y enlaza a la ficha del almacén; la ficha explica que hay que crearlas para poder vender.
+- **Revisión del surtido**: el texto menciona la opción «Puede revisar quien surtió».
+- **Página no encontrada** (`app/not-found.tsx`): en español y con «Ir al inicio».
+- **Productos**: el precio «con impuestos» ya no se muestra a quien tiene ocultos los campos de impuestos.
+- **Almacenes permitidos** en filtros y capturas, y detalle de la sesión expirada.
+
+**Pendientes**
+
+- [ ] Ver en pantalla la advertencia de «se creó el borrador, pero no se timbró».
 
 ## Getting Started
 
