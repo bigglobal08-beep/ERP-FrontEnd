@@ -2,6 +2,11 @@ import type { CommercialFormat } from "@/lib/documentFormats/interface";
 
 // Formatos diseñados en el lienzo. Medidas en puntos (72 por pulgada) desde la esquina superior izquierda de su zona.
 
+/** Etiquetas: una hoja del tamaño de la etiqueta por pieza; solo usan la zona Inicio. */
+export type LabelFormat = "label-product" | "label-location";
+export type CanvasType = CommercialFormat | LabelFormat;
+export const isLabelType = (type: CanvasType): type is LabelFormat => type.startsWith("label-");
+
 export type CanvasAlign = "left" | "center" | "right";
 /** "brand" = el color de la empresa; si no, #RRGGBB. */
 export type CanvasColor = string;
@@ -16,7 +21,9 @@ export interface CanvasBox {
 }
 export type CanvasElement = CanvasBox &
   (
-    | { type: "text"; text: string; size: number; bold: boolean; align: CanvasAlign; color: CanvasColor }
+    | { type: "text"; text: string; size: number; bold: boolean; align: CanvasAlign; color: CanvasColor; /** Achica la letra hasta que quepa en su caja. */ shrink?: boolean }
+    | { type: "barcode"; value: string; showText: boolean }
+    | { type: "qr"; value: string }
     | { type: "logo"; align: CanvasAlign }
     /** Imagen propia de la empresa; key = su archivo en el servidor. */
     | { type: "image"; key: string; align: CanvasAlign }
@@ -58,7 +65,7 @@ export interface CanvasLayout {
 
 export interface ICanvasFormat {
   id: string;
-  type: CommercialFormat;
+  type: CanvasType;
   name: string;
   layout: CanvasLayout;
   isDefault: boolean;
@@ -74,7 +81,7 @@ export interface ICanvasImage {
 }
 /** Un documento (cotización, pedido...) con sus formatos. */
 export interface ICanvasGroup {
-  type: CommercialFormat;
+  type: CanvasType;
   label: string;
   group: string;
   variables: { key: string; label: string }[];
@@ -96,7 +103,7 @@ export const ZONE_INFO: Record<CanvasZone, { label: string; hint: string }> = {
   closing: { label: "Cierre", hint: "Después del último renglón" },
   footer: { label: "Pie", hint: "En todas las páginas" },
 };
-export const ELEMENT_LABELS: Record<CanvasElementType, string> = { text: "Texto", logo: "Logo", image: "Imagen", line: "Línea", rect: "Recuadro", totals: "Totales" };
+export const ELEMENT_LABELS: Record<CanvasElementType, string> = { text: "Texto", logo: "Logo", image: "Imagen", line: "Línea", rect: "Recuadro", totals: "Totales", barcode: "Código de barras", qr: "QR" };
 export const COLUMN_LABELS: Record<CanvasColumnKey, string> = {
   index: "Número",
   sku: "SKU",

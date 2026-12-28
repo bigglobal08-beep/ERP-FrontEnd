@@ -8,6 +8,7 @@ import { FormSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StateMessage from "@/components/ui/StateMessage";
 import { branchFilterGroup } from "@/lib/inventory/routes";
 import { allValues, listHref, parseListParams, type RawSearchParams } from "@/lib/listParams";
+import { PRODUCTS_MODULE } from "@/lib/products/routes";
 import { PURCHASES_PERMISSION, PURCHASES_REQUIRED_MODULES, RECEIPTS_PATH, RETURNS_PATH } from "@/lib/purchases/routes";
 import { canOperate, moduleAccess } from "@/lib/tenantAuth/access";
 import { getCurrentTenantUser } from "@/lib/tenantSession";
@@ -54,6 +55,7 @@ export default async function PurchaseDocsPage({ kind, searchParams }: { kind: "
             key={`${doc.id}-${doc.updatedAt}`}
             doc={doc}
             can={{ inspect: canOperate(access, "inspect", "update"), createReturn: canOperate(access, "createReturn", "update") }}
+            canLabel={moduleAccess(user, PRODUCTS_MODULE).read}
           />
         </PendingSwap>
       </PendingNavigationRoot>

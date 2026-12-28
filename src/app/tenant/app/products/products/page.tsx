@@ -7,9 +7,10 @@ import { fetchUoms } from "@/app/actions/uoms-actions";
 import ProductForm from "@/components/products/ProductForm";
 import ProductsList from "@/components/products/ProductsList";
 import { parseProductFilters } from "@/lib/products/filters";
-import { PRODUCTS_PATH } from "@/lib/products/routes";
+import { PRODUCTS_MODULE, PRODUCTS_PATH } from "@/lib/products/routes";
 import { PURCHASES_PERMISSION, PURCHASES_REQUIRED_MODULES } from "@/lib/purchases/routes";
 import { SALES_PERMISSION, SALES_REQUIRED_MODULES } from "@/lib/sales/routes";
+import LabelPrintButton from "@/components/ui/labels/LabelPrintButton";
 import LoadingPage from "@/components/ui/LoadingPage";
 import PageTitle from "@/components/ui/PageTitle";
 import StateMessage from "@/components/ui/StateMessage";
@@ -21,8 +22,6 @@ import { listHref, parseListOrder, parseListParams, type RawSearchParams } from 
 import { moduleAccess } from "@/lib/tenantAuth/access";
 import { getCurrentTenantUser } from "@/lib/tenantSession";
 import type { IModuleAccess } from "@/lib/tenantAuth/interface";
-
-const PRODUCTS_MODULE = "products";
 
 // El regreso a la lista conserva sus filtros (búsqueda, estatus, página y vista)
 const Breadcrumbs = ({ current, params = {} }: { current: string; params?: RawSearchParams }) => (
@@ -66,6 +65,7 @@ async function ProductDetail({
       <Breadcrumbs current={product.name} params={params} />
       <PageTitle title={product.name}>
         <StatusBadge active={product.active} />
+        <LabelPrintButton type="label-product" rows={[{ id: product.id, name: product.name, detail: product.sku ?? undefined, copies: 1 }]} />
         {pager && (
           <RecordPager
             position={pager.position}

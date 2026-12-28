@@ -6,12 +6,13 @@ import { useState } from "react";
 import { setDefaultCanvasFormat, updateCanvasFormat } from "@/app/actions/documentCanvas-actions";
 import { modalConfirm, modalError, withLoading } from "@/components/ui/modal/modal";
 import type { ActionResponse } from "@/lib/definitions";
-import type { ICanvasFormat, ICanvasGroup } from "@/lib/documentCanvas/interface";
+import { isLabelType, type ICanvasFormat, type ICanvasGroup } from "@/lib/documentCanvas/interface";
 import { PAPERS, paperOf, toMm } from "@/lib/documentCanvas/layout";
 import CanvasEditor, { type CanvasDraft } from "./CanvasEditor";
 import type { SheetBrand } from "./CanvasSheet";
 
-const paperLabel = ({ layout }: ICanvasFormat) => {
+const paperLabel = ({ type, layout }: ICanvasFormat) => {
+  if (isLabelType(type)) return `${toMm(layout.page.width)} × ${toMm(layout.page.height)} mm`;
   const { key, landscape } = paperOf(layout.page);
   const paper = PAPERS.find((item) => item.key === key)?.label ?? `${toMm(layout.page.width)} × ${toMm(layout.page.height)} mm`;
   return landscape && key !== "custom" ? `${paper} horizontal` : paper;
@@ -24,7 +25,7 @@ export default function CanvasFormats({ groups, brand }: { groups: ICanvasGroup[
   const [draft, setDraft] = useState<CanvasDraft | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   const current = groups.find((group) => group.type === type) ?? groups[0];
-  if (!current) return <p className="text-base-content/60 text-sm">No administras los formatos de ningún documento de Ventas o Compras.</p>;
+  if (!current) return <p className="text-base-content/60 text-sm">No administras los formatos de ningún documento.</p>;
 
   const run = async (action: Promise<ActionResponse<unknown>>) => {
     const res = await withLoading(action, "Guardando...");
@@ -38,12 +39,16 @@ export default function CanvasFormats({ groups, brand }: { groups: ICanvasGroup[
   const usesSystem = !current.canvases.some((item) => item.isDefault);
   const archived = current.canvases.filter((item) => !item.active).length;
   const shown = current.canvases.filter((item) => item.active || showArchived);
-  const badge = <span className="badge badge-soft badge-success badge-sm">Sale en los PDF</span>;
+  const label = isLabelType(current.type);
+  const useText = label ? "Usar al imprimir" : "Usar en los PDF";
+  const badge = <span className="badge badge-soft badge-success badge-sm">{label ? "Se usa al imprimir" : "Sale en los PDF"}</span>;
 
   return (
     <div className="flex flex-col gap-4">
       <p className="text-base-content/70 max-w-3xl text-sm">
-        Diseña la hoja arrastrando cada dato a su lugar. El que elijas sale en «Ver PDF», en el correo y en WhatsApp. Empiezas con una copia del formato del sistema.
+        {label
+          ? "Diseña la etiqueta con la medida de tu rollo, con código de barras o QR. Se imprimen desde los productos, la recepción de compra y las ubicaciones del almacén."
+          : "Diseña la hoja arrastrando cada dato a su lugar. El que elijas sale en «Ver PDF», en el correo y en WhatsApp. Empiezas con una copia del formato del sistema."}
       </p>
       <div className="grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)]">
         <ul className="menu border-base-300 rounded-box w-full self-start border p-2">
@@ -74,21 +79,21 @@ export default function CanvasFormats({ groups, brand }: { groups: ICanvasGroup[
                 </label>
               )}
               <button type="button" className="btn btn-primary btn-sm" onClick={() => setDraft({ id: null, name: "", layout: current.starter })}>
-                <Plus className="size-4" aria-hidden="true" /> Diseñar formato
+                <Plus className="size-4" aria-hidden="true" /> {label ? "Diseñar etiqueta" : "Diseñar formato"}
               </button>
             </div>
           </div>
           <div className={`card card-border bg-base-100 ${usesSystem ? "border-primary" : ""}`}>
             <div className="card-body flex-row flex-wrap items-center gap-2 p-4 text-sm">
-              <h3 className="font-semibold">Formato del sistema</h3>
+              <h3 className="font-semibold">{label ? "Etiqueta del sistema" : "Formato del sistema"}</h3>
               {usesSystem ? (
                 badge
               ) : (
                 <button type="button" className="btn btn-ghost btn-xs" onClick={() => run(setDefaultCanvasFormat(current.type, null))}>
-                  <Star className="size-3" aria-hidden="true" /> Usar en los PDF
+                  <Star className="size-3" aria-hidden="true" /> {useText}
                 </button>
               )}
-              <span className="text-base-content/60">Se ajusta en la pestaña «Cotizaciones, pedidos y órdenes».</span>
+              <span className="text-base-content/60">{label ? "80 × 50 mm, para empezar. Diseña la tuya con la medida de tu rollo." : "Se ajusta en la pestaña «Cotizaciones, pedidos y órdenes»."}</span>
             </div>
           </div>
           {shown.map((item) => (
@@ -108,7 +113,7 @@ export default function CanvasFormats({ groups, brand }: { groups: ICanvasGroup[
                       </button>
                       {!item.isDefault && (
                         <button type="button" className="btn btn-ghost btn-xs" onClick={() => run(setDefaultCanvasFormat(current.type, item.id))}>
-                          <Star className="size-3" aria-hidden="true" /> Usar en los PDF
+                          <Star className="size-3" aria-hidden="true" /> {useText}
                         </button>
                       )}
                     </>

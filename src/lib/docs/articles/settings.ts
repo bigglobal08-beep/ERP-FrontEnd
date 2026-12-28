@@ -329,7 +329,47 @@ export const SETTINGS_DOCS: IDocArticle[] = [
         a: "El renglón de texto no sale. Para ocultar también un título o un recuadro, usa «Mostrar: solo si hay».",
       },
     ],
-    related: ["formatos-de-documentos", "documentos-propios"],
+    related: ["etiquetas", "formatos-de-documentos", "documentos-propios"],
+  },
+  {
+    slug: "etiquetas",
+    title: "Etiquetas de productos y ubicaciones",
+    module: "settings",
+    kind: "howto",
+    summary: "Imprime etiquetas con código de barras o QR en tu impresora térmica (Zebra u otra), con el diseño y la medida que uses.",
+    keywords: ["etiqueta", "etiquetas", "zebra", "código de barras", "qr", "escáner", "lector", "rollo", "térmica", "imprimir", "lote", "serie", "ubicación"],
+    screens: ["/app/products/products", "/app/purchases/receipts", "/app/inventory/warehouses"],
+    requires: ["/app/products/products", "/app/inventory/warehouses", "/app/inventory/settings"],
+    steps: [
+      {
+        title: "Diseña tu etiqueta",
+        body: "En Ajustes › Formatos de documentos › Diseñador, elige la etiqueta. Pon la medida de tu rollo, acomoda los datos, guarda y elige «Usar al imprimir». Si no diseñas ninguna, sale la del sistema: 80 × 50 mm.",
+        href: "/app/settings/document-formats",
+      },
+      {
+        title: "Elige qué etiquetar",
+        body: "Productos: selecciónalos en la lista y elige «Imprimir etiquetas», o usa «Etiquetas» en su ficha. Al recibir una compra: «Etiquetas» en la recepción, ya con lotes y series. Ubicaciones: en el almacén, menú de Ubicaciones.",
+      },
+      {
+        title: "Di cuántas y genera",
+        body: "Escribe las copias de cada una; con 0 no se imprime. «Generar» abre el PDF, con una etiqueta por hoja.",
+      },
+      {
+        title: "Imprime",
+        body: "Elige la impresora de etiquetas, el papel de esa misma medida y escala al 100 %.",
+      },
+    ],
+    faqs: [
+      {
+        q: "¿Código de barras o QR?",
+        a: "«Código para escanear» usa el código de barras del producto y, si no tiene, su SKU. El código de barras lo lee cualquier escáner, pero necesita ancho: el diseñador dice cuántas letras caben. El QR ocupa menos y aguanta códigos largos, pero pide un lector 2D o un celular.",
+      },
+      {
+        q: "El escáner no la lee",
+        a: "Revisa que se haya impreso al 100 % y bien marcada. Si las barras salen muy juntas, ensancha el código o usa un QR.",
+      },
+    ],
+    related: ["disenador-de-formatos"],
   },
   {
     slug: "documentos-propios",

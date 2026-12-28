@@ -1,11 +1,11 @@
 "use client";
 
-import { Calculator, Image as ImageIcon, ImagePlus, Minus, Redo2, RefreshCw, Square, Type, Undo2, X } from "lucide-react";
+import { Calculator, Image as ImageIcon, ImagePlus, Barcode, Minus, QrCode, Redo2, RefreshCw, Square, Type, Undo2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
 import { createCanvasFormat, discardCanvasImage, updateCanvasFormat, uploadCanvasImage } from "@/app/actions/documentCanvas-actions";
 import { modalConfirm, modalError, withLoading } from "@/components/ui/modal/modal";
-import { CANVAS_PREVIEW_PATH, ELEMENT_LABELS, type CanvasElementType, type CanvasLayout, type CanvasSelection, type CanvasZone, type ICanvasGroup } from "@/lib/documentCanvas/interface";
+import { CANVAS_PREVIEW_PATH, ELEMENT_LABELS, type CanvasElementType, type CanvasLayout, type CanvasSelection, type CanvasZone, isLabelType, type ICanvasGroup } from "@/lib/documentCanvas/interface";
 import { addElement, imageElement, imageKeys, keepInside, minSizeOf, newElement, setElements, updateElement } from "@/lib/documentCanvas/layout";
 import { requestPdf } from "@/lib/documentDesigner/requestPdf";
 import CanvasInspector from "./CanvasInspector";
@@ -23,8 +23,10 @@ const PALETTE: { type: NewItem["type"]; icon: typeof Type }[] = [
   { type: "line", icon: Minus },
   { type: "rect", icon: Square },
   { type: "totals", icon: Calculator },
+  { type: "barcode", icon: Barcode },
+  { type: "qr", icon: QrCode },
 ];
-const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2];
+const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
 const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
 /** Editor de un formato a pantalla completa: paleta, hoja y propiedades. */
@@ -51,7 +53,10 @@ export default function CanvasEditor({ group, draft, brand, onClose }: { group: 
   const [initial] = useState(() => JSON.stringify(draft.layout));
   const dirty = name !== draft.name || JSON.stringify(layout) !== initial;
   const { type } = group;
-  const scale = zoom ?? Math.min(1.5, Math.max(0.35, Math.floor((room / layout.page.width) * 100) / 100));
+  const label = isLabelType(type);
+  // En una etiqueta, el dato para escanear; en un documento, el folio
+  const codeText = label ? "{codigo}" : "{folio}";
+  const scale = zoom ?? Math.min(label ? 3 : 1.5, Math.max(0.35, Math.floor((room / layout.page.width) * 100) / 100));
 
   useEffect(() => {
     // Sin cleanup: en StrictMode un close() dispararía onClose y cerraría el diálogo al abrir
@@ -117,7 +122,7 @@ export default function CanvasEditor({ group, draft, brand, onClose }: { group: 
   const add = (item: NewItem, zone: CanvasZone, at?: { x: number; y: number }) => {
     // Los totales dependen de los renglones: solo van después de ellos
     const target = item.type === "totals" ? "closing" : zone;
-    change((current) => addElement(current, target, newElement(item.type, item.text), target === zone ? at : undefined));
+    change((current) => addElement(current, target, newElement(item.type, item.text ?? (item.type === "barcode" || item.type === "qr" ? codeText : undefined)), target === zone ? at : undefined));
     setSelection({ kind: "element", zone: target, index: layout.zones[target].elements.length });
     setError("");
   };
@@ -244,7 +249,7 @@ export default function CanvasEditor({ group, draft, brand, onClose }: { group: 
                 Datos de ejemplo
               </label>
             </>
-          ) : (
+          ) : label ? null : (
             <label className="flex items-center gap-2">
               Renglones de ejemplo
               <select className="select select-sm w-20" value={lines} onChange={(event) => setLines(Number(event.target.value))}>
@@ -284,7 +289,7 @@ export default function CanvasEditor({ group, draft, brand, onClose }: { group: 
             <aside className="bg-base-100 border-base-300 flex flex-col gap-3 overflow-y-auto border-r p-3">
               <p className="text-base-content/70 text-xs">Arrastra a la hoja, o da clic para agregarlo.</p>
               <div className="grid grid-cols-2 gap-2">
-                {PALETTE.map(({ type: item, icon: Icon }) => (
+                {PALETTE.filter((item) => !label || item.type !== "totals").map(({ type: item, icon: Icon }) => (
                   <button
                     key={item}
                     type="button"
@@ -303,7 +308,7 @@ export default function CanvasEditor({ group, draft, brand, onClose }: { group: 
                 </button>
                 <input ref={filePicker} type="file" accept="image/png,image/jpeg" className="hidden" onChange={addImage} />
               </div>
-              <h3 className="font-semibold">Datos del documento</h3>
+              <h3 className="font-semibold">{label ? "Datos de la etiqueta" : "Datos del documento"}</h3>
               <ul className="flex flex-col gap-1">
                 {group.variables.map((variable) => (
                   <li key={variable.key}>
@@ -328,6 +333,7 @@ export default function CanvasEditor({ group, draft, brand, onClose }: { group: 
                 selection={selection}
                 brand={brand}
                 images={images}
+                examples={group.examples}
                 values={showValues ? group.examples : null}
                 onSelect={setSelection}
                 onChange={change}

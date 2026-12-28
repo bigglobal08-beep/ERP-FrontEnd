@@ -12,6 +12,7 @@ import {
   Plus,
   Search,
   ShieldCheck,
+  Tag,
   Trash2,
   Upload,
 } from "lucide-react";
@@ -25,6 +26,7 @@ import {
   reviewLocationsImport,
 } from "@/app/actions/warehouses-actions";
 import ImportDialog from "@/components/ui/import/ImportDialog";
+import LabelPrintDialog from "@/components/ui/labels/LabelPrintDialog";
 import ListActionsMenu, {
   type ListAction,
 } from "@/components/ui/list/ListActionsMenu";
@@ -89,6 +91,7 @@ export default function WarehouseLocations({
   );
   const [dialog, setDialog] = useState<Dialog>(null);
   const [importing, setImporting] = useState(false);
+  const [labeling, setLabeling] = useState(false);
   const editable = canManage && warehouseActive;
 
   const { children, byId } = useMemo(() => {
@@ -178,6 +181,13 @@ export default function WarehouseLocations({
       label: "Exportar a Excel",
       icon: Download,
       onSelect: () => download("export"),
+    },
+    {
+      key: "labels",
+      label: query ? "Imprimir etiquetas (las que se ven)" : "Imprimir etiquetas",
+      icon: Tag,
+      onSelect: () => setLabeling(true),
+      disabled: !visible.size,
     },
   ];
   if (editable)
@@ -418,6 +428,19 @@ export default function WarehouseLocations({
               parentId={dialog.parentId}
               locations={locations}
               onClose={() => setDialog(null)}
+            />
+          </StopSubmit>,
+          document.body,
+        )}
+      {labeling &&
+        createPortal(
+          <StopSubmit>
+            <LabelPrintDialog
+              type="label-location"
+              rows={locations
+                .filter((item) => item.active && visible.has(item.id))
+                .map((item) => ({ id: item.id, name: item.fullCode, detail: item.name, copies: 1 }))}
+              onClose={() => setLabeling(false)}
             />
           </StopSubmit>,
           document.body,

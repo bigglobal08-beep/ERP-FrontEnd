@@ -103,7 +103,7 @@ export default function ProductsList({
         createHref={access.create ? newProductHref : undefined}
         filterGroups={PRODUCT_FILTER_GROUPS}
         searchPlaceholder="Buscar por SKU, nombre, marca, categoría o etiqueta..."
-        actions={<ProductsActions view={view} access={access} selection={selection} />}
+        actions={<ProductsActions view={view} access={access} selection={selection} products={products} />}
       />
 
       {/* Mientras llega una búsqueda, filtro, orden o página: skeleton de la vista actual */}

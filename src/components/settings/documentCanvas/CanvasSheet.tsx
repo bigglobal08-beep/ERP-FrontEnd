@@ -1,8 +1,10 @@
 "use client";
 
+import { QrCode } from "lucide-react";
 import { useState, type CSSProperties, type DragEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { ZONE_INFO, type CanvasBox, type CanvasColumn, type CanvasElement, type CanvasLayout, type CanvasSelection, type CanvasZone } from "@/lib/documentCanvas/interface";
-import { fillText, inkOn, keepInside, LINE_HEIGHT, minSizeOf, round, setZoneHeight, snapMove, updateElement, type Guides } from "@/lib/documentCanvas/layout";
+import { barcodeModules, encodeBarcode, QUIET_ZONE } from "@/lib/barcode";
+import { fillText, inkOn, isLabelLayout, keepInside, LINE_HEIGHT, minSizeOf, round, setZoneHeight, snapMove, updateElement, type Guides } from "@/lib/documentCanvas/layout";
 
 /** Tipo de dato con el que la paleta arrastra un elemento nuevo. */
 export const DRAG_TYPE = "application/x-canvas-element";
@@ -19,6 +21,18 @@ const SAMPLE_ROWS: Record<CanvasColumn["key"], string>[] = [
   { index: "2", sku: "DC-412", description: 'Disco de corte 4 1/2" para acero inoxidable', quantity: "50", unit: "PZA", unitPrice: "$18.50", discount: "-", taxes: "IVA 16%", subtotal: "$925.00" },
 ];
 
+/** El código de barras tal como sale; null = trae letras que no se pueden (ñ, acentos). */
+function Bars({ value }: { value: string }) {
+  const bars = encodeBarcode(value);
+  if (!bars) return <span className="text-error flex size-full items-center justify-center text-center text-[10px]">«{value}» no se puede en código de barras</span>;
+  const starts = bars.map((_width, index) => bars.slice(0, index).reduce((sum, width) => sum + width, QUIET_ZONE));
+  return (
+    <svg viewBox={`0 0 ${barcodeModules(bars)} 10`} preserveAspectRatio="none" shapeRendering="crispEdges" className="size-full" aria-hidden="true">
+      {bars.map((width, index) => (index % 2 ? null : <rect key={index} x={starts[index]} y={0} width={width} height={10} />))}
+    </svg>
+  );
+}
+
 /** Texto con **negritas**. */
 function Rich({ text }: { text: string }) {
   return text.split("**").map((part, index) => (index % 2 ? <strong key={index}>{part}</strong> : <span key={index}>{part}</span>));
@@ -31,6 +45,7 @@ export default function CanvasSheet({
   selection,
   brand,
   images,
+  examples,
   values,
   onSelect,
   onChange,
@@ -41,6 +56,7 @@ export default function CanvasSheet({
   selection: CanvasSelection;
   brand: SheetBrand;
   images: Record<string, string | null>;
+  examples: Record<string, string>;
   /** Valores de ejemplo; null = ver las variables. */
   values: Record<string, string> | null;
   onSelect: (selection: CanvasSelection) => void;
@@ -49,6 +65,7 @@ export default function CanvasSheet({
 }) {
   const [guides, setGuides] = useState<{ zone: CanvasZone; lines: Guides } | null>(null);
   const { page, zones, table } = layout;
+  const label = isLabelLayout(layout);
   const px = (points: number) => points * scale;
   const colorOf = (color: string) => (color === "brand" ? brand.color : color);
   // Un color de empresa muy claro no se lee como texto: el PDF usa gris oscuro
@@ -151,6 +168,7 @@ export default function CanvasSheet({
     onDropElement(zone, payload, { x: (event.clientX - box.left) / scale, y: (event.clientY - box.top) / scale });
   };
 
+  const sample = values ?? examples;
   const content = (element: CanvasElement) => {
     switch (element.type) {
       case "text": {
@@ -171,6 +189,23 @@ export default function CanvasSheet({
           </div>
         );
       }
+      case "barcode": {
+        const value = fillText(element.value, sample).trim();
+        const size = element.showText ? Math.min(10, Math.max(5, element.height * 0.2)) : 0;
+        return (
+          <div className="flex size-full flex-col text-black">
+            <div className="min-h-0 flex-1">{value ? <Bars value={value} /> : null}</div>
+            {!!size && (
+              <span className="block truncate text-center" style={{ fontSize: px(size), lineHeight: 1.15 }}>
+                {value || element.value}
+              </span>
+            )}
+          </div>
+        );
+      }
+      case "qr":
+        // Solo indica el lugar: el QR real sale en la vista previa
+        return <QrCode className="mx-auto h-full w-auto max-w-full text-black" strokeWidth={1.5} aria-label="Código QR" />;
       case "logo":
         return brand.logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- URL firmada de R2 que caduca; next/image no aporta aquí
@@ -241,12 +276,12 @@ export default function CanvasSheet({
         onDragOver={(event) => event.dataTransfer.types.includes(DRAG_TYPE) && event.preventDefault()}
         onDrop={(event) => drop(event, zone)}
       >
-        <span
+        {!label && <span
           title={ZONE_INFO[zone].hint}
           className="absolute top-0 right-full mr-2 rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-medium whitespace-nowrap text-sky-900"
         >
           {ZONE_INFO[zone].label}
-        </span>
+        </span>}
         {elements.map((element, index) => {
           const selected = selection?.kind === "element" && selection.zone === zone && selection.index === index;
           const style: CSSProperties = { left: px(element.x), top: px(element.y), width: px(element.width), height: px(element.height) };
@@ -279,11 +314,11 @@ export default function CanvasSheet({
         })}
         {lines?.x.map((x) => <span key={`x${x}`} className="pointer-events-none absolute inset-y-0 z-20 w-px bg-fuchsia-500" style={{ left: px(x) }} />)}
         {lines?.y.map((y) => <span key={`y${y}`} className="pointer-events-none absolute inset-x-0 z-20 h-px bg-fuchsia-500" style={{ top: px(y) }} />)}
-        <span
+        {!label && <span
           title={`Alto de ${ZONE_INFO[zone].label}: arrastra`}
           className={`absolute left-1/2 z-10 h-2 w-14 -translate-x-1/2 cursor-ns-resize rounded-full border border-sky-500 bg-white opacity-60 hover:opacity-100 ${edge}`}
           onPointerDown={(event) => startZoneResize(event, zone)}
-        />
+        />}
       </section>
     );
   };
@@ -296,10 +331,19 @@ export default function CanvasSheet({
     borderLeft: table.borders === "grid" ? `1px solid ${LINE}` : undefined,
   });
 
+  const sheet = "relative mx-auto flex shrink-0 flex-col bg-white shadow-lg";
+  const sheetStyle: CSSProperties = { width: px(page.width), minHeight: px(page.height), fontFamily: "Helvetica, Arial, sans-serif", color: TEXT };
+  if (label) {
+    return (
+      <div className={sheet} style={sheetStyle} onPointerDown={() => onSelect(null)}>
+        {band("intro")}
+      </div>
+    );
+  }
   return (
     <div
-      className="relative mx-auto flex shrink-0 flex-col bg-white shadow-lg"
-      style={{ width: px(page.width), minHeight: px(page.height), fontFamily: "Helvetica, Arial, sans-serif", color: TEXT }}
+      className={sheet}
+      style={sheetStyle}
       onPointerDown={() => onSelect(null)}
     >
       {band("header")}

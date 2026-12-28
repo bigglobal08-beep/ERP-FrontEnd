@@ -2,8 +2,7 @@
 
 import { apiRequest, runAction } from "@/lib/api";
 import type { ActionResponse } from "@/lib/definitions";
-import type { CanvasLayout, ICanvasFormat, ICanvasGroup, ICanvasImage, IPdfFormat } from "@/lib/documentCanvas/interface";
-import type { CommercialFormat } from "@/lib/documentFormats/interface";
+import type { CanvasLayout, CanvasType, ICanvasFormat, ICanvasGroup, ICanvasImage, IPdfFormat, LabelFormat } from "@/lib/documentCanvas/interface";
 
 const API = "/tenant/settings/document-canvases";
 const IMAGE_TYPES = ["image/png", "image/jpeg"];
@@ -14,7 +13,7 @@ export async function fetchCanvasFormats() {
   return runAction(() => apiRequest<ICanvasGroup[]>("GET", API));
 }
 
-export async function createCanvasFormat(type: CommercialFormat, body: { name: string; layout: CanvasLayout }) {
+export async function createCanvasFormat(type: CanvasType, body: { name: string; layout: CanvasLayout }) {
   return runAction(() => apiRequest<ICanvasFormat>("POST", API, { body: { type, ...body } }), revalidate);
 }
 
@@ -23,7 +22,7 @@ export async function updateCanvasFormat(id: string, body: { name?: string; layo
 }
 
 /** El que sale en los PDF; id null = el del sistema. */
-export async function setDefaultCanvasFormat(type: CommercialFormat, id: string | null) {
+export async function setDefaultCanvasFormat(type: CanvasType, id: string | null) {
   return runAction(() => apiRequest<unknown>("PUT", `${API}/default`, { body: { type, id } }), revalidate);
 }
 
@@ -45,4 +44,9 @@ export async function discardCanvasImage(key: string) {
 /** Formatos con los que se puede abrir el PDF de una venta o compra. */
 export async function fetchPdfFormats(kind: "sale" | "purchase", id: string) {
   return runAction(() => apiRequest<IPdfFormat[]>("GET", `/tenant/${kind === "sale" ? "sales" : "purchases"}/orders/${encodeURIComponent(id)}/pdf-formats`));
+}
+
+/** Diseños con los que se pueden imprimir etiquetas de productos o ubicaciones. */
+export async function fetchLabelFormats(type: LabelFormat) {
+  return runAction(() => apiRequest<IPdfFormat[]>("GET", `/tenant/labels/${type}/formats`));
 }

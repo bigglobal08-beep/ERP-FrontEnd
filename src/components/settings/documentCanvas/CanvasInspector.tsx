@@ -16,7 +16,7 @@ import {
   type CanvasZone,
   type ICanvasGroup,
 } from "@/lib/documentCanvas/interface";
-import { keepInside, minSizeOf, PAPERS, paperOf, resizePage, setElements, setZoneHeight, toggleColumn, updateElement } from "@/lib/documentCanvas/layout";
+import { barcodeCapacity, isLabelLayout, keepInside, LABEL_SIZES, minSizeOf, PAPERS, paperOf, resizeLabel, resizePage, setElements, setZoneHeight, toggleColumn, updateElement } from "@/lib/documentCanvas/layout";
 import { AlignInput, ColorInput, Field, MmInput, NumberInput } from "./controls";
 
 type Change = (update: (layout: CanvasLayout) => CanvasLayout, tag?: string | null) => void;
@@ -43,7 +43,7 @@ export default function CanvasInspector({
 }) {
   if (selection?.kind === "table") return <TablePanel layout={layout} brandColor={brandColor} onChange={onChange} />;
   const element = selection && layout.zones[selection.zone].elements[selection.index];
-  if (!selection || !element) return <PagePanel layout={layout} onChange={onChange} />;
+  if (!selection || !element) return isLabelLayout(layout) ? <LabelPanel layout={layout} onChange={onChange} /> : <PagePanel layout={layout} onChange={onChange} />;
   return (
     <ElementPanel
       // Al cambiar de elemento, los campos a medio escribir no pasan al siguiente
@@ -59,6 +59,42 @@ export default function CanvasInspector({
       onDuplicate={onDuplicate}
       onRemove={onRemove}
     />
+  );
+}
+
+function LabelPanel({ layout, onChange }: { layout: CanvasLayout; onChange: Change }) {
+  const { width, height } = layout.page;
+  const size = LABEL_SIZES.find((item) => Math.abs(item.width - width) < 1 && Math.abs(item.height - height) < 1);
+  return (
+    <div className="flex flex-col gap-3">
+      <h3 className="font-semibold">Etiqueta</h3>
+      <Field label="Medida (ancho × alto)">
+        <select
+          className="select select-sm w-full"
+          value={size?.key ?? "custom"}
+          onChange={(event) => {
+            const next = LABEL_SIZES.find((item) => item.key === event.target.value);
+            if (next) onChange((current) => resizeLabel(current, next.width, next.height));
+          }}
+        >
+          {LABEL_SIZES.map((item) => (
+            <option key={item.key} value={item.key}>
+              {item.label}
+            </option>
+          ))}
+          <option value="custom" disabled={!!size}>
+            A la medida
+          </option>
+        </select>
+      </Field>
+      <div className="grid grid-cols-2 gap-2">
+        <MmInput label="Ancho" value={width} min={36} max={1224} onChange={(value) => onChange((current) => resizeLabel(current, value, current.page.height))} />
+        <MmInput label="Alto" value={height} min={36} max={1224} onChange={(value) => onChange((current) => resizeLabel(current, current.page.width, value))} />
+      </div>
+      <p className="text-base-content/60 text-xs">
+        Debe ser la medida del rollo. En la impresora elige ese mismo tamaño de papel e imprime al 100 %, sin ajustar a la página. Al cambiarla, el contenido se acomoda solo.
+      </p>
+    </div>
   );
 }
 
@@ -137,6 +173,7 @@ function ElementPanel({
   onRemove: () => void;
 }) {
   const area = useRef<HTMLTextAreaElement>(null);
+  const label = isLabelLayout(layout);
   const { elements, height: zoneHeight } = layout.zones[zone];
   const { width: pageWidth } = layout.page;
   const min = minSizeOf(element.type);
@@ -217,6 +254,36 @@ function ElementPanel({
         </>
       )}
       {(element.type === "logo" || element.type === "image") && <AlignInput value={element.align} onChange={(align) => set({ ...element, align })} />}
+      {element.type === "text" && label && (
+        <label className="flex cursor-pointer items-center gap-2">
+          <input type="checkbox" className="checkbox checkbox-sm" checked={!!element.shrink} onChange={(event) => set({ ...element, shrink: event.target.checked })} />
+          Achicar la letra si no cabe
+        </label>
+      )}
+      {(element.type === "barcode" || element.type === "qr") && (
+        <Field label="Qué se lee al escanear">
+          <select className="select select-sm w-full" value={element.value} onChange={(event) => set({ ...element, value: event.target.value })}>
+            {!variables.some((variable) => `{${variable.key}}` === element.value) && <option value={element.value}>{element.value}</option>}
+            {variables.map((variable) => (
+              <option key={variable.key} value={`{${variable.key}}`}>
+                {variable.label}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
+      {element.type === "barcode" && (
+        <>
+          <label className="flex cursor-pointer items-center gap-2">
+            <input type="checkbox" className="checkbox checkbox-sm" checked={element.showText} onChange={(event) => set({ ...element, showText: event.target.checked })} />
+            Escribir el código abajo
+          </label>
+          <p className={`text-xs ${barcodeCapacity(element.width) < 12 ? "text-warning" : "text-base-content/60"}`}>
+            Con este ancho se lee bien un código de hasta {barcodeCapacity(element.width)} letras. Si los tuyos son más largos, ensánchalo o usa un QR.
+          </p>
+        </>
+      )}
+      {element.type === "qr" && Math.min(element.width, element.height) < 42 && <p className="text-warning text-xs">Muy chico: puede no leerse. Déjalo de al menos 15 mm.</p>}
       {element.type === "line" && <ColorInput label="Color" value={element.color} brand={brandColor} onChange={(color) => set({ ...element, color: color ?? "brand" }, "color")} />}
       {element.type === "rect" && (
         <>
@@ -241,7 +308,7 @@ function ElementPanel({
       </div>
       {element.type !== "totals" && (
         <>
-          <Field label="Zona">
+          {!label && <Field label="Zona">
             <select className="select select-sm w-full" value={zone} onChange={(event) => moveToZone(event.target.value as CanvasZone)}>
               {CANVAS_ZONES.map((item) => (
                 <option key={item} value={item}>
@@ -249,7 +316,7 @@ function ElementPanel({
                 </option>
               ))}
             </select>
-          </Field>
+          </Field>}
           <Field label="Mostrar">
             <select className="select select-sm w-full" value={element.onlyIf ?? ""} onChange={(event) => set({ ...element, onlyIf: event.target.value || undefined })}>
               <option value="">Siempre</option>

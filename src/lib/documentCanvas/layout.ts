@@ -29,12 +29,38 @@ export const PAPERS = [
   { key: "oficio", label: "Oficio", width: 612, height: 963.78 },
   { key: "a4", label: "A4", width: 595.28, height: 841.89 },
 ] as const;
+/** Etiquetas comunes, en puntos. */
+export const LABEL_SIZES = [
+  [80, 50],
+  [100, 50],
+  [100, 150],
+  [70, 30],
+  [50, 25],
+  [40, 25],
+].map(([width, height]) => ({ key: `${width}x${height}`, label: `${width} × ${height} mm`, width: round(width * POINTS_PER_MM), height: round(height * POINTS_PER_MM) }));
+/** Las etiquetas no tienen renglones: así se distinguen de un documento. */
+export const isLabelLayout = (layout: CanvasLayout) => layout.table.columns.length === 0;
+/** Cuántas letras caben en un código de barras para que la impresora lo saque legible (barra de 0.25 mm). */
+export const barcodeCapacity = (width: number) => Math.max(0, Math.floor((width / (0.25 * POINTS_PER_MM) - 55) / 11));
+
 export function paperOf({ width, height }: CanvasLayout["page"]): { key: string; landscape: boolean } {
   const near = (a: number, b: number) => Math.abs(a - b) < 1;
   const upright = PAPERS.find((paper) => near(paper.width, width) && near(paper.height, height));
   if (upright) return { key: upright.key, landscape: false };
   const turned = PAPERS.find((paper) => near(paper.width, height) && near(paper.height, width));
   return turned ? { key: turned.key, landscape: true } : { key: "custom", landscape: width > height };
+}
+
+/** Cambia la medida de una etiqueta: todo se acomoda a lo ancho y a lo alto. */
+export function resizeLabel(layout: CanvasLayout, width: number, height: number): CanvasLayout {
+  const wide = width / layout.page.width;
+  const tall = height / layout.page.height;
+  const elements = layout.zones.intro.elements.map((element): CanvasElement => {
+    const min = minSizeOf(element.type);
+    const box = keepInside({ ...element, x: element.x * wide, y: element.y * tall, width: element.width * wide, height: element.height * tall }, width, height, min);
+    return box.type === "text" ? { ...box, size: clamp(Math.round(box.size * Math.min(wide, tall) * 10) / 10, 5, 72) } : box;
+  });
+  return { ...layout, page: { width: round(width), height: round(height) }, zones: { ...layout.zones, intro: { height: round(height), elements } } };
 }
 
 /** Cambia el papel y acomoda el contenido a lo ancho; las letras se ajustan a medias para que sigan leyéndose. */
@@ -112,6 +138,10 @@ export function newElement(type: Exclude<CanvasElementType, "image">, text = "Te
       const wide = text.includes("_datos}") || text.includes("{notas}") || text.includes("{condiciones}") || text.includes("{entregar_en}");
       return { type, x: 0, y: 0, width: wide ? 230 : 150, height: wide ? 38 : 13, text, size: 9, bold: false, align: "left", color: "#1F2933" };
     }
+    case "barcode":
+      return { type, x: 0, y: 0, width: 200, height: 50, value: text.startsWith("{") ? text : "{folio}", showText: true };
+    case "qr":
+      return { type, x: 0, y: 0, width: 70, height: 70, value: text.startsWith("{") ? text : "{folio}" };
     case "logo":
       return { type, x: 0, y: 0, width: 130, height: 44, align: "left" };
     case "line":
@@ -127,6 +157,12 @@ export function newElement(type: Exclude<CanvasElementType, "image">, text = "Te
 export function addElement(layout: CanvasLayout, zone: CanvasZone, element: CanvasElement, at?: { x: number; y: number }): CanvasLayout {
   const band = layout.zones[zone];
   const width = Math.min(element.width, layout.page.width);
+  if (isLabelLayout(layout)) {
+    // La etiqueta no crece: el elemento entra a la medida de lo que hay
+    const tall = Math.min(element.height, band.height);
+    const box = { ...element, width, height: tall, x: at ? at.x - width / 2 : 8, y: at ? at.y - tall / 2 : 8 };
+    return setElements(layout, zone, [...band.elements, keepInside(box, layout.page.width, band.height, minSizeOf(element.type))]);
+  }
   const y = at ? Math.max(0, at.y - element.height / 2) : Math.min(8, Math.max(0, band.height - element.height));
   const height = Math.max(band.height, round(y + element.height));
   const placed = keepInside({ ...element, width, x: at ? at.x - width / 2 : 40, y }, layout.page.width, height, minSizeOf(element.type));

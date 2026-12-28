@@ -8,7 +8,7 @@ import DocumentFormatsSettings from "@/components/settings/documentFormats/Docum
 import FormatsTabs from "@/components/settings/documentFormats/FormatsTabs";
 import PageTitle from "@/components/ui/PageTitle";
 import StateMessage from "@/components/ui/StateMessage";
-import { managesDocumentFormats } from "@/lib/documentFormats/access";
+import { managesCanvasFormats, managesDocumentFormats } from "@/lib/documentFormats/access";
 import { getCurrentTenantUser } from "@/lib/tenantSession";
 
 // Ajustes → Formatos de documentos: logo y color de los PDF (dueño), formato de cotizaciones, pedidos y órdenes, y
@@ -18,7 +18,7 @@ export default async function DocumentFormatsPage() {
   if (!managesDocumentFormats(user)) return <StateMessage variant="forbidden" message="No tienes permiso para administrar los formatos de documentos." />;
   const [res, designed] = await Promise.all([fetchDocumentFormats(), fetchDesignedDocuments()]);
   // Quien solo administra documentos propios (Facturación) no diseña cotizaciones ni órdenes
-  const canvases = res.success && res.data?.formats.length ? await fetchCanvasFormats() : null;
+  const canvases = managesCanvasFormats(user) ? await fetchCanvasFormats() : null;
   if (!res.success || !res.data) return <StateMessage variant="error" message={res.message} />;
   return (
     <>
