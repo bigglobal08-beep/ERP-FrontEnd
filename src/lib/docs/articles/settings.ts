@@ -284,6 +284,54 @@ export const SETTINGS_DOCS: IDocArticle[] = [
     related: ["documentos-propios", "enviar-documentos-por-correo", "plantillas-de-correo"],
   },
   {
+    slug: "disenador-de-formatos",
+    title: "Ajustes › Diseñador de formatos",
+    module: "settings",
+    kind: "howto",
+    summary: "Diseña la hoja de tus cotizaciones, pedidos y órdenes de compra arrastrando cada dato a su lugar, en el papel que uses.",
+    keywords: ["diseñador", "diseñar", "arrastrar", "lienzo", "formato", "pdf", "media carta", "oficio", "papel", "columnas", "acomodar", "plantilla"],
+    screens: ["/app/settings/document-formats"],
+    requires: ["/app/sales/settings", "/app/purchases/settings"],
+    steps: [
+      {
+        title: "Abre la pestaña «Diseñador»",
+        body: "En Ajustes › Formatos de documentos. Elige el documento y «Diseñar formato»: empiezas con una copia del formato del sistema.",
+        href: "/app/settings/document-formats",
+      },
+      {
+        title: "Elige el papel",
+        body: "Sin nada seleccionado, a la derecha salen el papel, la orientación y las medidas. El contenido se acomoda al nuevo ancho.",
+      },
+      {
+        title: "Acomoda los elementos",
+        body: "Arrástralos de la izquierda a la hoja; muévelos o estíralos con el ratón, o con las flechas. Las líneas moradas ayudan a alinear; con Alt no se pegan. Ctrl + Z deshace.",
+      },
+      {
+        title: "Ajusta los renglones",
+        body: "Da clic en la tabla: elige las columnas, su título, su orden y su ancho.",
+      },
+      {
+        title: "Revisa y úsalo",
+        body: "«Vista previa» muestra el PDF real; prueba con 40 renglones para ver el cambio de página. Guarda y elige «Usar en los PDF».",
+      },
+    ],
+    faqs: [
+      {
+        q: "¿Qué es cada zona?",
+        a: "Encabezado y Pie salen en todas las páginas. Inicio, solo en la primera. Cierre va después del último renglón y se recorre con la tabla.",
+      },
+      {
+        q: "¿Cómo regreso al formato de antes?",
+        a: "En «Formato del sistema», «Usar en los PDF». Tu diseño queda guardado.",
+      },
+      {
+        q: "¿Qué pasa si un dato viene vacío?",
+        a: "El renglón de texto no sale. Para ocultar también un título o un recuadro, usa «Mostrar: solo si hay».",
+      },
+    ],
+    related: ["formatos-de-documentos", "documentos-propios"],
+  },
+  {
     slug: "documentos-propios",
     title: "Ajustes › Documentos propios",
     module: "settings",
