@@ -17,9 +17,19 @@ export type SheetBrand = { color: string; logoUrl: string | null };
 
 /** Renglones de muestra: solo para ver las columnas. */
 const SAMPLE_ROWS: Record<CanvasColumn["key"], string>[] = [
-  { index: "1", sku: "EL-7018-18", description: 'Electrodo E7018 1/8", caja de 20 kg', quantity: "4", unit: "CAJA", unitPrice: "$1,250.00", discount: "5%", taxes: "IVA 16%", subtotal: "$4,750.00" },
-  { index: "2", sku: "DC-412", description: 'Disco de corte 4 1/2" para acero inoxidable', quantity: "50", unit: "PZA", unitPrice: "$18.50", discount: "-", taxes: "IVA 16%", subtotal: "$925.00" },
+  { index: "1", satProductKey: "23271800", satUnitKey: "H87", order: "PV-00012", weight: "80.000", hazard: "No aplica", route: "OR000001 > DE000001", sku: "EL-7018-18", description: 'Electrodo E7018 1/8", caja de 20 kg', quantity: "4", unit: "CAJA", unitPrice: "$1,250.00", discount: "5%", taxes: "IVA 16%", subtotal: "$4,750.00" },
+  { index: "2", satProductKey: "23131515", satUnitKey: "H87", order: "PV-00012", weight: "6.000", hazard: "No aplica", route: "OR000001 > DE000002", sku: "DC-412", description: 'Disco de corte 4 1/2" para acero inoxidable', quantity: "50", unit: "PZA", unitPrice: "$18.50", discount: "-", taxes: "IVA 16%", subtotal: "$925.00" },
 ];
+
+const PLACE_ROWS = [
+  ["Ubicación", "Remitente o destinatario", "Domicilio", "Salida o llegada", "Km"],
+  ["Origen OR000001", "Mi Empresa · MEM010101AB1", "Av. Vallarta 120, JAL CP 44100", "15/01/2026 11:00", ""],
+  ["Destino DE000001", "Aceros del Norte · ANO010101AB1", "Calle Hierro 120, JAL CP 45010", "15/01/2026 13:00", "35.50"],
+];
+/** Anchos de la tabla del PDF (PLACE_COLUMNS en el back). */
+const PLACE_GRID = "14fr 30fr 31fr 16fr 9fr";
+/** Lado del QR del SAT, igual que en el PDF. */
+const SAT_QR = 86;
 
 /** El código de barras tal como sale; null = trae letras que no se pueden (ñ, acentos). */
 function Bars({ value }: { value: string }) {
@@ -66,6 +76,8 @@ export default function CanvasSheet({
   const [guides, setGuides] = useState<{ zone: CanvasZone; lines: Guides } | null>(null);
   const { page, zones, table } = layout;
   const label = isLabelLayout(layout);
+  // La Carta Porte lleva dos QR: el del CFDI y el del complemento
+  const codes = "idccp" in examples ? 2 : 1;
   const px = (points: number) => points * scale;
   const colorOf = (color: string) => (color === "brand" ? brand.color : color);
   // Un color de empresa muy claro no se lee como texto: el PDF usa gris oscuro
@@ -228,6 +240,44 @@ export default function CanvasSheet({
         return (
           <div className="size-full" style={{ background: element.fill ? colorOf(element.fill) : undefined, border: element.border ? `1px solid ${colorOf(element.border)}` : undefined }} />
         );
+      case "fiscal": {
+        const line = "bg-neutral-300 rounded-sm";
+        return (
+          <div className="flex size-full overflow-hidden" style={{ gap: px(8), fontSize: px(element.size), lineHeight: 1.25, color: "#6B7887" }}>
+            {Array.from({ length: codes }, (_item, index) => (
+              <QrCode key={index} className="shrink-0 text-black" style={{ width: px(SAT_QR), height: px(SAT_QR) }} strokeWidth={1.5} aria-hidden="true" />
+            ))}
+            <div className="flex min-w-0 flex-1 flex-col" style={{ gap: px(3) }}>
+              {["Certificados y fecha de certificación", "Sello digital del CFDI", "Sello digital del SAT", "Cadena original del complemento de certificación"].map((title) => (
+                <div key={title}>
+                  <strong>{title}</strong>
+                  <div className={line} style={{ height: px(element.size * 1.4), marginTop: px(2) }} />
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      }
+      case "places": {
+        const fill = element.fill ? colorOf(element.fill) : null;
+        return (
+          <div className="size-full overflow-hidden" style={{ fontSize: px(element.size), lineHeight: 1.25, color: TEXT }}>
+            {PLACE_ROWS.map((row, position) => (
+              <div
+                key={row[0]}
+                className={`grid ${position ? "" : "font-bold"}`}
+                style={{ gridTemplateColumns: PLACE_GRID, background: position ? undefined : (fill ?? undefined), color: !position && fill ? inkOn(fill) : undefined, borderBottom: `1px solid ${LINE}` }}
+              >
+                {row.map((cell, index) => (
+                  <span key={index} className={`truncate ${index === 4 ? "text-right" : ""}`} style={{ padding: `${px(3)}px ${px(4)}px` }}>
+                    {cell}
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
+        );
+      }
       case "totals": {
         const fill = element.fill ? colorOf(element.fill) : null;
         const row = "flex justify-between";

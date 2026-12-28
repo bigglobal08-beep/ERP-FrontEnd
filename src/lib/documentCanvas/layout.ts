@@ -1,5 +1,6 @@
 import {
   CANVAS_ZONES,
+  COLUMN_LABELS,
   type CanvasBox,
   type CanvasColumn,
   type CanvasColumnKey,
@@ -7,6 +8,7 @@ import {
   type CanvasElementType,
   type CanvasLayout,
   type CanvasZone,
+  type ICanvasGroup,
   type ICanvasImage,
 } from "./interface";
 
@@ -73,7 +75,9 @@ export function resizePage(layout: CanvasLayout, width: number, height: number):
     const next = thin ? element.width : round(element.width * ratio);
     const box = { x: round(Math.min(element.x * ratio, width - next)), width: next };
     if (element.type === "text") return { ...element, ...box, size: font(element.size, 5, 72) };
-    return element.type === "totals" ? { ...element, ...box, size: font(element.size, 6, 16) } : { ...element, ...box };
+    if (element.type === "totals") return { ...element, ...box, size: font(element.size, 6, 16) };
+    if (element.type === "places") return { ...element, ...box, size: font(element.size, 5, 12) };
+    return element.type === "fiscal" ? { ...element, ...box, size: font(element.size, 5, 9) } : { ...element, ...box };
   };
   const zones = { ...layout.zones };
   for (const zone of CANVAS_ZONES) zones[zone] = { ...zones[zone], elements: zones[zone].elements.map(fit) };
@@ -150,6 +154,10 @@ export function newElement(type: Exclude<CanvasElementType, "image">, text = "Te
       return { type, x: 0, y: 0, width: 200, height: 50, fill: "#F6F7F9", border: null };
     case "totals":
       return { type, x: 0, y: 0, width: 210, height: 56, size: 9, fill: "brand" };
+    case "fiscal":
+      return { type, x: 0, y: 0, width: 530, height: 124, size: 6 };
+    case "places":
+      return { type, x: 0, y: 0, width: 530, height: 54, size: 7.5, fill: "brand" };
   }
 }
 
@@ -173,11 +181,24 @@ export function addElement(layout: CanvasLayout, zone: CanvasZone, element: Canv
 export function toggleColumn(layout: CanvasLayout, key: CanvasColumnKey, label: string): CanvasLayout {
   const { table } = layout;
   const exists = table.columns.find((column) => column.key === key);
-  const right = ["quantity", "unitPrice", "discount", "subtotal"].includes(key);
+  const right = ["quantity", "unitPrice", "discount", "subtotal", "weight"].includes(key);
   const width = exists ? exists.width : key === "index" ? 22 : 56;
   const shift = exists ? width : -width;
   const columns: CanvasColumn[] = exists ? table.columns.filter((column) => column.key !== key) : [...table.columns, { key, label, width, align: right ? "right" : "left" }];
   return { ...layout, table: { ...table, columns: columns.map((column) => (column.key === "description" ? { ...column, width: Math.max(40, round(column.width + shift)) } : column)) } };
+}
+
+/** Lo que pide el SAT y le falta al diseño. variable = se agrega como texto; si no, es un bloque o una columna. */
+export function missingRequired(layout: CanvasLayout, group: ICanvasGroup): { key: string; label: string; variable: boolean }[] {
+  const { intro, closing } = layout.zones;
+  const visible = [...intro.elements, ...closing.elements].filter((element) => !element.onlyIf);
+  const shown = new Set(visible.flatMap((element) => (element.type === "text" ? [...element.text.matchAll(VARIABLE)].map((match) => match[1]) : [])));
+  const used = new Set<string>(layout.table.columns.map((column) => column.key));
+  return [
+    ...group.requiredElements.filter(({ type }) => !visible.some((element) => element.type === type)).map(({ type, label }) => ({ key: type, label, variable: false })),
+    ...group.requiredVariables.filter((key) => !shown.has(key)).map((key) => ({ key, label: group.variables.find((item) => item.key === key)?.label ?? key, variable: true })),
+    ...group.requiredColumns.filter((key) => !used.has(key)).map((key) => ({ key: `column-${key}`, label: `Columna ${COLUMN_LABELS[key]}`, variable: false })),
+  ];
 }
 
 export const VARIABLE = /\{([^{}\s]+)\}/g;

@@ -8,7 +8,7 @@ import DocumentFormatsSettings from "@/components/settings/documentFormats/Docum
 import FormatsTabs from "@/components/settings/documentFormats/FormatsTabs";
 import PageTitle from "@/components/ui/PageTitle";
 import StateMessage from "@/components/ui/StateMessage";
-import { managesCanvasFormats, managesDocumentFormats } from "@/lib/documentFormats/access";
+import { managesDocumentFormats } from "@/lib/documentFormats/access";
 import { getCurrentTenantUser } from "@/lib/tenantSession";
 
 // Ajustes → Formatos de documentos: logo y color de los PDF (dueño), formato de cotizaciones, pedidos y órdenes, y
@@ -16,9 +16,7 @@ import { getCurrentTenantUser } from "@/lib/tenantSession";
 export default async function DocumentFormatsPage() {
   const { user } = await getCurrentTenantUser();
   if (!managesDocumentFormats(user)) return <StateMessage variant="forbidden" message="No tienes permiso para administrar los formatos de documentos." />;
-  const [res, designed] = await Promise.all([fetchDocumentFormats(), fetchDesignedDocuments()]);
-  // Quien solo administra documentos propios (Facturación) no diseña cotizaciones ni órdenes
-  const canvases = managesCanvasFormats(user) ? await fetchCanvasFormats() : null;
+  const [res, designed, canvases] = await Promise.all([fetchDocumentFormats(), fetchDesignedDocuments(), fetchCanvasFormats()]);
   if (!res.success || !res.data) return <StateMessage variant="error" message={res.message} />;
   return (
     <>
@@ -34,10 +32,10 @@ export default async function DocumentFormatsPage() {
       <FormatsTabs
         system={<DocumentFormatsSettings initial={res.data} />}
         canvas={
-          canvases && !canvases.success ? (
+          !canvases.success ? (
             <StateMessage variant="error" message={canvases.message} />
           ) : (
-            <CanvasFormats groups={canvases?.data ?? []} brand={{ color: res.data.brand.color, logoUrl: res.data.brand.logoUrl }} />
+            <CanvasFormats groups={canvases.data ?? []} brand={{ color: res.data.brand.color, logoUrl: res.data.brand.logoUrl }} />
           )
         }
         own={designed.success ? <DocumentsDesigner groups={designed.data ?? []} /> : <StateMessage variant="error" message={designed.message} />}

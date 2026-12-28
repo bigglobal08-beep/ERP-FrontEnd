@@ -1,12 +1,12 @@
 "use client";
 
-import { Calculator, Image as ImageIcon, ImagePlus, Barcode, Minus, QrCode, Redo2, RefreshCw, Square, Type, Undo2, X } from "lucide-react";
+import { Calculator, CheckCircle2, Image as ImageIcon, ImagePlus, Barcode, MapPin, Minus, QrCode, ShieldCheck, Redo2, RefreshCw, Square, Type, Undo2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
 import { createCanvasFormat, discardCanvasImage, updateCanvasFormat, uploadCanvasImage } from "@/app/actions/documentCanvas-actions";
 import { modalConfirm, modalError, withLoading } from "@/components/ui/modal/modal";
 import { CANVAS_PREVIEW_PATH, ELEMENT_LABELS, type CanvasElementType, type CanvasLayout, type CanvasSelection, type CanvasZone, isLabelType, type ICanvasGroup } from "@/lib/documentCanvas/interface";
-import { addElement, imageElement, imageKeys, keepInside, minSizeOf, newElement, setElements, updateElement } from "@/lib/documentCanvas/layout";
+import { addElement, imageElement, imageKeys, keepInside, minSizeOf, missingRequired, newElement, setElements, updateElement } from "@/lib/documentCanvas/layout";
 import { requestPdf } from "@/lib/documentDesigner/requestPdf";
 import CanvasInspector from "./CanvasInspector";
 import CanvasSheet, { DRAG_TYPE, type SheetBrand } from "./CanvasSheet";
@@ -25,6 +25,8 @@ const PALETTE: { type: NewItem["type"]; icon: typeof Type }[] = [
   { type: "totals", icon: Calculator },
   { type: "barcode", icon: Barcode },
   { type: "qr", icon: QrCode },
+  { type: "places", icon: MapPin },
+  { type: "fiscal", icon: ShieldCheck },
 ];
 const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
 const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -56,6 +58,14 @@ export default function CanvasEditor({ group, draft, brand, onClose }: { group: 
   const label = isLabelType(type);
   // En una etiqueta, el dato para escanear; en un documento, el folio
   const codeText = label ? "{codigo}" : "{folio}";
+  const missing = missingRequired(layout, group);
+  const fiscal = group.requiredElements.length > 0;
+  // Totales, sellos y ubicaciones: solo donde aplican, y los del SAT van una vez
+  const palette = PALETTE.filter(({ type: item }) => {
+    if (item === "fiscal" || item === "places") return missing.some(({ key }) => key === item);
+    if (item !== "totals") return true;
+    return fiscal ? missing.some(({ key }) => key === item) : !label;
+  });
   const scale = zoom ?? Math.min(label ? 3 : 1.5, Math.max(0.35, Math.floor((room / layout.page.width) * 100) / 100));
 
   useEffect(() => {
@@ -121,7 +131,7 @@ export default function CanvasEditor({ group, draft, brand, onClose }: { group: 
 
   const add = (item: NewItem, zone: CanvasZone, at?: { x: number; y: number }) => {
     // Los totales dependen de los renglones: solo van después de ellos
-    const target = item.type === "totals" ? "closing" : zone;
+    const target = item.type === "totals" || item.type === "fiscal" ? "closing" : item.type === "places" && zone !== "closing" ? "intro" : zone;
     change((current) => addElement(current, target, newElement(item.type, item.text ?? (item.type === "barcode" || item.type === "qr" ? codeText : undefined)), target === zone ? at : undefined));
     setSelection({ kind: "element", zone: target, index: layout.zones[target].elements.length });
     setError("");
@@ -138,11 +148,14 @@ export default function CanvasEditor({ group, draft, brand, onClose }: { group: 
   const remove = () => {
     if (selection?.kind !== "element") return;
     const { zone, index } = selection;
-    change((value) => setElements(value, zone, value.zones[zone].elements.filter((_item, position) => position !== index)));
+    const next = setElements(layout, zone, layout.zones[zone].elements.filter((_item, position) => position !== index));
+    if (missingRequired(next, group).length > missing.length) return setError("Lleva datos que pide el SAT: puedes moverlo o cambiar su diseño, pero no quitarlo.");
+    setError("");
+    change(() => next);
     setSelection(null);
   };
   const duplicate = () => {
-    if (selection?.kind !== "element" || !current) return;
+    if (selection?.kind !== "element" || !current || current.type === "fiscal" || current.type === "places" || (fiscal && current.type === "totals")) return;
     const { zone } = selection;
     const copy = keepInside({ ...current, x: current.x + 8, y: current.y + 8 }, layout.page.width, layout.zones[zone].height, minSizeOf(current.type));
     change((value) => setElements(value, zone, [...value.zones[zone].elements, copy]));
@@ -185,6 +198,7 @@ export default function CanvasEditor({ group, draft, brand, onClose }: { group: 
     if (saving) return;
     setError("");
     if (!name.trim()) return setError("Escribe el nombre del formato.");
+    if (missing.length) return setError(`Falta lo que pide el SAT: ${missing.map((item) => item.label).join(", ")}.`);
     setSaving(true);
     try {
       const body = { name: name.trim(), layout };
@@ -289,7 +303,7 @@ export default function CanvasEditor({ group, draft, brand, onClose }: { group: 
             <aside className="bg-base-100 border-base-300 flex flex-col gap-3 overflow-y-auto border-r p-3">
               <p className="text-base-content/70 text-xs">Arrastra a la hoja, o da clic para agregarlo.</p>
               <div className="grid grid-cols-2 gap-2">
-                {PALETTE.filter((item) => !label || item.type !== "totals").map(({ type: item, icon: Icon }) => (
+                {palette.map(({ type: item, icon: Icon }) => (
                   <button
                     key={item}
                     type="button"
@@ -308,6 +322,26 @@ export default function CanvasEditor({ group, draft, brand, onClose }: { group: 
                 </button>
                 <input ref={filePicker} type="file" accept="image/png,image/jpeg" className="hidden" onChange={addImage} />
               </div>
+              {fiscal &&
+                (missing.length ? (
+                  <div role="status" className="border-warning rounded-box flex flex-col gap-1 border p-2 text-xs">
+                    <strong>Falta lo que pide el SAT</strong>
+                    {missing.map((item) =>
+                      item.variable ? (
+                        <button key={item.key} type="button" className="btn btn-outline btn-xs h-auto justify-start py-1 text-left" onClick={() => add({ type: "text", text: `{${item.key}}` }, "intro")}>
+                          + {item.label}
+                        </button>
+                      ) : (
+                        <span key={item.key}>{item.label}</span>
+                      ),
+                    )}
+                    <span className="text-base-content/60">En Inicio o Cierre, y con «Mostrar: siempre».</span>
+                  </div>
+                ) : (
+                  <p role="status" className="text-success flex items-center gap-1 text-xs">
+                    <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" /> Lleva todo lo que pide el SAT
+                  </p>
+                ))}
               <h3 className="font-semibold">{label ? "Datos de la etiqueta" : "Datos del documento"}</h3>
               <ul className="flex flex-col gap-1">
                 {group.variables.map((variable) => (
@@ -321,6 +355,7 @@ export default function CanvasEditor({ group, draft, brand, onClose }: { group: 
                       onClick={() => add({ type: "text", text: `{${variable.key}}` }, activeZone)}
                     >
                       {variable.label}
+                      {group.requiredVariables.includes(variable.key) && <span className="text-base-content/60"> · SAT</span>}
                     </button>
                   </li>
                 ))}
@@ -344,7 +379,7 @@ export default function CanvasEditor({ group, draft, brand, onClose }: { group: 
               <CanvasInspector
                 layout={layout}
                 selection={selection}
-                variables={group.variables}
+                group={group}
                 brandColor={brand.color}
                 onChange={change}
                 onSelect={setSelection}

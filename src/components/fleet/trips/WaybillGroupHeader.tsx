@@ -1,13 +1,14 @@
 "use client";
 
-import { FileCode2, FileText, ShieldAlert, Stamp, XCircle } from "lucide-react";
+import { FileCode2, ShieldAlert, Stamp, XCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { cancelWaybill, checkWaybill, stampWaybill } from "@/app/actions/fleet-actions";
+import PdfButtons from "@/components/ui/documents/PdfButtons";
 import FormDialog from "@/components/ui/modal/FormDialog";
 import { modalConfirm, modalError, modalWarning, withLoading } from "@/components/ui/modal/modal";
-import { CANCEL_MOTIVES, formatDateTime, WAYBILL_STATUS_BADGE, WAYBILL_STATUS_LABELS, waybillPdfHref, waybillXmlHref, type IWaybill, type TripStatus } from "@/lib/fleet/trips";
+import { CANCEL_MOTIVES, formatDateTime, WAYBILL_STATUS_BADGE, WAYBILL_STATUS_LABELS, waybillXmlHref, type IWaybill, type TripStatus } from "@/lib/fleet/trips";
 import WaybillEmailButton from "./WaybillEmailButton";
 
 /** Cancelación ante el SAT: motivo y, con 01, el UUID que la sustituye. */
@@ -121,9 +122,7 @@ export default function WaybillGroupHeader({
               )}
               {waybill.uuid && can.read && (
                 <>
-                  <a href={waybillPdfHref(waybill.id)} target="_blank" rel="noreferrer" className="btn btn-ghost btn-xs">
-                    <FileText className="size-3" aria-hidden="true" /> PDF
-                  </a>
+                  <PdfButtons kind="waybill" id={waybill.id} small />
                   <a href={waybillXmlHref(waybill.id)} className="btn btn-ghost btn-xs">
                     <FileCode2 className="size-3" aria-hidden="true" /> XML
                   </a>

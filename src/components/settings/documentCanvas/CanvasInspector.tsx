@@ -3,7 +3,6 @@
 import { ArrowDown, ArrowUp, Bold, BringToFront, Copy, SendToBack, Trash2 } from "lucide-react";
 import { useRef } from "react";
 import {
-  CANVAS_COLUMNS,
   CANVAS_ZONES,
   COLUMN_LABELS,
   ELEMENT_LABELS,
@@ -16,7 +15,7 @@ import {
   type CanvasZone,
   type ICanvasGroup,
 } from "@/lib/documentCanvas/interface";
-import { barcodeCapacity, isLabelLayout, keepInside, LABEL_SIZES, minSizeOf, PAPERS, paperOf, resizeLabel, resizePage, setElements, setZoneHeight, toggleColumn, updateElement } from "@/lib/documentCanvas/layout";
+import { barcodeCapacity, isLabelLayout, keepInside, LABEL_SIZES, minSizeOf, PAPERS, paperOf, resizeLabel, resizePage, setElements, setZoneHeight, toggleColumn, toMm, updateElement } from "@/lib/documentCanvas/layout";
 import { AlignInput, ColorInput, Field, MmInput, NumberInput } from "./controls";
 
 type Change = (update: (layout: CanvasLayout) => CanvasLayout, tag?: string | null) => void;
@@ -25,7 +24,7 @@ type Change = (update: (layout: CanvasLayout) => CanvasLayout, tag?: string | nu
 export default function CanvasInspector({
   layout,
   selection,
-  variables,
+  group,
   brandColor,
   onChange,
   onSelect,
@@ -34,14 +33,14 @@ export default function CanvasInspector({
 }: {
   layout: CanvasLayout;
   selection: CanvasSelection;
-  variables: ICanvasGroup["variables"];
+  group: ICanvasGroup;
   brandColor: string;
   onChange: Change;
   onSelect: (selection: CanvasSelection) => void;
   onDuplicate: () => void;
   onRemove: () => void;
 }) {
-  if (selection?.kind === "table") return <TablePanel layout={layout} brandColor={brandColor} onChange={onChange} />;
+  if (selection?.kind === "table") return <TablePanel layout={layout} group={group} brandColor={brandColor} onChange={onChange} />;
   const element = selection && layout.zones[selection.zone].elements[selection.index];
   if (!selection || !element) return isLabelLayout(layout) ? <LabelPanel layout={layout} onChange={onChange} /> : <PagePanel layout={layout} onChange={onChange} />;
   return (
@@ -52,7 +51,7 @@ export default function CanvasInspector({
       zone={selection.zone}
       index={selection.index}
       element={element}
-      variables={variables}
+      group={group}
       brandColor={brandColor}
       onChange={onChange}
       onSelect={onSelect}
@@ -154,7 +153,7 @@ function ElementPanel({
   zone,
   index,
   element,
-  variables,
+  group,
   brandColor,
   onChange,
   onSelect,
@@ -165,7 +164,7 @@ function ElementPanel({
   zone: CanvasZone;
   index: number;
   element: CanvasElement;
-  variables: ICanvasGroup["variables"];
+  group: ICanvasGroup;
   brandColor: string;
   onChange: Change;
   onSelect: (selection: CanvasSelection) => void;
@@ -173,6 +172,10 @@ function ElementPanel({
   onRemove: () => void;
 }) {
   const area = useRef<HTMLTextAreaElement>(null);
+  const { variables } = group;
+  // Bloque obligatorio: siempre visible y solo en las zonas donde va
+  const required = group.requiredElements.find((item) => item.type === element.type);
+  const zones = required?.zones ?? (element.type === "totals" ? (["closing"] as CanvasZone[]) : CANVAS_ZONES);
   const label = isLabelLayout(layout);
   const { elements, height: zoneHeight } = layout.zones[zone];
   const { width: pageWidth } = layout.page;
@@ -291,6 +294,23 @@ function ElementPanel({
           <ColorInput label="Borde" optional value={element.border} brand={brandColor} onChange={(border) => set({ ...element, border }, "border")} />
         </>
       )}
+      {element.type === "fiscal" && (
+        <>
+          <p className="text-base-content/60 text-xs">El QR conserva la medida que pide el SAT. Los sellos crecen hacia abajo: dale todo el ancho que puedas.</p>
+          <Field label="Tamaño de letra">
+            <NumberInput value={element.size} min={5} max={9} step={0.5} onChange={(size) => set({ ...element, size })} />
+          </Field>
+        </>
+      )}
+      {element.type === "places" && (
+        <>
+          <Field label="Tamaño de letra">
+            <NumberInput value={element.size} min={5} max={12} step={0.5} onChange={(size) => set({ ...element, size })} />
+          </Field>
+          <ColorInput label="Fondo de los títulos" optional value={element.fill} brand={brandColor} onChange={(fill) => set({ ...element, fill }, "fill")} />
+        </>
+      )}
+      {required && element.width < required.minWidth && <p className="text-warning text-xs">Muy angosto para leerse: dale al menos {Math.ceil(toMm(required.minWidth))} mm.</p>}
       {element.type === "totals" && (
         <>
           <Field label="Tamaño de letra">
@@ -306,17 +326,18 @@ function ElementPanel({
         <MmInput label="Ancho" value={element.width} min={min} max={pageWidth} onChange={(width) => setBox({ width })} />
         <MmInput label="Alto" value={element.height} min={min} max={zoneHeight} onChange={(height) => setBox({ height })} />
       </div>
-      {element.type !== "totals" && (
-        <>
-          {!label && <Field label="Zona">
+      {!label && zones.length > 1 && (
+        <Field label="Zona">
             <select className="select select-sm w-full" value={zone} onChange={(event) => moveToZone(event.target.value as CanvasZone)}>
-              {CANVAS_ZONES.map((item) => (
+              {zones.map((item) => (
                 <option key={item} value={item}>
                   {ZONE_INFO[item].label}
                 </option>
               ))}
             </select>
-          </Field>}
+          </Field>
+      )}
+      {element.type !== "totals" && !required && (
           <Field label="Mostrar">
             <select className="select select-sm w-full" value={element.onlyIf ?? ""} onChange={(event) => set({ ...element, onlyIf: event.target.value || undefined })}>
               <option value="">Siempre</option>
@@ -327,13 +348,12 @@ function ElementPanel({
               ))}
             </select>
           </Field>
-        </>
       )}
     </div>
   );
 }
 
-function TablePanel({ layout, brandColor, onChange }: { layout: CanvasLayout; brandColor: string; onChange: Change }) {
+function TablePanel({ layout, group, brandColor, onChange }: { layout: CanvasLayout; group: ICanvasGroup; brandColor: string; onChange: Change }) {
   const { table, page } = layout;
   const set = (part: Partial<CanvasTable>, tag: string | null = null) => onChange((current) => ({ ...current, table: { ...current.table, ...part } }), tag);
   const setColumn = (key: CanvasColumn["key"], part: Partial<CanvasColumn>, tag: string | null = null) =>
@@ -366,7 +386,7 @@ function TablePanel({ layout, brandColor, onChange }: { layout: CanvasLayout; br
               <button type="button" title="Mover a la derecha" aria-label="Mover a la derecha" className="btn btn-ghost btn-xs px-1" disabled={index === table.columns.length - 1} onClick={() => move(index, 1)}>
                 <ArrowDown className="size-3.5" />
               </button>
-              {column.key !== "description" && (
+              {!group.requiredColumns.includes(column.key) && (
                 <button type="button" title="Quitar columna" aria-label="Quitar columna" className="btn btn-ghost btn-xs text-error px-1" onClick={() => onChange((current) => toggleColumn(current, column.key, COLUMN_LABELS[column.key]))}>
                   <Trash2 className="size-3.5" />
                 </button>
@@ -380,7 +400,7 @@ function TablePanel({ layout, brandColor, onChange }: { layout: CanvasLayout; br
         ))}
       </div>
       <div className="flex flex-wrap gap-1">
-        {CANVAS_COLUMNS.filter((key) => !table.columns.some((column) => column.key === key)).map((key) => (
+        {group.columns.filter((key) => !table.columns.some((column) => column.key === key)).map((key) => (
           <button key={key} type="button" className="btn btn-outline btn-xs" onClick={() => onChange((current) => toggleColumn(current, key, COLUMN_LABELS[key]))}>
             + {COLUMN_LABELS[key]}
           </button>

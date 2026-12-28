@@ -1,10 +1,11 @@
 "use client";
 
-import { Ban, CheckCircle2, Mail, FileCode2, FileMinus, FileText, Pencil, RefreshCw, Replace, Stamp, Trash2 } from "lucide-react";
+import { Ban, CheckCircle2, Mail, FileCode2, FileMinus, Pencil, RefreshCw, Replace, Stamp, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { cancelInvoice, confirmInvoice, deleteInvoice, refreshCancellation, stampInvoice, substituteInvoice } from "@/app/actions/invoices-actions";
+import PdfButtons from "@/components/ui/documents/PdfButtons";
 import FormDialog from "@/components/ui/modal/FormDialog";
 import { modalConfirm, modalError, modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import DocumentWhatsappButton from "@/components/whatsapp/DocumentWhatsappDialog";
@@ -379,10 +380,10 @@ export default function InvoiceView({ invoice, can }: { invoice: IInvoice; can: 
             XML
           </a>
         )}
-        <a href={`${INVOICES_DOWNLOAD_PATH}?doc=${invoice.kind}&kind=pdf&id=${invoice.id}`} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm">
-          <FileText className="size-4" />
-          PDF
-        </a>
+        {/* A la derecha aunque baje de renglón: el menú de formatos abre hacia la izquierda */}
+        <div className="ml-auto">
+          <PdfButtons kind={invoice.kind} id={invoice.id} />
+        </div>
       </div>
 
       {invoice.status === "cancelled" && invoice.cancellation && (

@@ -270,7 +270,7 @@ export const SETTINGS_DOCS: IDocArticle[] = [
     faqs: [
       {
         q: "¿Quién puede cambiarlos?",
-        a: "El logo y el color, el dueño. Lo demás, también los usuarios con «Administrar formatos de documentos» en los permisos de Configuración de Ventas o Compras.",
+        a: "El logo y el color, el dueño. Lo demás, también los usuarios con «Administrar formatos de documentos» en los permisos de Configuración de Ventas, Compras, Facturación (facturas) o Flota (Carta Porte).",
       },
       {
         q: "¿Por qué no veo «Ver PDF» en una venta?",
@@ -288,10 +288,10 @@ export const SETTINGS_DOCS: IDocArticle[] = [
     title: "Ajustes › Diseñador de formatos",
     module: "settings",
     kind: "howto",
-    summary: "Diseña la hoja de tus cotizaciones, pedidos y órdenes de compra arrastrando cada dato a su lugar, en el papel que uses.",
-    keywords: ["diseñador", "diseñar", "arrastrar", "lienzo", "formato", "pdf", "media carta", "oficio", "papel", "columnas", "acomodar", "plantilla"],
+    summary: "Diseña la hoja de tus cotizaciones, pedidos, órdenes de compra, facturas y Cartas Porte arrastrando cada dato a su lugar, en el papel que uses.",
+    keywords: ["factura", "carta porte", "sat", "sello", "diseñador", "diseñar", "arrastrar", "lienzo", "formato", "pdf", "media carta", "oficio", "papel", "columnas", "acomodar", "plantilla"],
     screens: ["/app/settings/document-formats"],
-    requires: ["/app/sales/settings", "/app/purchases/settings"],
+    requires: ["/app/sales/settings", "/app/purchases/settings", "/app/invoicing/settings", "/app/fleet/settings"],
     steps: [
       {
         title: "Abre la pestaña «Diseñador»",
@@ -319,6 +319,14 @@ export const SETTINGS_DOCS: IDocArticle[] = [
       {
         q: "¿Qué es cada zona?",
         a: "Encabezado y Pie salen en todas las páginas. Inicio, solo en la primera. Cierre va después del último renglón y se recorre con la tabla.",
+      },
+      {
+        q: "¿Qué no puedo quitar de una factura o Carta Porte?",
+        a: "Lo que pide el SAT: datos del emisor y receptor, folio fiscal, claves, totales, QR, sellos y cadena original. Puedes moverlo y cambiar su letra o color; si falta algo, el diseñador te dice qué y no guarda. El formato de factura sirve también para notas de crédito y anticipos.",
+      },
+      {
+        q: "¿Y si la factura está cancelada o es de prueba?",
+        a: "El PDF lo dice solo, con marca de agua y leyenda, aunque tu diseño no lo tenga.",
       },
       {
         q: "¿Cómo regreso al formato de antes?",

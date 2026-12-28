@@ -2,6 +2,7 @@
 
 import { apiRequest, runAction } from "@/lib/api";
 import type { ActionResponse } from "@/lib/definitions";
+import { PDF_SOURCES, type PdfKind } from "@/lib/documentCanvas/pdfSources";
 import type { CanvasLayout, CanvasType, ICanvasFormat, ICanvasGroup, ICanvasImage, IPdfFormat, LabelFormat } from "@/lib/documentCanvas/interface";
 
 const API = "/tenant/settings/document-canvases";
@@ -41,9 +42,9 @@ export async function discardCanvasImage(key: string) {
   return runAction(() => apiRequest<unknown>("DELETE", `${API}/images`, { body: { key } }));
 }
 
-/** Formatos con los que se puede abrir el PDF de una venta o compra. */
-export async function fetchPdfFormats(kind: "sale" | "purchase", id: string) {
-  return runAction(() => apiRequest<IPdfFormat[]>("GET", `/tenant/${kind === "sale" ? "sales" : "purchases"}/orders/${encodeURIComponent(id)}/pdf-formats`));
+/** Formatos con los que se puede abrir el PDF de un documento. */
+export async function fetchPdfFormats(kind: PdfKind, id: string) {
+  return runAction(() => apiRequest<IPdfFormat[]>("GET", `${PDF_SOURCES[kind].api}/${encodeURIComponent(id)}/pdf-formats`));
 }
 
 /** Diseños con los que se pueden imprimir etiquetas de productos o ubicaciones. */

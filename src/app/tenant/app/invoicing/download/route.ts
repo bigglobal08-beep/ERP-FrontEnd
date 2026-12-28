@@ -3,7 +3,7 @@ import { ApiError, apiDownload } from "@/lib/api";
 import { parseInvoiceFilters } from "@/lib/invoices/routes";
 import { getCurrentTenantUser } from "@/lib/tenantSession";
 
-// GET /app/invoicing/download?doc=invoice|credit_note&kind=xml|pdf&id=... | kind=payment-xml&id=... | kind=export&doc=...&<filtros>
+// GET /app/invoicing/download?doc=invoice|credit_note&kind=xml|pdf&id=...&format=<otro formato>&download=1 | kind=payment-xml&id=... | kind=export&doc=...&<filtros>
 // Reenvía el archivo del API con la sesión de la cookie (el token nunca llega al navegador).
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
@@ -20,7 +20,8 @@ export async function GET(request: NextRequest) {
   try {
     let file;
     if ((kind === "xml" || kind === "pdf") && validId) {
-      file = await apiDownload(`${api}/${id}/${kind}`);
+      file = await apiDownload(`${api}/${id}/${kind}`, { format: (kind === "pdf" && params.get("format")) || undefined });
+      if (params.get("download")) file.disposition = file.disposition?.replace(/^inline/, "attachment") ?? null;
     } else if (kind === "statement" && validId) {
       // Estado de cuenta del cliente (id = cliente) en PDF
       const period = Object.fromEntries(

@@ -4,7 +4,9 @@ import type { CommercialFormat } from "@/lib/documentFormats/interface";
 
 /** Etiquetas: una hoja del tamaño de la etiqueta por pieza; solo usan la zona Inicio. */
 export type LabelFormat = "label-product" | "label-location";
-export type CanvasType = CommercialFormat | LabelFormat;
+/** Comprobantes del SAT: lo obligatorio (required* del grupo) no se puede quitar. */
+export type FiscalFormat = "invoice" | "waybill";
+export type CanvasType = CommercialFormat | FiscalFormat | LabelFormat;
 export const isLabelType = (type: CanvasType): type is LabelFormat => type.startsWith("label-");
 
 export type CanvasAlign = "left" | "center" | "right";
@@ -30,6 +32,10 @@ export type CanvasElement = CanvasBox &
     | { type: "line"; color: CanvasColor }
     | { type: "rect"; fill: CanvasColor | null; border: CanvasColor | null }
     | { type: "totals"; size: number; fill: CanvasColor | null }
+    /** QR, sellos, cadena original y leyenda del SAT. */
+    | { type: "fiscal"; size: number }
+    /** Carta Porte: orígenes y destinos. */
+    | { type: "places"; size: number; fill: CanvasColor | null }
   );
 export type CanvasElementType = CanvasElement["type"];
 
@@ -38,8 +44,22 @@ export interface CanvasBand {
   elements: CanvasElement[];
 }
 
-export const CANVAS_COLUMNS = ["index", "sku", "description", "quantity", "unit", "unitPrice", "discount", "taxes", "subtotal"] as const;
-export type CanvasColumnKey = (typeof CANVAS_COLUMNS)[number];
+export type CanvasColumnKey =
+  | "index"
+  | "sku"
+  | "satProductKey"
+  | "description"
+  | "quantity"
+  | "unit"
+  | "satUnitKey"
+  | "unitPrice"
+  | "discount"
+  | "taxes"
+  | "subtotal"
+  | "order"
+  | "weight"
+  | "hazard"
+  | "route";
 export interface CanvasColumn {
   key: CanvasColumnKey;
   label: string;
@@ -85,6 +105,13 @@ export interface ICanvasGroup {
   label: string;
   group: string;
   variables: { key: string; label: string }[];
+  /** Columnas que admiten sus renglones. */
+  columns: CanvasColumnKey[];
+  /** Lo que el diseño no puede dejar de llevar; el back lo exige al guardar. */
+  requiredColumns: CanvasColumnKey[];
+  requiredElements: { type: CanvasElementType; label: string; zones: CanvasZone[]; minWidth: number }[];
+  /** Van en Inicio o Cierre y sin condición: ahí un texto largo crece en vez de cortarse. */
+  requiredVariables: string[];
   /** Copia del formato del sistema: punto de partida. */
   starter: CanvasLayout;
   /** Valor de ejemplo de cada variable. */
@@ -103,17 +130,23 @@ export const ZONE_INFO: Record<CanvasZone, { label: string; hint: string }> = {
   closing: { label: "Cierre", hint: "Después del último renglón" },
   footer: { label: "Pie", hint: "En todas las páginas" },
 };
-export const ELEMENT_LABELS: Record<CanvasElementType, string> = { text: "Texto", logo: "Logo", image: "Imagen", line: "Línea", rect: "Recuadro", totals: "Totales", barcode: "Código de barras", qr: "QR" };
+export const ELEMENT_LABELS: Record<CanvasElementType, string> = { text: "Texto", logo: "Logo", image: "Imagen", line: "Línea", rect: "Recuadro", totals: "Totales", barcode: "Código de barras", qr: "QR", fiscal: "Sellos y QR del SAT", places: "Orígenes y destinos" };
 export const COLUMN_LABELS: Record<CanvasColumnKey, string> = {
   index: "Número",
   sku: "SKU",
+  satProductKey: "Clave SAT",
   description: "Descripción",
   quantity: "Cantidad",
   unit: "Unidad",
+  satUnitKey: "Unidad SAT",
   unitPrice: "Precio unitario",
   discount: "Descuento",
   taxes: "Impuestos",
   subtotal: "Importe",
+  order: "Pedido",
+  weight: "Peso (kg)",
+  hazard: "Material peligroso",
+  route: "Origen > destino",
 };
 
 export const CANVAS_PREVIEW_PATH = "/app/settings/document-formats/canvas-preview";

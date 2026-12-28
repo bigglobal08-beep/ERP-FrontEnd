@@ -6,10 +6,18 @@ import { useState } from "react";
 import { setDefaultCanvasFormat, updateCanvasFormat } from "@/app/actions/documentCanvas-actions";
 import { modalConfirm, modalError, withLoading } from "@/components/ui/modal/modal";
 import type { ActionResponse } from "@/lib/definitions";
-import { isLabelType, type ICanvasFormat, type ICanvasGroup } from "@/lib/documentCanvas/interface";
+import { isLabelType, type CanvasType, type ICanvasFormat, type ICanvasGroup } from "@/lib/documentCanvas/interface";
 import { PAPERS, paperOf, toMm } from "@/lib/documentCanvas/layout";
 import CanvasEditor, { type CanvasDraft } from "./CanvasEditor";
 import type { SheetBrand } from "./CanvasSheet";
+
+/** Con qué se compara el diseño de cada documento. */
+const systemHint = (type: CanvasType) =>
+  isLabelType(type)
+    ? "80 × 50 mm, para empezar. Diseña la tuya con la medida de tu rollo."
+    : type === "invoice" || type === "waybill"
+      ? "Con el logo y el color de tu empresa."
+      : "Se ajusta en la pestaña «Cotizaciones, pedidos y órdenes».";
 
 const paperLabel = ({ type, layout }: ICanvasFormat) => {
   if (isLabelType(type)) return `${toMm(layout.page.width)} × ${toMm(layout.page.height)} mm`;
@@ -49,6 +57,7 @@ export default function CanvasFormats({ groups, brand }: { groups: ICanvasGroup[
         {label
           ? "Diseña la etiqueta con la medida de tu rollo, con código de barras o QR. Se imprimen desde los productos, la recepción de compra y las ubicaciones del almacén."
           : "Diseña la hoja arrastrando cada dato a su lugar. El que elijas sale en «Ver PDF», en el correo y en WhatsApp. Empiezas con una copia del formato del sistema."}
+        {current.requiredElements.length > 0 && " Lo que pide el SAT no se puede quitar: el diseñador te avisa si falta algo."}
       </p>
       <div className="grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)]">
         <ul className="menu border-base-300 rounded-box w-full self-start border p-2">
@@ -93,7 +102,7 @@ export default function CanvasFormats({ groups, brand }: { groups: ICanvasGroup[
                   <Star className="size-3" aria-hidden="true" /> {useText}
                 </button>
               )}
-              <span className="text-base-content/60">{label ? "80 × 50 mm, para empezar. Diseña la tuya con la medida de tu rollo." : "Se ajusta en la pestaña «Cotizaciones, pedidos y órdenes»."}</span>
+              <span className="text-base-content/60">{systemHint(current.type)}</span>
             </div>
           </div>
           {shown.map((item) => (
