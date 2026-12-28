@@ -554,9 +554,12 @@ export default function InventoryDocumentForm({
               <FieldMany2one<Values>
                 name="warehouseId"
                 label="Almacén *"
-                // Origen: solo almacenes de sus sucursales (el destino de un traspaso puede ser de cualquiera)
+                // Origen: solo los almacenes que opera (el destino de un traspaso puede ser cualquiera)
                 options={warehouseOptions.filter(
-                  (option) => !myBranchIds || option.value === document?.warehouseId || myBranchIds.includes(warehouseOf(option.value)?.branchId ?? ""),
+                  (option) =>
+                    !myBranchIds ||
+                    option.value === document?.warehouseId ||
+                    (myBranchIds.includes(warehouseOf(option.value)?.branchId ?? "") && warehouseOf(option.value)?.allowed !== false),
                 )}
                 placeholder="Elige el almacén"
                 onChange={(value, form) => {

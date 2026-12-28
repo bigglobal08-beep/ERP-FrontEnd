@@ -100,7 +100,7 @@ function PromptForm({ request }: { request: ModalRequest }) {
           onChange={(e) => setValue(e.target.value)}
           className="input w-full"
         />
-        <span className="label">Mínimo {minLength} caracteres</span>
+        {minLength > 1 && <span className="label">Mínimo {minLength} caracteres</span>}
       </label>
       <div className="modal-action flex-wrap">
         <button

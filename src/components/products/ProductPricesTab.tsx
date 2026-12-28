@@ -17,7 +17,7 @@ type Values = ProductSchemaType;
  */
 const money = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 
-export default function ProductPricesTab({ uoms, taxes }: { uoms: IUom[]; taxes: ITax[] }) {
+export default function ProductPricesTab({ uoms, taxes, showWithTaxes = true }: { uoms: IUom[]; taxes: ITax[]; /** false si el usuario no ve los impuestos: no se calcula. */ showWithTaxes?: boolean }) {
   const [baseUomId, pricelist, saleTaxIds] = useWatch<Values, ["baseUomId", "pricelist", "saleTaxIds"]>({
     name: ["baseUomId", "pricelist", "saleTaxIds"],
   });
@@ -37,7 +37,7 @@ export default function ProductPricesTab({ uoms, taxes }: { uoms: IUom[]; taxes:
     <FieldOne2many<Values>
       name="pricelist"
       label="Precios de venta"
-      hint={`Con impuestos: ${saleTaxes.length ? saleTaxes.map((tax) => tax.name).join(", ") : "sin impuestos de venta"} (pestaña Contabilidad), solo de referencia. Precio fijo por ${base ? base.name.toLowerCase() : "unidad base"} (${baseAbbr}), sin IVA. La cantidad mínima dice desde cuántas ${baseAbbr} aplica: 0 = desde la primera.`}
+      hint={`${showWithTaxes ? `Con impuestos: ${saleTaxes.length ? saleTaxes.map((tax) => tax.name).join(", ") : "sin impuestos de venta"} (pestaña Contabilidad), solo de referencia. ` : ""}Precio fijo por ${base ? base.name.toLowerCase() : "unidad base"} (${baseAbbr}), sin IVA. La cantidad mínima dice desde cuántas ${baseAbbr} aplica: 0 = desde la primera.`}
       addLabel="Agregar precio"
       emptyText="Sin precios de venta."
       max={50}
@@ -80,16 +80,20 @@ export default function ProductPricesTab({ uoms, taxes }: { uoms: IUom[]; taxes:
             />
           ),
         },
-        {
-          key: "withTaxes",
-          label: "Con impuestos",
-          className: "min-w-32 text-right",
-          render: (_path, index) => (
-            <p className="pt-3 font-semibold whitespace-nowrap" title={saleTaxes.map((tax) => tax.name).join(", ") || "Sin impuestos de venta"}>
-              {withTaxes(index)}
-            </p>
-          ),
-        },
+        ...(showWithTaxes
+          ? [
+              {
+                key: "withTaxes",
+                label: "Con impuestos",
+                className: "min-w-32 text-right",
+                render: (_path: string, index: number) => (
+                  <p className="pt-3 font-semibold whitespace-nowrap" title={saleTaxes.map((tax) => tax.name).join(", ") || "Sin impuestos de venta"}>
+                    {withTaxes(index)}
+                  </p>
+                ),
+              },
+            ]
+          : []),
       ]}
     />
   );

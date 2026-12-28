@@ -92,8 +92,9 @@ async function InventoryView({ searchParams }: { searchParams: Promise<RawSearch
   const warehouseId = objectId(first(params.warehouseId));
   const warehousesRes = await fetchInventoryWarehouses();
   const warehouses = warehousesRes.data ?? [];
-  // Almacenes de las sucursales del usuario (el dueño, todos)
-  const myWarehouses = user.role === "owner" ? warehouses : warehouses.filter((item) => user.branchIds.includes(item.branchId));
+  // Almacenes que el usuario opera: los de sus sucursales y, si le eligieron, solo los permitidos (el dueño, todos)
+  const allowedWarehouses = warehouses.filter((item) => item.allowed !== false);
+  const myWarehouses = user.role === "owner" ? warehouses : allowedWarehouses.filter((item) => user.branchIds.includes(item.branchId));
 
   // Ficha o alta de un documento
   if (tab === "documents" && (id || params.view_type === "form")) {
@@ -197,7 +198,7 @@ async function InventoryView({ searchParams }: { searchParams: Promise<RawSearch
   const branchParam = first(params.branchId);
   const branchId = branchParam === "all" ? undefined : branchParam || currentBranchId || undefined;
   const branchFilter = branchFilterGroup(branches, currentBranchId);
-  const scopedWarehouses = warehouses.filter((item) =>
+  const scopedWarehouses = allowedWarehouses.filter((item) =>
     branchId ? item.branchId === branchId : !branches.length || branches.some((branch) => branch.id === item.branchId),
   );
 

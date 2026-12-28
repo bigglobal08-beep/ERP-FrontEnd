@@ -105,6 +105,8 @@ export interface IInventoryWarehouse {
   branchName: string | null;
   usesLocations: boolean;
   active: boolean;
+  /** ¿El usuario lo puede ver y operar? Los demás solo sirven como destino de un traspaso. */
+  allowed?: boolean;
 }
 
 export interface IInventoryLocation {
