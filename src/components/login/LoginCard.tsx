@@ -25,7 +25,8 @@ export default function LoginCard({
       <ConditionalRender cond={!!subtitle}>
         <p className="-mt-8 px-3 text-center text-lg text-white">{subtitle}</p>
       </ConditionalRender>
-      <div className="mx-auto w-full max-w-sm bg-white p-4 rounded-lg mt-9 shadow-md">
+      {/* Tarjeta siempre blanca: con el tema claro fijo, sus campos y textos se leen aunque el navegador guarde el oscuro */}
+      <div data-theme="corporate" className="mx-auto w-full max-w-sm bg-white p-4 rounded-lg mt-9 shadow-md">
         <div className="p-4 border border-slate-200 rounded-md">
           {/* LoginForm lee searchParams para el aviso de sesión expirada */}
           <Suspense>

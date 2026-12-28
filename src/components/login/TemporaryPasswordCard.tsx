@@ -102,7 +102,8 @@ export default function TemporaryPasswordCard({
   return (
     <>
       {/* Anchos del Figma: casi todo el ancho en móvil, ~84% en tablet y ~80% en desktop */}
-      <div className="mx-auto w-[calc(100%-2rem)] min-[800px]:w-[84%] xl:w-[80%] max-w-5xl bg-white p-4 min-[800px]:p-6 xl:px-10 xl:py-8 rounded-xl min-[800px]:rounded-2xl mt-4 shadow-md">
+      {/* Tema claro fijo, igual que LoginCard */}
+      <div data-theme="corporate" className="mx-auto w-[calc(100%-2rem)] min-[800px]:w-[84%] xl:w-[80%] max-w-5xl bg-white p-4 min-[800px]:p-6 xl:px-10 xl:py-8 rounded-xl min-[800px]:rounded-2xl mt-4 shadow-md">
         <div className="flex flex-col gap-3">
           <span aria-hidden="true" className="text-center text-4xl font-extrabold leading-none text-primary">
             !
@@ -184,6 +185,7 @@ export default function TemporaryPasswordCard({
         {/* Aclara y desenfoca el fondo y la tarjeta mientras se guarda */}
         <div className="fixed inset-0 z-40 grid place-items-center bg-white/50 p-4 backdrop-blur-sm">
           <div
+            data-theme="corporate"
             role="status"
             aria-live="polite"
             className="flex min-w-56 flex-col items-center gap-3 rounded-lg bg-white px-8 py-6 text-center shadow-lg"

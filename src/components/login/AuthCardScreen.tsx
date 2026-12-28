@@ -8,7 +8,8 @@ export default function AuthCardScreen({ title, subtitle, children }: { title: s
       <GradientBackground variant="sky" className="flex-1 shrink-0 flex flex-col gap-4">
         <h1 className="text-4xl font-extrabold uppercase text-white text-center px-3 mt-8 mb-2">{title}</h1>
         {subtitle && <p className="px-3 text-center text-lg text-white">{subtitle}</p>}
-        <div className="mx-auto w-full max-w-sm bg-white text-slate-800 p-4 rounded-lg mt-4 shadow-md">
+        {/* Tema claro fijo, igual que LoginCard */}
+        <div data-theme="corporate" className="mx-auto w-full max-w-sm bg-white text-slate-800 p-4 rounded-lg mt-4 shadow-md">
           <div className="p-4 border border-slate-200 rounded-md">{children}</div>
         </div>
       </GradientBackground>

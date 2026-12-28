@@ -242,11 +242,12 @@
     --noise: 0;
 }
 
-/* Cyborg: títulos en blanco y campos blancos con texto oscuro, como en Bootswatch */
+/* Cyborg: títulos en blanco y campos blancos con texto oscuro, como en Bootswatch. No aplica en las tarjetas del
+   login (tema corporate fijo): el borde blanco se perdería sobre la tarjeta blanca */
 [data-theme="cyborg"] :is(h1, h2, h3) {
     color: #ffffff;
 }
-[data-theme="cyborg"] :is(.input, .select, .textarea):not(:disabled, [disabled]) {
+[data-theme="cyborg"] :is(.input, .select, .textarea):not(:disabled, [disabled], [data-theme="corporate"] *) {
     background-color: #ffffff;
     color: #212529;
     border-color: #ffffff;
