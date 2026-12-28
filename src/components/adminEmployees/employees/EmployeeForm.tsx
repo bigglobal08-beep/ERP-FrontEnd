@@ -316,7 +316,8 @@ export default function EmployeeForm({
                 label="NSS"
                 maxLength={11}
                 inputMode="numeric"
-                info="Número de seguridad social del IMSS, 11 dígitos."
+                hint="De 5 a 11 dígitos"
+                info="Número de seguridad social del IMSS. Normalmente son 11 dígitos; se aceptan desde 5."
               />
             </FormGroup>
 

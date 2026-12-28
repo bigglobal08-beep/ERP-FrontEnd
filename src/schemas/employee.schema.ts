@@ -223,7 +223,7 @@ export const employeeSchema = z
     nss: z
       .string()
       .trim()
-      .refine((value) => value === "" || /^\d{11}$/.test(value), "El número de seguridad social debe tener 11 dígitos"),
+      .refine((value) => value === "" || /^\d{5,11}$/.test(value), "El número de seguridad social debe tener de 5 a 11 dígitos"),
     departmentId: optionalId,
     positionId: optionalId,
     // Cargo en su departamento; "none" = Ninguno (se manda null)
