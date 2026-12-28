@@ -17,10 +17,16 @@ Actualizado: **28/12/2026**.
 - [x] **Importación de productos rápida**: 5,000 productos se revisan y guardan en unos 10 segundos (antes, 40 productos tardaban más de 30).
 - [x] **Dirección de empresa equivocada**: el inicio de sesión lo dice, en lugar de culpar a la contraseña.
 - [x] **Correo de un pedido** con su PDF, recibido en una dirección real.
+- [x] **Diseñador visual de formatos, completo** (rama `alex`): se arma la hoja arrastrando los datos a su lugar, en cualquier papel.
+  - [x] Cotizaciones, pedidos y órdenes de compra.
+  - [x] Etiquetas de productos y ubicaciones, con código de barras y QR: desde la lista y la ficha de productos, la recepción de compra y el almacén.
+  - [x] Factura (también notas de crédito y anticipos) y Carta Porte: no se guarda un formato sin lo que pide el SAT.
+- [x] **QR del complemento Carta Porte**: lo pide el SAT y al PDF le faltaba. Ya sale en el formato del sistema y en los diseñados.
 
 **Validación:** `tsc` en ambos repos y ESLint del front; el desarrollador corrió `npm test` en verde antes del commit del 28/12 (back `d5465b2`, front `d77c3b3`).
+El diseñador se validó aparte: revisión en navegador con documentos reales (la Carta Porte, solo con datos de ejemplo) y `npm test` en verde antes de cada commit en `alex` (el último, el 28/12 por la tarde).
 
-**Decidido el 28/12:** el diseñador visual de formatos empieza en su propia rama, `disenador-formatos`. `staging` recibe solo correcciones hasta la salida, y la rama se une después del arranque.
+**Decidido el 28/12:** lo nuevo se trabaja en la rama `alex`. `staging` recibe solo correcciones hasta la salida, y la rama se une después del arranque.
 
 ### Progreso 23/12/2026
 
@@ -81,15 +87,28 @@ Actualizado: **28/12/2026**.
 - [ ] No definir `ALLOW_SIMULATED_STAMP` en producción (ver la bitácora del 28/12).
 - [ ] Base de producción propia, respaldos con restauración probada y servidor; «Olvidé mi contraseña» en GI Administración.
 
-### Siguiente fase: diseñador visual de formatos
+### Diseñador visual de formatos (rama `alex`)
 
-Propuesta del 23/12/2026; empieza en la rama `disenador-formatos` y se une a `staging` después del arranque. Lienzo del tamaño del papel (carta, media carta, oficio, ticket, etiqueta o medida libre) donde el usuario arrastra los elementos que ofrece cada módulo: logo, emisor, cliente, folio, renglones, totales, QR, textos, líneas e imágenes.
+Terminado el 28/12/2026 en Ajustes › Formatos de documentos › Diseñador; se une a `staging` después del arranque. Complementa a los documentos propios por bloques (contratos, pagarés), no los reemplaza. El complemento de pago y el estado de cuenta siguen con el formato del sistema.
 
-- **Zonas**: encabezado y pie fijos, y en medio una que crece con los renglones y pasa de página; lo que va después de la tabla se recorre.
-- **Fiscales**: no deja guardar un formato sin los datos obligatorios del SAT.
-- **Complementa a los bloques**, no los reemplaza: contratos y pagarés siguen por bloques; el lienzo es para facturas, tickets, etiquetas, remisiones y preimpresos.
-- **Etapas**: 1) editor con papel, zonas y renglones, en cotización y pedido; 2) etiquetas y tickets con código de barras; 3) factura y Carta Porte.
+**Retomar aquí (29/12)**
+
+- [ ] Decidir si el QR de la Carta Porte pasa solo a `staging` antes de la salida (hace falta si Carta Porte entra en el piloto).
+- [ ] Decidir qué sigue en la rama `alex`: Logística (ver su sección) u otro módulo.
+
+**Falta validar**
+
+- [ ] **Zebra**: imprimir y escanear una etiqueta de producto y una de ubicación. En espera de la licencia de la impresora; falta también la medida del rollo, el modelo y si el escáner lee QR (2D).
+- [ ] **Carta Porte real**: timbrar una en SW pruebas, ver su PDF con el formato del sistema y con uno diseñado, y abrir la liga del QR nuevo.
+- [ ] Etiquetas desde una recepción con lotes o series, y con un diseño propio.
+- [ ] Mandar una factura por correo y WhatsApp con un formato diseñado como predeterminado.
+- [ ] El contador revisa una factura y una Carta Porte impresas.
+- [ ] Archivar los formatos «PRUEBA…» de la empresa de pruebas.
+
+**Más adelante**
+
 - [ ] El comité junta los formatos que quiere imprimir y sus medidas de papel.
+- [ ] Ticket de 80 mm, si se necesita.
 
 ### Progreso 22/12/2026
 
@@ -970,6 +989,17 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 **Pendientes**
 
 - [ ] Ver en pantalla la advertencia de «se creó el borrador, pero no se timbró».
+
+### 28/12/2026 (tarde): diseñador visual de formatos y etiquetas (rama `alex`)
+
+- **Diseñador** (`components/settings/documentCanvas/`): `CanvasEditor` (paleta, zoom, deshacer, vista previa), `CanvasSheet` (la hoja), `CanvasInspector` (propiedades) y `CanvasFormats` (lista y predeterminado). Medidas y reglas en `lib/documentCanvas/`.
+- **Lo que pide el SAT**: el back manda en cada documento sus columnas y obligatorios (`requiredVariables`, `requiredElements`, `requiredColumns`). `missingRequired` avisa qué falta, no deja quitarlo y no guarda.
+- **`PdfButtons`** (antes `OrderPdfButtons`): ver, descargar o abrir con otro formato, en ventas, compras, facturas y Cartas Porte. Un documento nuevo se agrega en `lib/documentCanvas/pdfSources.ts`.
+- **Etiquetas** (`components/ui/labels/`): `LabelPrintDialog` (diseño y copias de cada una) y `LabelPrintButton`. Se abren desde la lista y la ficha de productos, la recepción de compra (una por pieza, con su lote o serie) y las ubicaciones del almacén.
+- **`lib/barcode.ts`** es copia del back: un cambio va en los dos.
+- **Ayuda**: artículos «Diseñador de formatos» y «Etiquetas de productos y ubicaciones».
+
+**Pendientes**: ver «Diseñador visual de formatos» arriba.
 
 ## Getting Started
 

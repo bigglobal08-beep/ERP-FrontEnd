@@ -270,7 +270,7 @@ export const SETTINGS_DOCS: IDocArticle[] = [
     faqs: [
       {
         q: "¿Quién puede cambiarlos?",
-        a: "El logo y el color, el dueño. Lo demás, también los usuarios con «Administrar formatos de documentos» en los permisos de Configuración de Ventas o Compras.",
+        a: "El logo y el color, el dueño. Lo demás, también los usuarios con «Administrar formatos de documentos» en los permisos de Configuración de Ventas, Compras, Facturación (facturas) o Flota (Carta Porte).",
       },
       {
         q: "¿Por qué no veo «Ver PDF» en una venta?",
@@ -282,6 +282,102 @@ export const SETTINGS_DOCS: IDocArticle[] = [
       },
     ],
     related: ["documentos-propios", "enviar-documentos-por-correo", "plantillas-de-correo"],
+  },
+  {
+    slug: "disenador-de-formatos",
+    title: "Ajustes › Diseñador de formatos",
+    module: "settings",
+    kind: "howto",
+    summary: "Diseña la hoja de tus cotizaciones, pedidos, órdenes de compra, facturas y Cartas Porte arrastrando cada dato a su lugar, en el papel que uses.",
+    keywords: ["factura", "carta porte", "sat", "sello", "diseñador", "diseñar", "arrastrar", "lienzo", "formato", "pdf", "media carta", "oficio", "papel", "columnas", "acomodar", "plantilla"],
+    screens: ["/app/settings/document-formats"],
+    requires: ["/app/sales/settings", "/app/purchases/settings", "/app/invoicing/settings", "/app/fleet/settings"],
+    steps: [
+      {
+        title: "Abre la pestaña «Diseñador»",
+        body: "En Ajustes › Formatos de documentos. Elige el documento y «Diseñar formato»: empiezas con una copia del formato del sistema.",
+        href: "/app/settings/document-formats",
+      },
+      {
+        title: "Elige el papel",
+        body: "Sin nada seleccionado, a la derecha salen el papel, la orientación y las medidas. El contenido se acomoda al nuevo ancho.",
+      },
+      {
+        title: "Acomoda los elementos",
+        body: "Arrástralos de la izquierda a la hoja; muévelos o estíralos con el ratón, o con las flechas. Las líneas moradas ayudan a alinear; con Alt no se pegan. Ctrl + Z deshace.",
+      },
+      {
+        title: "Ajusta los renglones",
+        body: "Da clic en la tabla: elige las columnas, su título, su orden y su ancho.",
+      },
+      {
+        title: "Revisa y úsalo",
+        body: "«Vista previa» muestra el PDF real; prueba con 40 renglones para ver el cambio de página. Guarda y elige «Usar en los PDF».",
+      },
+    ],
+    faqs: [
+      {
+        q: "¿Qué es cada zona?",
+        a: "Encabezado y Pie salen en todas las páginas. Inicio, solo en la primera. Cierre va después del último renglón y se recorre con la tabla.",
+      },
+      {
+        q: "¿Qué no puedo quitar de una factura o Carta Porte?",
+        a: "Lo que pide el SAT: datos del emisor y receptor, folio fiscal, claves, totales, QR, sellos y cadena original. Puedes moverlo y cambiar su letra o color; si falta algo, el diseñador te dice qué y no guarda. El formato de factura sirve también para notas de crédito y anticipos.",
+      },
+      {
+        q: "¿Y si la factura está cancelada o es de prueba?",
+        a: "El PDF lo dice solo, con marca de agua y leyenda, aunque tu diseño no lo tenga.",
+      },
+      {
+        q: "¿Cómo regreso al formato de antes?",
+        a: "En «Formato del sistema», «Usar en los PDF». Tu diseño queda guardado.",
+      },
+      {
+        q: "¿Qué pasa si un dato viene vacío?",
+        a: "El renglón de texto no sale. Para ocultar también un título o un recuadro, usa «Mostrar: solo si hay».",
+      },
+    ],
+    related: ["etiquetas", "formatos-de-documentos", "documentos-propios"],
+  },
+  {
+    slug: "etiquetas",
+    title: "Etiquetas de productos y ubicaciones",
+    module: "settings",
+    kind: "howto",
+    summary: "Imprime etiquetas con código de barras o QR en tu impresora térmica (Zebra u otra), con el diseño y la medida que uses.",
+    keywords: ["etiqueta", "etiquetas", "zebra", "código de barras", "qr", "escáner", "lector", "rollo", "térmica", "imprimir", "lote", "serie", "ubicación"],
+    screens: ["/app/products/products", "/app/purchases/receipts", "/app/inventory/warehouses"],
+    requires: ["/app/products/products", "/app/inventory/warehouses", "/app/inventory/settings"],
+    steps: [
+      {
+        title: "Diseña tu etiqueta",
+        body: "En Ajustes › Formatos de documentos › Diseñador, elige la etiqueta. Pon la medida de tu rollo, acomoda los datos, guarda y elige «Usar al imprimir». Si no diseñas ninguna, sale la del sistema: 80 × 50 mm.",
+        href: "/app/settings/document-formats",
+      },
+      {
+        title: "Elige qué etiquetar",
+        body: "Productos: selecciónalos en la lista y elige «Imprimir etiquetas», o usa «Etiquetas» en su ficha. Al recibir una compra: «Etiquetas» en la recepción, ya con lotes y series. Ubicaciones: en el almacén, menú de Ubicaciones.",
+      },
+      {
+        title: "Di cuántas y genera",
+        body: "Escribe las copias de cada una; con 0 no se imprime. «Generar» abre el PDF, con una etiqueta por hoja.",
+      },
+      {
+        title: "Imprime",
+        body: "Elige la impresora de etiquetas, el papel de esa misma medida y escala al 100 %.",
+      },
+    ],
+    faqs: [
+      {
+        q: "¿Código de barras o QR?",
+        a: "«Código para escanear» usa el código de barras del producto y, si no tiene, su SKU. El código de barras lo lee cualquier escáner, pero necesita ancho: el diseñador dice cuántas letras caben. El QR ocupa menos y aguanta códigos largos, pero pide un lector 2D o un celular.",
+      },
+      {
+        q: "El escáner no la lee",
+        a: "Revisa que se haya impreso al 100 % y bien marcada. Si las barras salen muy juntas, ensancha el código o usa un QR.",
+      },
+    ],
+    related: ["disenador-de-formatos"],
   },
   {
     slug: "documentos-propios",

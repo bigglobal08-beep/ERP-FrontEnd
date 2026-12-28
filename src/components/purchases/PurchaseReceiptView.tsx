@@ -6,11 +6,23 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { fetchPurchaseLocations, rejectInspection, releaseInspection, returnToSupplier } from "@/app/actions/purchases-actions";
 import StatusHistory from "@/components/ui/history/StatusHistory";
+import LabelPrintButton from "@/components/ui/labels/LabelPrintButton";
 import FormDialog from "@/components/ui/modal/FormDialog";
 import { modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import { DOCUMENT_STATUS_LABELS, moneyText, quantityText, type IInventoryDocument, type IInventoryLine } from "@/lib/inventory/interface";
+import type { LabelRow } from "@/lib/labels/interface";
 import type { PurchaseOperations } from "@/lib/purchases/interface";
 import { ORDERS_PATH, RECEIPTS_PATH } from "@/lib/purchases/routes";
+
+/** Una etiqueta por pieza: por serie, por lote o por cantidad. Lo que se mide (kg, metros) propone una sola. */
+const labelRows = (lines: IInventoryLine[]): LabelRow[] =>
+  lines.flatMap((line): LabelRow[] => {
+    const name = line.product?.name ?? line.productId;
+    const sku = line.product?.sku ?? "";
+    if (line.serials.length) return line.serials.map((serial) => ({ id: line.productId, name, detail: `${sku} · Serie ${serial}`, copies: 1, serial }));
+    const copies = line.product?.decimals ? 1 : Math.max(1, Math.ceil(line.quantity));
+    return [{ id: line.productId, name, detail: line.lotName ? `${sku} · Lote ${line.lotName}` : sku, copies, lot: line.lotName, expiry: line.expiryDate }];
+  });
 
 type Mode = "release" | "reject" | "return";
 const TITLES: Record<Mode, string> = { release: "Liberar de Cuarentena", reject: "Rechazar (devolución)", return: "Devolver al proveedor" };
@@ -138,7 +150,16 @@ function LineActionDialog({
 }
 
 /** Detalle de una recepción de compra o devolución a proveedor, con inspección de calidad y devoluciones. */
-export default function PurchaseReceiptView({ doc, can }: { doc: IInventoryDocument; can: Pick<PurchaseOperations, "inspect" | "createReturn"> }) {
+export default function PurchaseReceiptView({
+  doc,
+  can,
+  canLabel,
+}: {
+  doc: IInventoryDocument;
+  can: Pick<PurchaseOperations, "inspect" | "createReturn">;
+  /** Imprimir etiquetas pide ver los productos. */
+  canLabel: boolean;
+}) {
   const router = useRouter();
   const [action, setAction] = useState<{ line: IInventoryLine; mode: Mode } | null>(null);
   const isReceipt = doc.type === "purchase_receipt";
@@ -146,6 +167,11 @@ export default function PurchaseReceiptView({ doc, can }: { doc: IInventoryDocum
   return (
     <div className="flex flex-col gap-4">
       {action && <LineActionDialog doc={doc} line={action.line} mode={action.mode} onDone={() => router.refresh()} onClose={() => setAction(null)} />}
+      {isReceipt && canLabel && (
+        <div className="flex justify-end">
+          <LabelPrintButton type="label-product" rows={labelRows(doc.lines ?? [])} />
+        </div>
+      )}
       <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
         <div>
           <dt className="text-base-content/60">Orden de compra</dt>
