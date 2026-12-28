@@ -279,7 +279,7 @@ export default function ProductForm({
         </div>
 
         <div className={tab === "prices" ? "" : "hidden"}>
-          <ProductPricesTab uoms={uoms} taxes={taxes} />
+          <ProductPricesTab uoms={uoms} taxes={taxes} showWithTaxes={fieldAccess.saleTaxIds !== "hidden"} />
         </div>
 
         <div className={tab === "inventory" ? "" : "hidden"}>

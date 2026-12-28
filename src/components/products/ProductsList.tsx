@@ -80,6 +80,8 @@ export default function ProductsList({
     const uom = baseUom(product);
     return `${money.format(first.fixedPrice)}${uom ? ` / ${uom.abbreviation}` : ""}`;
   };
+  // Sin permiso de ver los impuestos no se calcula: llegan vacíos y el precio parecería ya incluirlos
+  const showWithTaxes = access.fields.saleTaxIds !== "hidden";
   // Con los impuestos de venta del producto (de referencia); null si no tiene precio
   const salePriceWithTaxes = (product: IProduct) => {
     const first = product.pricelist?.[0];
@@ -136,7 +138,7 @@ export default function ProductsList({
                 {/* UdM y con impuestos dependen de otros catálogos: no se ordenan aquí (se trabajan exportando) */}
                 <th>UdM</th>
                 <SortableHeader field="price" label="Precio de venta" className="text-right" align="right" />
-                <th className="text-right">Con impuestos</th>
+                {showWithTaxes && <th className="text-right">Con impuestos</th>}
                 {/* Existencia disponible (sin columna si el usuario no la ve o no hay Inventario) */}
                 {showStock && <th className="text-right">Sucursal</th>}
                 {showStock && <th className="text-right">Global</th>}
@@ -167,7 +169,7 @@ export default function ProductsList({
                   <td>{productTypeLabel(product.type)}</td>
                   <td className="whitespace-nowrap">{uomText(product)}</td>
                   <td className="text-right whitespace-nowrap">{salePrice(product) ?? "-"}</td>
-                  <td className="text-right whitespace-nowrap">{salePriceWithTaxes(product) ?? "-"}</td>
+                  {showWithTaxes && <td className="text-right whitespace-nowrap">{salePriceWithTaxes(product) ?? "-"}</td>}
                   {showStock && (
                     <td className={`text-right tabular-nums ${product.stock && (product.stock.branch ?? 0) <= 0 ? "text-error" : ""}`}>
                       {product.type === "service" || product.stock?.branch == null ? "-" : product.stock.branch}
@@ -225,7 +227,7 @@ export default function ProductsList({
                   <p className="mt-auto pt-1 text-sm font-semibold">
                     {price ?? <span className="text-base-content/50 font-normal">Sin precio</span>}
                   </p>
-                  {price && <p className="text-base-content/60 text-xs">{salePriceWithTaxes(product)} con impuestos</p>}
+                  {price && <p className="text-base-content/60 text-xs">{showWithTaxes ? `${salePriceWithTaxes(product)} con impuestos` : "Más impuestos"}</p>}
                   {product.type !== "service" && <ProductStock stock={product.stock} uom={baseUom(product)?.abbreviation} compact />}
                 </div>
               </Link>
