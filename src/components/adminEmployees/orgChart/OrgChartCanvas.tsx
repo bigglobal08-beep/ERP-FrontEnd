@@ -25,7 +25,11 @@ const nodeHeight = (type: OrgNodeType) => (type === "company" ? 64 : type === "d
 const escapeHtml = (value: string) =>
   value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char);
 
-function cardHtml(node: IOrgNode, clickable: boolean): string {
+// Va oculta y el contenedor la muestra con data-photos: así el switch no redibuja. loading antes de src para no descargarla oculta
+const photoHtml = (url: string) =>
+  `<img loading="lazy" draggable="false" alt="" class="mr-3 hidden size-12 shrink-0 rounded-full object-cover group-data-[photos=true]/chart:block" src="${escapeHtml(url)}">`;
+
+function cardHtml(node: IOrgNode, clickable: boolean, photoUrl?: string | null): string {
   const name = escapeHtml(node.name);
   const box = `width:${NODE_WIDTH}px;height:${nodeHeight(node.type)}px`;
 
@@ -45,13 +49,16 @@ function cardHtml(node: IOrgNode, clickable: boolean): string {
   const role = ROLE_LABELS[node.type];
   const position = node.position ? escapeHtml(node.position) : "Sin puesto";
   const department = node.departmentName ? escapeHtml(node.departmentName) : "";
-  return `<div style="${box}" class="bg-base-100 border-base-300 rounded-box flex flex-col justify-center gap-0.5 border px-3 shadow-sm ${clickable ? "hover:border-primary" : ""}" title="${department}">
-    <div class="flex items-center gap-2">
-      <span class="line-clamp-1 flex-1 text-sm font-semibold">${name}</span>
-      ${role ? `<span class="badge badge-soft badge-primary badge-xs shrink-0">${role}</span>` : ""}
+  return `<div style="${box}" class="bg-base-100 border-base-300 rounded-box flex items-center border px-3 shadow-sm ${clickable ? "hover:border-primary" : ""}" title="${department}">
+    ${photoUrl ? photoHtml(photoUrl) : ""}
+    <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+      <div class="flex items-center gap-2">
+        <span class="line-clamp-1 flex-1 text-sm font-semibold">${name}</span>
+        ${role ? `<span class="badge badge-soft badge-primary badge-xs shrink-0">${role}</span>` : ""}
+      </div>
+      <span class="text-base-content/60 text-xs tabular-nums">#${node.employeeNumber ?? ""}</span>
+      <span class="text-base-content/80 line-clamp-1 text-xs">${position}</span>
     </div>
-    <span class="text-base-content/60 text-xs tabular-nums">#${node.employeeNumber ?? ""}</span>
-    <span class="text-base-content/80 line-clamp-1 text-xs">${position}</span>
   </div>`;
 }
 
@@ -88,7 +95,14 @@ function keepDepartmentsInLine(chart: OrgChart<ChartNode>) {
   };
 }
 
-export default function OrgChartCanvas({ nodes, onOpenEmployee }: { nodes: IOrgNode[]; onOpenEmployee?: (employeeId: string) => void }) {
+type Props = {
+  nodes: IOrgNode[];
+  /** Solo cambia un atributo del contenedor: no debe volver a dibujar (se perderían zoom y ramas). */
+  showPhotos: boolean;
+  onOpenEmployee?: (employeeId: string) => void;
+};
+
+export default function OrgChartCanvas({ nodes, showPhotos, onOpenEmployee }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<OrgChart<ChartNode> | null>(null);
   // El clic usa siempre la función más reciente sin volver a dibujar
@@ -101,6 +115,15 @@ export default function OrgChartCanvas({ nodes, onOpenEmployee }: { nodes: IOrgN
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
+    // Foto que no carga (p. ej. ya caducó): se quita y se recuerda, porque la librería reescribe las tarjetas al abrir ramas
+    const failedPhotos = new Set<string>();
+    const onPhotoError = (event: Event) => {
+      if (!(event.target instanceof HTMLImageElement)) return;
+      failedPhotos.add(event.target.getAttribute("src") ?? "");
+      event.target.remove();
+    };
+    // En captura: el evento error de las imágenes no burbujea
+    container.addEventListener("error", onPhotoError, true);
     const chart = new OrgChart<ChartNode>();
     chartRef.current = chart;
     keepDepartmentsInLine(chart);
@@ -115,7 +138,10 @@ export default function OrgChartCanvas({ nodes, onOpenEmployee }: { nodes: IOrgN
       .siblingsMargin(() => 16)
       .compactMarginBetween(() => 24)
       .compactMarginPair(() => 40)
-      .nodeContent((node) => cardHtml(node.data, clickable && !!node.data.employeeId))
+      .nodeContent(({ data }) => {
+        const photoUrl = data.photoUrl && !failedPhotos.has(data.photoUrl) ? data.photoUrl : null;
+        return cardHtml(data, clickable && !!data.employeeId, photoUrl);
+      })
       .onNodeClick((node) => {
         if (node.data.employeeId) openRef.current?.(node.data.employeeId);
       })
@@ -124,6 +150,7 @@ export default function OrgChartCanvas({ nodes, onOpenEmployee }: { nodes: IOrgN
     return () => {
       // Quita el listener de resize de la ventana y el SVG
       chart.clear();
+      container.removeEventListener("error", onPhotoError, true);
       chartRef.current = null;
     };
   }, [nodes, clickable]);
@@ -153,7 +180,7 @@ export default function OrgChartCanvas({ nodes, onOpenEmployee }: { nodes: IOrgN
         ))}
       </div>
       {/* Las líneas del organigrama toman el color del tema */}
-      <div ref={containerRef} className="h-[70vh] min-h-96 w-full [&_.link]:stroke-base-content/25" />
+      <div ref={containerRef} data-photos={showPhotos} className="group/chart h-[70vh] min-h-96 w-full [&_.link]:stroke-base-content/25" />
     </div>
   );
 }

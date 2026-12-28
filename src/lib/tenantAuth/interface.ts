@@ -48,6 +48,8 @@ export interface ITenantUser {
   permissions: ITenantPermissions;
   createdAt: string;
   updatedAt: string;
+  /** Foto de perfil: URL firmada de 1 hora, no guardarla. Las respuestas de crear y editar no la traen. */
+  photoUrl?: string | null;
 }
 
 /** Sucursal en la que puede trabajar el usuario de la sesión. */
@@ -108,6 +110,8 @@ export interface ITenantMe {
   theme?: ThemePreference | null;
   // Plantilla de Apariencia de la cuenta; null = nunca la ha elegido
   palette?: string | null;
+  /** Foto de perfil de la cuenta (usuario o empleado): URL firmada de 1 hora, no guardarla. */
+  photoUrl?: string | null;
 }
 
 /** Sesión de un usuario del ERP: las pantallas de los módulos solo se abren con ella. */

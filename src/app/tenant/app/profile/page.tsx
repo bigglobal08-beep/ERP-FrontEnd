@@ -1,8 +1,9 @@
 import { Suspense, type ReactNode } from "react";
-import { changeEmployeePassword, changeTenantPassword } from "@/app/actions/tenantAuth-actions";
+import { changeEmployeePassword, changeTenantPassword, removeTenantPhoto, saveTenantPhoto } from "@/app/actions/tenantAuth-actions";
 import EmployeePasswordForm from "@/components/employeeSelf/EmployeePasswordForm";
 import ConditionalRender from "@/components/ui/ConditionalRender";
 import ChangePasswordForm from "@/components/profile/ChangePasswordForm";
+import ProfilePhoto from "@/components/profile/ProfilePhoto";
 import ProfileTabs from "@/components/profile/ProfileTabs";
 import LoadingPage from "@/components/ui/LoadingPage";
 import PageTitle from "@/components/ui/PageTitle";
@@ -21,10 +22,11 @@ const Item = ({ label, children }: { label: string; children: ReactNode }) => (
 );
 
 // Mi perfil del empleado sin usuario: sus datos y su contraseña (no llama rutas del ERP)
-function EmployeeProfile({ employee }: { employee: IEmployeeSelf }) {
+function EmployeeProfile({ employee, photoUrl }: { employee: IEmployeeSelf; photoUrl?: string | null }) {
   return (
     <>
       <PageTitle title={employee.fullName} />
+      <ProfilePhoto name={employee.fullName} photoUrl={photoUrl} saveAction={saveTenantPhoto} removeAction={removeTenantPhoto} />
       <dl className="mb-8 grid gap-4 sm:grid-cols-4">
         <Item label="Número de empleado">#{employee.employeeNumber}</Item>
         <Item label="Departamento">{employee.department?.name ?? "-"}</Item>
@@ -54,13 +56,14 @@ function EmployeeProfile({ employee }: { employee: IEmployeeSelf }) {
 
 async function TenantProfileView() {
   // Misma llamada que el layout: cache de React la hace una sola vez por render
-  const { user, employee } = await getCurrentTenant();
-  if (!user) return employee ? <EmployeeProfile employee={employee} /> : null;
+  const { user, employee, photoUrl } = await getCurrentTenant();
+  if (!user) return employee ? <EmployeeProfile employee={employee} photoUrl={photoUrl} /> : null;
 
   return (
     <>
       <PageTitle title={user.name} />
       <ProfileTabs current="account" />
+      <ProfilePhoto name={user.name} photoUrl={photoUrl} saveAction={saveTenantPhoto} removeAction={removeTenantPhoto} />
       <dl className="mb-8 grid gap-4 sm:grid-cols-3">
         <div className="min-w-0">
           <dt className="text-base-content/60 text-xs">Correo</dt>

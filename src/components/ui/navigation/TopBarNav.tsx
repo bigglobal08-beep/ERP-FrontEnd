@@ -14,6 +14,7 @@ import UserAvatar, { type SessionContext } from "./UserAvatar";
 
 export default function TopBarNav({
   name,
+  photoUrl,
   menu,
   context = "admin",
   companyName,
@@ -26,6 +27,7 @@ export default function TopBarNav({
   help,
 }: {
   name: string;
+  photoUrl?: string | null;
   menu: IMenuItem[];
   context?: SessionContext;
   companyName?: string;
@@ -85,7 +87,7 @@ export default function TopBarNav({
         <BranchSwitcher branches={branches} currentBranchId={currentBranchId} />
         {help}
         {bell && <NotificationBell source="erp" />}
-        <UserAvatar name={name} context={context} portalLinks={portal} />
+        <UserAvatar name={name} photoUrl={photoUrl} context={context} portalLinks={portal} />
         <ThemeToggle saved={theme} savedPalette={palette} />
       </div>
     </nav>

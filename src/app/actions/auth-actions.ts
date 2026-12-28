@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { apiRequest, runAction } from "@/lib/api";
 import type { IAdmin } from "@/lib/auth/interface";
 import type { ActionResponse } from "@/lib/definitions";
+import { readPhoto, type IProfilePhoto } from "@/lib/profilePhoto";
 import { clearSessionCookie, setSessionCookie } from "@/lib/session";
 
 export async function login(credentials: {
@@ -45,4 +46,15 @@ export async function changeOwnPassword(data: {
   // Las demás sesiones se cierran; ésta sigue con el token nuevo, que no llega al navegador
   if (res.success && res.data?.token) await setSessionCookie(res.data.token);
   return { ...res, data: undefined };
+}
+
+/** Foto de Mi perfil del administrador. FormData con "photo"; va tal cual (bytes). */
+export async function saveOwnPhoto(formData: FormData): Promise<ActionResponse<IProfilePhoto>> {
+  const photo = await readPhoto(formData);
+  if ("error" in photo) return photo.error;
+  return runAction(() => apiRequest<IProfilePhoto>("PUT", "/admin/auth/me/photo", { file: photo.file }));
+}
+
+export async function removeOwnPhoto(): Promise<ActionResponse<IProfilePhoto>> {
+  return runAction(() => apiRequest<IProfilePhoto>("DELETE", "/admin/auth/me/photo"));
 }

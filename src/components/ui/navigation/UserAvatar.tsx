@@ -4,18 +4,21 @@ import { BookUser, Clock, FileSignature, Inbox, LogOut, Palmtree, PenLine, UserR
 import Link from "next/link";
 import { logout } from "@/app/actions/auth-actions";
 import { tenantLogout } from "@/app/actions/tenantAuth-actions";
+import PersonAvatar from "@/components/ui/PersonAvatar";
 import { MY_DIRECTORY_PATH, MY_OVERTIME_PATH, MY_PERMITS_PATH, MY_SIGNATURE_PATH, MY_VACATIONS_PATH, TO_SIGN_PATH } from "@/lib/portal/interface";
 
 export type SessionContext = "admin" | "tenant";
 
 export default function UserAvatar({
   name,
+  photoUrl,
   context = "admin",
   detail,
   profileLabel = "Perfil",
   portalLinks = false,
 }: {
   name: string;
+  photoUrl?: string | null;
   context?: SessionContext;
   // Segunda línea bajo el nombre (ej. el número y el puesto del empleado)
   detail?: string;
@@ -38,11 +41,7 @@ export default function UserAvatar({
   return (
     <div className="dropdown dropdown-end">
       <div tabIndex={0} role="button" className="flex cursor-pointer items-center gap-2">
-        <div className="avatar avatar-placeholder">
-          <div className="bg-primary/15 text-primary w-8 rounded-full">
-            <span className="text-sm font-semibold">{name.charAt(0).toUpperCase()}</span>
-          </div>
-        </div>
+        <PersonAvatar name={name} photoUrl={photoUrl} />
         {detail ? (
           <span className="hidden min-w-0 flex-col leading-tight sm:flex">
             <span className="max-w-48 truncate font-semibold">{name}</span>

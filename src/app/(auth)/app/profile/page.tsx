@@ -1,5 +1,7 @@
 import { Suspense } from "react";
+import { removeOwnPhoto, saveOwnPhoto } from "@/app/actions/auth-actions";
 import ChangePasswordForm from "@/components/profile/ChangePasswordForm";
+import ProfilePhoto from "@/components/profile/ProfilePhoto";
 import LoadingPage from "@/components/ui/LoadingPage";
 import PageTitle from "@/components/ui/PageTitle";
 import StatusBadge from "@/components/ui/StatusBadge";
@@ -11,6 +13,7 @@ async function ProfileView() {
   return (
     <>
       <PageTitle title={admin.name} />
+      <ProfilePhoto name={admin.name} photoUrl={admin.photoUrl} saveAction={saveOwnPhoto} removeAction={removeOwnPhoto} />
       <dl className="mb-8 grid gap-4 sm:grid-cols-3">
         <div className="min-w-0">
           <dt className="text-base-content/60 text-xs">Correo</dt>

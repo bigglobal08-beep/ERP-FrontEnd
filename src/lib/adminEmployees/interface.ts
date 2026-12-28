@@ -534,6 +534,8 @@ export interface IEmployeeProfile {
  */
 export interface IEmployee extends Partial<IEmployeeProfile> {
   id: string;
+  /** Foto de perfil: URL firmada de 1 hora, no guardarla. Las respuestas de crear y editar no la traen. */
+  photoUrl?: string | null;
   employeeNumber: number;
   firstName: string;
   lastName: string;
@@ -667,6 +669,8 @@ export interface IOrgNode {
   employeeId?: string;
   employeeNumber?: number;
   position?: string | null;
+  /** Solo personas. URL firmada que caduca en 1 hora: no se guarda. */
+  photoUrl?: string | null;
   /** En departamentos: personas que aparecen dentro. */
   total?: number;
 }

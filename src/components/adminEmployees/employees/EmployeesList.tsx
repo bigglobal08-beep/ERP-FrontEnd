@@ -11,6 +11,7 @@ import ListToolbar from "@/components/ui/list/ListToolbar";
 import Pagination from "@/components/ui/list/Pagination";
 import { PendingNavigationRoot, PendingSwap, usePendingNavigation } from "@/components/ui/navigation/PendingNavigation";
 import InfoTip from "@/components/ui/form/InfoTip";
+import PersonAvatar from "@/components/ui/PersonAvatar";
 import PageTitle from "@/components/ui/PageTitle";
 import { TableSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StateMessage from "@/components/ui/StateMessage";
@@ -259,9 +260,12 @@ export default function EmployeesList({
                     <tr key={employee.id} className="hover:bg-base-200">
                       <td className="text-right tabular-nums">{employee.employeeNumber}</td>
                       <td className="font-medium">
-                        <Link href={listHref(EMPLOYEES_PATH, searchParams, { id: employee.id })} className="link link-hover">
-                          {employee.fullName}
-                        </Link>
+                        <div className="flex items-center gap-2">
+                          <PersonAvatar name={employee.fullName} photoUrl={employee.photoUrl} size="xs" />
+                          <Link href={listHref(EMPLOYEES_PATH, searchParams, { id: employee.id })} className="link link-hover">
+                            {employee.fullName}
+                          </Link>
+                        </div>
                       </td>
                       <td>
                         {employee.department?.name ?? "-"}

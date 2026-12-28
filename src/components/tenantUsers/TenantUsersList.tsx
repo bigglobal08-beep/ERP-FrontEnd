@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import ListToolbar from "@/components/ui/list/ListToolbar";
 import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/PendingNavigation";
+import PersonAvatar from "@/components/ui/PersonAvatar";
 import PageTitle from "@/components/ui/PageTitle";
 import { TableSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StateMessage from "@/components/ui/StateMessage";
@@ -61,10 +62,13 @@ export default function TenantUsersList({
                 {users.map((user) => (
                   <tr key={user.id} className="hover:bg-base-200">
                     <td className="font-medium">
-                      <Link href={listHref(TENANT_USERS_PATH, searchParams, { id: user.id })} className="link link-hover">
-                        {user.name}
-                      </Link>
-                      {user.role === "owner" && <span className="badge badge-neutral badge-xs ml-2">Dueño</span>}
+                      <div className="flex items-center gap-2">
+                        <PersonAvatar name={user.name} photoUrl={user.photoUrl} size="xs" />
+                        <Link href={listHref(TENANT_USERS_PATH, searchParams, { id: user.id })} className="link link-hover">
+                          {user.name}
+                        </Link>
+                        {user.role === "owner" && <span className="badge badge-neutral badge-xs">Dueño</span>}
+                      </div>
                     </td>
                     <td>{user.email}</td>
                     <td>{user.position || "-"}</td>

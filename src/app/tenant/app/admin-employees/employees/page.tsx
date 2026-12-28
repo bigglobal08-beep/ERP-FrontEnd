@@ -12,6 +12,7 @@ import VacationBalanceButton from "@/components/adminEmployees/vacations/Employe
 import EmployeesList, { EmployeeStatusBadge, NoNipBadge, NoScheduleBadge } from "@/components/adminEmployees/employees/EmployeesList";
 import LoadingPage from "@/components/ui/LoadingPage";
 import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/PendingNavigation";
+import PersonAvatar from "@/components/ui/PersonAvatar";
 import PageTitle from "@/components/ui/PageTitle";
 import { FormSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StateMessage from "@/components/ui/StateMessage";
@@ -117,7 +118,7 @@ async function EmployeesView({ searchParams }: { searchParams: Promise<RawSearch
     return (
       <PendingNavigationRoot>
         <Breadcrumbs current={employee.fullName} params={params} />
-        <PageTitle title={employee.fullName}>
+        <PageTitle title={employee.fullName} avatar={<PersonAvatar name={employee.fullName} photoUrl={employee.photoUrl} size="md" />}>
           <span className="badge badge-ghost badge-sm">#{employee.employeeNumber}</span>
           <EmployeeStatusBadge status={employee.status} />
           <NoNipBadge employee={employee} />

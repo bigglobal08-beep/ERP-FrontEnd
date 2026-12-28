@@ -3,6 +3,7 @@
 import { apiRequest, runAction } from "@/lib/api";
 import type { ActionResponse } from "@/lib/definitions";
 import { getHostContext } from "@/lib/hostContext";
+import { readPhoto, type IProfilePhoto } from "@/lib/profilePhoto";
 import { clearTenantSessionCookie, setTenantSessionCookie } from "@/lib/session";
 import type {
   IEmployeeSelf,
@@ -164,4 +165,15 @@ export async function saveEmployeePassword(data: {
 // Cambio desde Mi perfil del empleado: misma forma que el de los usuarios (pide la actual)
 export async function changeEmployeePassword(data: ChangePasswordSchemaType) {
   return saveEmployeePassword(data);
+}
+
+/** Foto de Mi perfil: usuario o empleado, según la sesión. FormData con "photo"; va tal cual (bytes). */
+export async function saveTenantPhoto(formData: FormData): Promise<ActionResponse<IProfilePhoto>> {
+  const photo = await readPhoto(formData);
+  if ("error" in photo) return photo.error;
+  return runAction(() => apiRequest<IProfilePhoto>("PUT", "/tenant/auth/me/photo", { file: photo.file }));
+}
+
+export async function removeTenantPhoto(): Promise<ActionResponse<IProfilePhoto>> {
+  return runAction(() => apiRequest<IProfilePhoto>("DELETE", "/tenant/auth/me/photo"));
 }

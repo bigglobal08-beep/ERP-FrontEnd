@@ -11,6 +11,8 @@ export interface IAdmin {
   updatedAt: string;
   /** Tema elegido (null = nunca lo ha elegido). Opcional mientras el back no lo mande. */
   theme?: ThemePreference | null;
+  /** Foto de perfil: URL firmada de 1 hora, no guardarla. Las respuestas de crear y editar no la traen. */
+  photoUrl?: string | null;
 }
 
 // Solo oculta o deshabilita en pantalla: el backend siempre vuelve a validar
