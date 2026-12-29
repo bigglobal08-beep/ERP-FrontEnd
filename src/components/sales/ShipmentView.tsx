@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { shipmentStep } from "@/app/actions/sales-actions";
+import IconLabel from "@/components/ui/IconLabel";
 import FormDialog from "@/components/ui/modal/FormDialog";
 import { modalError, modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import { SHIPMENT_STEP_LABELS, type IShipment, type ShipmentOperations, type ShipmentStatus } from "@/lib/sales/interface";
@@ -101,7 +102,7 @@ function StepDialog({
         )}
         {(step === "reject" || step === "fail") && (
           <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">Motivo *</span>
+            <span className="font-medium"><IconLabel>Motivo *</IconLabel></span>
             <textarea
               className="textarea textarea-sm w-full"
               rows={2}
@@ -249,19 +250,19 @@ export default function ShipmentView({ shipment, can }: { shipment: IShipment; c
 
       <div className="mb-4 grid gap-4 md:grid-cols-2">
         <dl className="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-1 text-sm">
-          <dt className="text-base-content/60">Pedido</dt>
+          <dt className="text-base-content/60"><IconLabel>Pedido</IconLabel></dt>
           <dd>
             <Link href={`${SALE_ORDERS_PATH}?id=${encodeURIComponent(shipment.orderId)}`} className="link font-mono">
               {shipment.orderFolio}
             </Link>
           </dd>
-          <dt className="text-base-content/60">Cliente</dt>
+          <dt className="text-base-content/60"><IconLabel>Cliente</IconLabel></dt>
           <dd>{shipment.client.name}</dd>
-          <dt className="text-base-content/60">Forma de envío</dt>
+          <dt className="text-base-content/60"><IconLabel>Forma de envío</IconLabel></dt>
           <dd>{shipment.shippingMethod?.name ?? "Mostrador"}</dd>
           {shipment.deliveryAddress && (
             <>
-              <dt className="text-base-content/60">Entregar en</dt>
+              <dt className="text-base-content/60"><IconLabel>Entregar en</IconLabel></dt>
               <dd>
                 {shipment.deliveryAddress.alias}:{" "}
                 {[shipment.deliveryAddress.address.street, shipment.deliveryAddress.address.exteriorNumber, shipment.deliveryAddress.address.city]
@@ -273,7 +274,7 @@ export default function ShipmentView({ shipment, can }: { shipment: IShipment; c
           )}
           {shipment.notes && (
             <>
-              <dt className="text-base-content/60">Notas</dt>
+              <dt className="text-base-content/60"><IconLabel>Notas</IconLabel></dt>
               <dd>{shipment.notes}</dd>
             </>
           )}

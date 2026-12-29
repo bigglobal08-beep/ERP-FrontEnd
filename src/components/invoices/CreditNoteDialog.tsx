@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createCreditNote, fetchCreditable } from "@/app/actions/invoices-actions";
+import IconLabel from "@/components/ui/IconLabel";
 import FormDialog from "@/components/ui/modal/FormDialog";
 import { withLoading } from "@/components/ui/modal/modal";
 import { moneyText, type CreditReason, type ICreditable, type IInvoice } from "@/lib/invoices/interface";
@@ -174,7 +175,7 @@ export default function CreditNoteDialog({ invoice, onClose }: { invoice: IInvoi
           ) : (
             <div className="grid gap-3 md:grid-cols-3">
               <label className="flex flex-col gap-1 text-sm">
-                <span className="font-medium">Importe antes de impuestos *</span>
+                <span className="font-medium"><IconLabel>Importe antes de impuestos *</IconLabel></span>
                 <input
                   type="number"
                   className="input input-sm w-full text-right"
@@ -185,7 +186,7 @@ export default function CreditNoteDialog({ invoice, onClose }: { invoice: IInvoi
                 />
               </label>
               <label className="flex flex-col gap-1 text-sm md:col-span-2">
-                <span className="font-medium">Concepto</span>
+                <span className="font-medium"><IconLabel>Concepto</IconLabel></span>
                 <input
                   className="input input-sm w-full"
                   maxLength={1000}
@@ -202,7 +203,7 @@ export default function CreditNoteDialog({ invoice, onClose }: { invoice: IInvoi
 
           <div className="grid gap-3 md:grid-cols-2">
             <label className="flex flex-col gap-1 text-sm">
-              <span className="font-medium">Forma de pago *</span>
+              <span className="font-medium"><IconLabel>Forma de pago *</IconLabel></span>
               <select className="select select-sm w-full" value={paymentForm} onChange={(event) => setPaymentForm(event.target.value)}>
                 {PAYMENT_FORMS.filter((item) => item.value !== "99").map((item) => (
                   <option key={item.value} value={item.value}>
@@ -212,7 +213,7 @@ export default function CreditNoteDialog({ invoice, onClose }: { invoice: IInvoi
               </select>
             </label>
             <label className="flex flex-col gap-1 text-sm">
-              <span className="font-medium">Notas</span>
+              <span className="font-medium"><IconLabel>Notas</IconLabel></span>
               <input className="input input-sm w-full" maxLength={2000} value={notes} onChange={(event) => setNotes(event.target.value)} />
             </label>
           </div>

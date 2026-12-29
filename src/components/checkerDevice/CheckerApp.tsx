@@ -23,7 +23,9 @@ import { addLog, clearQueue, enqueueCheck, queuedChecks, readLog, removeQueued, 
 const SELF_KEY = "gia-checker-self";
 const REVOKED = "Este checador se desactivó: captura un código nuevo";
 const OFFLINE_SAVED = "Checada guardada sin conexión: se enviará al volver el internet";
-const NIP_LENGTH = 6;
+// Contraseña de checador: 4 a 8 dígitos. El NIP de quien no tiene (6) también cabe
+const PASSWORD_MIN = 4;
+const PASSWORD_MAX = 8;
 const NUMBER_MAX = 9;
 const RESULT_MS = 4000;
 const IDLE_MS = 20000;
@@ -36,7 +38,7 @@ const MAX_TIMEOUT_MS = 2 ** 31 - 1;
 
 type StoredNotices = { slides: ICheckerNoticeSlide[]; nextChangeAt: string | null };
 
-type Screen = "number" | "nip" | "result" | "settings";
+type Screen = "number" | "password" | "result" | "settings";
 type Tone = "success" | "error" | "warning" | "neutral";
 type Result = { tone: Tone; title: string; type?: string; time?: string; message: string };
 
@@ -204,7 +206,7 @@ function SettingsScreen({ self, log, onBack, onDeactivate }: { self: ICheckerSel
 }
 
 /**
- * Pantalla del checador (tablet): activación con código, teclado de número + NIP y cola sin conexión. Solo se monta
+ * Pantalla del checador (tablet): activación con código, teclado de número + contraseña y cola sin conexión. Solo se monta
  * en el navegador (lee localStorage e IndexedDB).
  */
 export default function CheckerApp({ apiUrl, tenant }: { apiUrl: string; tenant: string }) {
@@ -215,7 +217,7 @@ export default function CheckerApp({ apiUrl, tenant }: { apiUrl: string; tenant:
   const [offset, setOffset] = useState(0);
   const [screen, setScreen] = useState<Screen>("number");
   const [employeeNumber, setEmployeeNumber] = useState("");
-  const [nip, setNip] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
@@ -228,7 +230,7 @@ export default function CheckerApp({ apiUrl, tenant }: { apiUrl: string; tenant:
   const reset = useCallback(() => {
     setScreen("number");
     setEmployeeNumber("");
-    setNip("");
+    setPassword("");
     setError(null);
     setResult(null);
   }, []);
@@ -268,18 +270,24 @@ export default function CheckerApp({ apiUrl, tenant }: { apiUrl: string; tenant:
     return true;
   }, [apiUrl, revoke]);
 
-  // Manda la cola en orden, una por una. Se detiene en el primer error de red o del servidor
+  // Manda la cola en orden, una por una. Se detiene en el primer error de red o del servidor,
+  // salvo un 503: puede ser de un solo empleado (no se pudo leer su contraseña), así que esa se queda y siguen las demás
   const flush = useCallback(async () => {
     const current = readToken();
     if (!current || flushing.current) return;
     flushing.current = true;
     try {
       for (const item of await queuedChecks()) {
-        const res = await sendCheck(apiUrl, current, { employeeNumber: item.employeeNumber, nip: item.nip, capturedAt: item.capturedAt });
+        const res = await sendCheck(apiUrl, current, {
+          employeeNumber: item.employeeNumber,
+          password: item.password ?? item.nip ?? "",
+          capturedAt: item.capturedAt,
+        });
         if (res.ok) {
           await removeQueued(item.id!);
           continue;
         }
+        if (res.status === 503) continue;
         if (isRetryable(res)) break;
         // Un 401 también puede ser el token revocado: entonces la cola se queda para después de activar
         if (res.status === 401 && !(await loadSelf(current))) break;
@@ -372,11 +380,11 @@ export default function CheckerApp({ apiUrl, tenant }: { apiUrl: string; tenant:
       const timer = window.setTimeout(reset, RESULT_MS);
       return () => window.clearTimeout(timer);
     }
-    if (screen === "settings" || employeeNumber || nip || error) {
+    if (screen === "settings" || employeeNumber || password || error) {
       const timer = window.setTimeout(reset, IDLE_MS);
       return () => window.clearTimeout(timer);
     }
-  }, [screen, employeeNumber, nip, error, reset]);
+  }, [screen, employeeNumber, password, error, reset]);
 
   const activated = (newToken: string, newSelf: ICheckerSelf) => {
     saveToken(newToken);
@@ -387,7 +395,7 @@ export default function CheckerApp({ apiUrl, tenant }: { apiUrl: string; tenant:
     setToken(newToken);
   };
 
-  const saveOffline = async (check: { employeeNumber: number; nip: string; capturedAt: string }) => {
+  const saveOffline = async (check: { employeeNumber: number; password: string; capturedAt: string }) => {
     try {
       await enqueueCheck(check);
       await countQueue();
@@ -399,8 +407,8 @@ export default function CheckerApp({ apiUrl, tenant }: { apiUrl: string; tenant:
   };
 
   const check = async () => {
-    if (!token || nip.length !== NIP_LENGTH || busy) return;
-    const body = { employeeNumber: Number(employeeNumber), nip };
+    if (!token || password.length < PASSWORD_MIN || busy) return;
+    const body = { employeeNumber: Number(employeeNumber), password };
     // La hora en que el empleado checó, por si hay que mandarla después
     const capturedAt = new Date().toISOString();
     setBusy(true);
@@ -430,14 +438,14 @@ export default function CheckerApp({ apiUrl, tenant }: { apiUrl: string; tenant:
     }
     if (isRetryable(res)) return saveOffline({ ...body, capturedAt });
     if (res.status === 401) {
-      // Número o NIP incorrectos; si el checador ya no sirve, a la activación
-      setNip("");
+      // Número o contraseña incorrectos; si el checador ya no sirve, a la activación
+      setPassword("");
       setError(res.message);
       await loadSelf(token);
       return;
     }
     setEmployeeNumber("");
-    setNip("");
+    setPassword("");
     setScreen("number");
     setError(res.message);
   };
@@ -473,16 +481,16 @@ export default function CheckerApp({ apiUrl, tenant }: { apiUrl: string; tenant:
   const digit = (value: string) => {
     setError(null);
     if (screen === "number") setEmployeeNumber((current) => (current.length < NUMBER_MAX ? current + value : current));
-    else if (screen === "nip") setNip((current) => (current.length < NIP_LENGTH ? current + value : current));
+    else if (screen === "password") setPassword((current) => (current.length < PASSWORD_MAX ? current + value : current));
   };
   const erase = () => {
     if (screen === "number") setEmployeeNumber((current) => current.slice(0, -1));
-    else setNip((current) => current.slice(0, -1));
+    else setPassword((current) => current.slice(0, -1));
   };
 
   const hasNotices = notices.slides.length > 0;
-  // Mientras alguien captura su número o NIP no rota el carrusel
-  const typing = screen !== "number" || !!employeeNumber || !!nip;
+  // Mientras alguien captura su número o contraseña no rota el carrusel
+  const typing = screen !== "number" || !!employeeNumber || !!password;
 
   if (!token) {
     return (
@@ -536,9 +544,10 @@ export default function CheckerApp({ apiUrl, tenant }: { apiUrl: string; tenant:
           <div className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-5 lg:order-2 lg:flex-none">
             <Clock timeZone={timeZone} offset={offset} />
             <div className="w-full text-center">
-              <p className="text-lg font-medium">{screen === "number" ? "Número de empleado" : `NIP de #${employeeNumber}`}</p>
+              <p className="text-lg font-medium">{screen === "number" ? "Número de empleado" : `Contraseña de #${employeeNumber}`}</p>
+              {screen === "password" && <p className="text-base-content/70 text-sm">Si no tienes contraseña de checador, usa tu NIP</p>}
               <p className="bg-base-200 rounded-box mt-2 flex h-16 items-center justify-center text-4xl font-semibold tracking-[0.3em] tabular-nums">
-                {screen === "number" ? employeeNumber || " " : "•".repeat(nip.length).padEnd(NIP_LENGTH, "○")}
+                {screen === "number" ? employeeNumber || " " : "•".repeat(password.length) || " "}
               </p>
               {error && <p role="alert" className="text-error mt-2 text-lg font-medium">{error}</p>}
             </div>
@@ -554,13 +563,13 @@ export default function CheckerApp({ apiUrl, tenant }: { apiUrl: string; tenant:
                   disabled={!employeeNumber || Number(employeeNumber) < 1}
                   onClick={() => {
                     setError(null);
-                    setScreen("nip");
+                    setScreen("password");
                   }}
                 >
                   Siguiente
                 </button>
               ) : (
-                <button type="button" className="btn btn-primary btn-lg h-16 text-xl" disabled={nip.length !== NIP_LENGTH || busy} onClick={check}>
+                <button type="button" className="btn btn-primary btn-lg h-16 text-xl" disabled={password.length < PASSWORD_MIN || busy} onClick={check}>
                   {busy ? <span className="loading loading-spinner" /> : "Checar"}
                 </button>
               )}

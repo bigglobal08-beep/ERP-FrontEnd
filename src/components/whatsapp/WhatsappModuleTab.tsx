@@ -145,6 +145,7 @@ export default function WhatsappModuleTab({
         module={module}
         templates={templates}
         kinds={events.kinds}
+        events={events.events}
         canEdit={canEdit}
         onChanged={() => void load()}
         onSent={() => setMessagesVersion((version) => version + 1)}

@@ -4,6 +4,7 @@ import { FileCheck2, FlaskConical, PlugZap, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useWatch } from "react-hook-form";
+import IconLabel from "@/components/ui/IconLabel";
 import ConditionalRender from "@/components/ui/ConditionalRender";
 import FieldBoolean from "@/components/ui/form/FieldBoolean";
 import FieldFile from "@/components/ui/form/FieldFile";
@@ -312,15 +313,15 @@ export default function SwSapienSettings({
             <ConditionalRender cond={!!settings?.csd}>
               <dl className="rounded-box border-base-300 grid gap-4 border p-4 sm:grid-cols-3">
                 <div className="min-w-0">
-                  <dt className="text-base-content/60 text-xs">Número de certificado</dt>
+                  <dt className="text-base-content/60 text-xs"><IconLabel>Número de certificado</IconLabel></dt>
                   <dd className="font-medium break-words">{settings?.csd?.certificateNumber}</dd>
                 </div>
                 <div>
-                  <dt className="text-base-content/60 text-xs">RFC</dt>
+                  <dt className="text-base-content/60 text-xs"><IconLabel>RFC</IconLabel></dt>
                   <dd className="font-medium">{settings?.csd?.rfc}</dd>
                 </div>
                 <div>
-                  <dt className="text-base-content/60 text-xs">Vigente hasta</dt>
+                  <dt className="text-base-content/60 text-xs"><IconLabel>Vigente hasta</IconLabel></dt>
                   <dd className="font-medium">{formatDate(settings?.csd?.validUntil ?? null)}</dd>
                 </div>
               </dl>

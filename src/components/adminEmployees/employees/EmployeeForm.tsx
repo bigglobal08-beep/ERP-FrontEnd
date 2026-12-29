@@ -135,7 +135,7 @@ export function NipDialog({ employeeNumber, nip, onClose }: { employeeNumber: nu
   return (
     <SecretDialog
       title={`NIP del empleado #${employeeNumber}`}
-      message="Entrégalo al empleado. Con su número y este NIP entra al sistema y checa. No se vuelve a mostrar."
+      message="Entrégalo al empleado. Con su número y este NIP entra al sistema. También checa con él si no tiene contraseña de checador. No se vuelve a mostrar."
       secret={nip}
       large
       copiedLabel="Copiado"
@@ -298,6 +298,16 @@ export default function EmployeeForm({
                 placeholder={isCreate ? "El siguiente disponible" : undefined}
                 info="Es el mismo número del checador y con él entra el empleado. Vacío = el siguiente disponible."
               />
+              {/* Solo en el alta: en la ficha se consulta, cambia o quita con su botón */}
+              {isCreate && !fieldAccess.checkerPassword && (
+                <FieldText<Values>
+                  name="checkerPassword"
+                  label="Contraseña de checador"
+                  inputMode="numeric"
+                  maxLength={8}
+                  hint="De 4 a 8 dígitos, para checar en la tablet. Si la dejas vacía, checa con su NIP."
+                />
+              )}
               <FieldText<Values> name="firstName" label="Nombre(s) *" maxLength={80} />
               <FieldText<Values> name="lastName" label="Apellidos *" maxLength={80} />
               <FieldText<Values> name="email" label="Correo personal" maxLength={254} inputMode="email" />

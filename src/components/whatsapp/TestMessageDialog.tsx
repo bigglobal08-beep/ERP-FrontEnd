@@ -2,6 +2,7 @@
 
 import { Send } from "lucide-react";
 import { useState } from "react";
+import IconLabel from "@/components/ui/IconLabel";
 import ConditionalRender from "@/components/ui/ConditionalRender";
 import FormDialog from "@/components/ui/modal/FormDialog";
 import { modalSuccess, withLoading } from "@/components/ui/modal/modal";
@@ -47,7 +48,7 @@ export default function TestMessageDialog({
     <FormDialog title={title} persistent={sending} onClose={() => { if (!sending) onClose(); }}>
       <div className="mb-3 flex flex-col gap-3 text-sm">
         <label className="flex flex-col gap-1">
-          <span className="font-medium">Teléfono *</span>
+          <span className="font-medium"><IconLabel>Teléfono *</IconLabel></span>
           <input
             className={`input input-sm w-full ${error ? "input-error" : ""}`}
             inputMode="tel"

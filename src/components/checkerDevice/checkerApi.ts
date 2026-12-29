@@ -44,7 +44,8 @@ export const activateChecker = (apiUrl: string, body: { tenant: string; code: st
 
 export const fetchCheckerSelf = (apiUrl: string, token: string) => call<ICheckerSelf>(apiUrl, "GET", "/tenant/checker/me", { token });
 
-export const sendCheck = (apiUrl: string, token: string, body: { employeeNumber: number; nip: string; capturedAt?: string }) =>
+/** password: la contraseña de checador, o el NIP de quien no tiene. Siempre como texto (conserva los ceros). */
+export const sendCheck = (apiUrl: string, token: string, body: { employeeNumber: number; password: string; capturedAt?: string }) =>
   call<ICheckResult>(apiUrl, "POST", "/tenant/checker/checks", { body, token });
 
 /** Avisos vigentes de este checador, en orden del carrusel. dataExtra.nextChangeAt = cuándo empieza o termina alguno. */

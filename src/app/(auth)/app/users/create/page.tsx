@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { fetchPermissionsCatalog } from "@/app/actions/permissions-actions";
 import LoadingPage from "@/components/ui/LoadingPage";
+import ResetOnLeave from "@/components/ui/form/ResetOnLeave";
 import PageTitle from "@/components/ui/PageTitle";
 import StateMessage from "@/components/ui/StateMessage";
 import CreateUser from "@/components/users/CreateUser";
@@ -26,11 +27,13 @@ async function CreateUserView() {
         </ul>
       </div>
       <PageTitle title="Nuevo usuario" />
-      <CreateUser
-        catalog={catalog.data ?? []}
-        ownPermissions={admin.permissions}
-        canAssignPermissions={can(admin, "admins.permissions")}
-      />
+      <ResetOnLeave>
+        <CreateUser
+          catalog={catalog.data ?? []}
+          ownPermissions={admin.permissions}
+          canAssignPermissions={can(admin, "admins.permissions")}
+        />
+      </ResetOnLeave>
     </>
   );
 }

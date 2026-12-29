@@ -16,7 +16,7 @@ import {
 
 /**
  * Empleado que entra con su NIP: crea su contraseña (no pide la actual). Misma regla que la de los usuarios
- * (12 a 128 caracteres). Con contraseña ya entra con su número y su contraseña; el NIP sigue sirviendo para checar.
+ * (12 a 128 caracteres). Con contraseña ya entra con su número y su contraseña; el NIP sigue sirviendo para firmar.
  * onCancel muestra "Ahora no" (la recomendación); sin él es el formulario de Mi perfil.
  */
 export default function EmployeePasswordForm({ onCancel, onSaved }: { onCancel?: () => void; onSaved?: () => void }) {

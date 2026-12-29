@@ -573,9 +573,12 @@ export interface IEmployee extends Partial<IEmployeeProfile> {
   userId: string | null;
   // Ya eligió su contraseña (si no, entra con su NIP)
   hasPassword: boolean;
-  // false = se dio de alta por carga masiva: no puede checar ni entrar hasta que RH le genere el NIP.
+  // false = se dio de alta por carga masiva: no puede entrar al sistema hasta que RH le genere el NIP.
   // Opcional por si el back aún no lo manda: sin el dato se toma como que sí tiene
   hasNip?: boolean;
+  // true = checa solo con su contraseña de checador; false = checa con su NIP. No viene si el campo está oculto.
+  // El valor nunca llega aquí: se consulta aparte (revealCheckerPassword)
+  hasCheckerPassword?: boolean;
   // Bloqueado por intentos fallidos hasta esta hora
   lockedUntil: string | null;
   lastLoginAt: string | null;
@@ -625,6 +628,8 @@ export interface EmployeeInput extends IEmployeeProfile {
   emergencyContacts: IEmergencyContact[];
   reportsParticipation: IReportsParticipation;
   userId: string | null;
+  // Contraseña de checador: texto de 4 a 8 dígitos (como número perdería los ceros). undefined = no cambia; null = la quita
+  checkerPassword?: string | null;
   // undefined = no cambia; null = se lo quita. Se guarda en el departamento (el de este mismo body si cambia)
   departmentRole?: DepartmentRole | null;
   // true = confirma quitarle el cargo a quien lo tenía (después de un 409)

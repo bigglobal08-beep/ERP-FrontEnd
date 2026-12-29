@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { checkWhatsappConnection, saveWhatsappSettings, sendWhatsappTest } from "@/app/actions/whatsapp-actions";
+import IconLabel from "@/components/ui/IconLabel";
 import ConditionalRender from "@/components/ui/ConditionalRender";
 import { modalConfirm, modalError, modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import type { IWhatsappSettings, WhatsappScope } from "@/lib/whatsapp/interface";
@@ -142,7 +143,7 @@ function AccountFields({ scope, settings, canSave, canTest, onTest }: AccountPro
         <p className="text-base-content/60 text-xs">Apagado: no sale ningún aviso ni documento. Las pruebas sí.</p>
         <div className="grid gap-3 md:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">Phone Number ID *</span>
+            <span className="font-medium"><IconLabel>Phone Number ID *</IconLabel></span>
             <input
               {...inputProps("phoneNumberId")}
               inputMode="numeric"
@@ -151,7 +152,7 @@ function AccountFields({ scope, settings, canSave, canTest, onTest }: AccountPro
             {fieldError("phoneNumberId")}
           </label>
           <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">WhatsApp Business Account ID *</span>
+            <span className="font-medium"><IconLabel>WhatsApp Business Account ID *</IconLabel></span>
             <input
               {...inputProps("wabaId")}
               inputMode="numeric"

@@ -1,5 +1,6 @@
 "use client";
 
+import IconLabel from "@/components/ui/IconLabel";
 import useBranchLock from "@/hooks/useBranchLock";
 
 import { useRouter } from "next/navigation";
@@ -82,7 +83,7 @@ export default function AdvanceForm({
       </p>
       <div className="grid gap-3 md:grid-cols-4">
         <label className="flex flex-col gap-1 text-sm md:col-span-2">
-          <span className="font-medium">Cliente *</span>
+          <span className="font-medium"><IconLabel>Cliente *</IconLabel></span>
           <input
             className="input input-sm w-full"
             placeholder="Buscar por código, nombre o RFC"
@@ -100,7 +101,7 @@ export default function AdvanceForm({
           </select>
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Sucursal *</span>
+          <span className="font-medium"><IconLabel>Sucursal *</IconLabel></span>
           <select className="select select-sm w-full" value={branchId} onChange={(event) => setBranchId(event.target.value)}>
             {branches.map((branch) => (
               <option key={branch.id} value={branch.id}>
@@ -110,11 +111,11 @@ export default function AdvanceForm({
           </select>
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Fecha en que se recibió *</span>
+          <span className="font-medium"><IconLabel>Fecha en que se recibió *</IconLabel></span>
           <input type="date" className="input input-sm w-full" max={today()} value={paidAt} onChange={(event) => setPaidAt(event.target.value)} />
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Importe recibido (con impuestos) *</span>
+          <span className="font-medium"><IconLabel>Importe recibido (con impuestos) *</IconLabel></span>
           <input
             type="number"
             className="input input-sm w-full text-right"
@@ -126,7 +127,7 @@ export default function AdvanceForm({
         </label>
         {usdEnabled && (
           <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">Moneda</span>
+            <span className="font-medium"><IconLabel>Moneda</IconLabel></span>
             <select className="select select-sm w-full" value={currency} onChange={(event) => setCurrency(event.target.value as "MXN" | "USD")}>
               <option value="MXN">MXN · Pesos</option>
               <option value="USD">USD · Dólares</option>
@@ -134,7 +135,7 @@ export default function AdvanceForm({
           </label>
         )}
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Forma de pago *</span>
+          <span className="font-medium"><IconLabel>Forma de pago *</IconLabel></span>
           <select className="select select-sm w-full" value={paymentForm} onChange={(event) => setPaymentForm(event.target.value)}>
             {PAYMENT_FORMS.filter((item) => item.value !== "99").map((item) => (
               <option key={item.value} value={item.value}>
@@ -144,7 +145,7 @@ export default function AdvanceForm({
           </select>
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Impuesto</span>
+          <span className="font-medium"><IconLabel>Impuesto</IconLabel></span>
           <select className="select select-sm w-full" value={taxId} onChange={(event) => setTaxId(event.target.value)}>
             <option value="">Sin impuestos</option>
             {taxes
@@ -157,7 +158,7 @@ export default function AdvanceForm({
           </select>
         </label>
         <label className="flex flex-col gap-1 text-sm md:col-span-4">
-          <span className="font-medium">Notas</span>
+          <span className="font-medium"><IconLabel>Notas</IconLabel></span>
           <input className="input input-sm w-full" maxLength={2000} value={notes} onChange={(event) => setNotes(event.target.value)} />
         </label>
       </div>

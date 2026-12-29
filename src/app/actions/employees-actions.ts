@@ -98,6 +98,11 @@ export async function resetEmployeeAccess(id: string) {
   return runAction(() => apiRequest<IEmployee>("POST", `${BASE}/employees/${pathId(id)}/reset-access`), employeesPage);
 }
 
+/** Contraseña de checador en claro. Es POST para que cada consulta quede en la bitácora; no se guarda en ningún lado. */
+export async function revealCheckerPassword(id: string) {
+  return runAction(() => apiRequest<{ checkerPassword: string | null }>("POST", `${BASE}/employees/${pathId(id)}/checker-password`));
+}
+
 // Carga masiva (FormData con "file", el .xlsx). review solo revisa y regresa el resumen; apply vuelve a revisar y,
 // si no hay errores, da de alta todo junto (con un error no guarda nada y el resumen llega en dataExtra.summary)
 async function importEmployees(formData: FormData, mode: "review" | "apply"): Promise<ActionResponse<IEmployeeImportSummary>> {

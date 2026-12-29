@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { changeTripStatus, saveTripStopTimes } from "@/app/actions/fleet-actions";
+import IconLabel from "@/components/ui/IconLabel";
 import DocumentStatusBar from "@/components/ui/DocumentStatusBar";
 import WaybillGroupHeader from "./WaybillGroupHeader";
 import { modalConfirm, modalError, modalPrompt, withLoading } from "@/components/ui/modal/modal";
@@ -174,19 +175,19 @@ export default function TripView({
 
       <section className="grid gap-4 md:grid-cols-4">
         <div className="text-sm">
-          <div className="text-base-content/60 text-xs">Sucursal</div>
+          <div className="text-base-content/60 text-xs"><IconLabel>Sucursal</IconLabel></div>
           {trip.branchName ?? "-"}
         </div>
         <div className="text-sm">
-          <div className="text-base-content/60 text-xs">Salida planeada</div>
+          <div className="text-base-content/60 text-xs"><IconLabel>Salida planeada</IconLabel></div>
           {formatDay(trip.plannedDate)}
         </div>
         <div className="text-sm">
-          <div className="text-base-content/60 text-xs">Cartas Porte</div>
+          <div className="text-base-content/60 text-xs"><IconLabel>Cartas Porte</IconLabel></div>
           {GROUPING_LABELS[trip.grouping]} ({trip.groups.length})
         </div>
         <div className="text-sm">
-          <div className="text-base-content/60 text-xs">Peso total</div>
+          <div className="text-base-content/60 text-xs"><IconLabel>Peso total</IconLabel></div>
           {formatKg(trip.totalWeightKg)}
         </div>
       </section>
@@ -198,17 +199,17 @@ export default function TripView({
         </h2>
         <div className="grid gap-3 text-sm md:grid-cols-3">
           <div>
-            <div className="text-base-content/60 text-xs">Vehículo</div>
+            <div className="text-base-content/60 text-xs"><IconLabel>Vehículo</IconLabel></div>
             {trip.resources
               ? `${trip.resources.vehicle.code} · ${trip.resources.vehicle.plate} · ${trip.resources.vehicle.vehicleConfig ?? "sin configuración"}`
               : (trip.vehicleLabel ?? "Sin elegir")}
           </div>
           <div>
-            <div className="text-base-content/60 text-xs">Chofer</div>
+            <div className="text-base-content/60 text-xs"><IconLabel>Chofer</IconLabel></div>
             {trip.resources ? `${trip.resources.driver.name} · Lic. ${trip.resources.driver.licenseNumber ?? "-"}` : (trip.driverName ?? "Sin elegir")}
           </div>
           <div>
-            <div className="text-base-content/60 text-xs">Remolques</div>
+            <div className="text-base-content/60 text-xs"><IconLabel>Remolques</IconLabel></div>
             {trip.resources
               ? trip.resources.trailers.map((trailer) => `${trailer.code} · ${trailer.plate}`).join(", ") || "Sin remolque"
               : trip.trailerIds.length
@@ -312,7 +313,7 @@ export default function TripView({
 
       {trip.notes && (
         <section className="text-sm">
-          <div className="text-base-content/60 text-xs">Notas</div>
+          <div className="text-base-content/60 text-xs"><IconLabel>Notas</IconLabel></div>
           <p className="whitespace-pre-wrap">{trip.notes}</p>
         </section>
       )}

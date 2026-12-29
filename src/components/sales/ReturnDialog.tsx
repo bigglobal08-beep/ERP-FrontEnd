@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { fetchReturnReasons, returnShipment } from "@/app/actions/sales-actions";
+import IconLabel from "@/components/ui/IconLabel";
 import FormDialog from "@/components/ui/modal/FormDialog";
 import { modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import type { IShipment } from "@/lib/sales/interface";
@@ -151,7 +152,7 @@ export default function ReturnDialog({ shipment, onDone, onClose }: { shipment: 
       <div className="mb-3 grid gap-3">
         <p className="text-base-content/60 text-sm">Recibió: queda registrado a tu nombre.</p>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Notas</span>
+          <span className="font-medium"><IconLabel>Notas</IconLabel></span>
           <input className="input input-sm w-full" maxLength={300} value={notes} onChange={(event) => setNotes(event.target.value)} />
         </label>
       </div>

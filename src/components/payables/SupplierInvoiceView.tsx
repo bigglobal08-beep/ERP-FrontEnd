@@ -14,6 +14,7 @@ import {
   registerSupplierInvoice,
   updateSupplierInvoice,
 } from "@/app/actions/payables-actions";
+import IconLabel from "@/components/ui/IconLabel";
 import FormDialog from "@/components/ui/modal/FormDialog";
 import { PaymentPlanTable } from "@/components/suppliers/PaymentTerms";
 import { modalConfirm, modalError, modalSuccess, withLoading } from "@/components/ui/modal/modal";
@@ -80,7 +81,7 @@ function CancelDialog({ doc, onClose }: { doc: ISupplierInvoice; onClose: () => 
           {doc.kind === "invoice" ? "Lo facturado regresa a las órdenes de compra." : "El importe regresa al saldo de la factura."}
         </p>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Motivo *</span>
+          <span className="font-medium"><IconLabel>Motivo *</IconLabel></span>
           <textarea className="textarea textarea-sm w-full" maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} />
         </label>
       </div>
@@ -222,7 +223,7 @@ function DraftEditor({ doc }: { doc: ISupplierInvoice }) {
 
       {mode === "expense" ? (
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Categoría del gasto *</span>
+          <span className="font-medium"><IconLabel>Categoría del gasto *</IconLabel></span>
           <input
             className="input input-sm w-full md:w-80"
             list="expense-categories-view"
@@ -313,7 +314,7 @@ function DraftEditor({ doc }: { doc: ISupplierInvoice }) {
         </div>
       )}
       <label className="flex flex-col gap-1 text-sm">
-        <span className="font-medium">Notas</span>
+        <span className="font-medium"><IconLabel>Notas</IconLabel></span>
         <input className="input input-sm w-full" maxLength={1000} value={notes} onChange={(event) => setNotes(event.target.value)} />
       </label>
       <div className="flex items-center justify-end gap-3">
@@ -445,21 +446,21 @@ export default function SupplierInvoiceView({ doc, can }: { doc: ISupplierInvoic
 
       <div className="grid gap-3 text-sm md:grid-cols-4">
         <div>
-          <div className="text-base-content/60 text-xs">Proveedor</div>
+          <div className="text-base-content/60 text-xs"><IconLabel>Proveedor</IconLabel></div>
           <div className="font-medium">{doc.supplier.name}</div>
           <div className="font-mono text-xs">{doc.supplier.rfc}</div>
         </div>
         <div>
-          <div className="text-base-content/60 text-xs">Folio del proveedor · fecha</div>
+          <div className="text-base-content/60 text-xs"><IconLabel>Folio del proveedor · fecha</IconLabel></div>
           <div className="font-mono">{cfdiFolio}</div>
           <div>{doc.date}</div>
         </div>
         <div>
-          <div className="text-base-content/60 text-xs">UUID</div>
+          <div className="text-base-content/60 text-xs"><IconLabel>UUID</IconLabel></div>
           <div className="font-mono text-xs break-all">{doc.uuid ?? "Sin XML"}</div>
         </div>
         <div>
-          <div className="text-base-content/60 text-xs">Método · forma de pago</div>
+          <div className="text-base-content/60 text-xs"><IconLabel>Método · forma de pago</IconLabel></div>
           <div>
             {doc.paymentMethod ?? "-"} · {doc.paymentForm ?? "-"}
           </div>
@@ -472,13 +473,13 @@ export default function SupplierInvoiceView({ doc, can }: { doc: ISupplierInvoic
         </div>
         {doc.currency === "USD" && (
           <div>
-            <div className="text-base-content/60 text-xs">Moneda</div>
+            <div className="text-base-content/60 text-xs"><IconLabel>Moneda</IconLabel></div>
             <div>USD · TC {rateText(doc.exchangeRate)}</div>
           </div>
         )}
         {doc.related && (
           <div>
-            <div className="text-base-content/60 text-xs">Acredita a</div>
+            <div className="text-base-content/60 text-xs"><IconLabel>Acredita a</IconLabel></div>
             <Link href={supplierInvoiceHref(doc.related.invoiceId)} className="link font-mono">
               {doc.related.folio ?? doc.related.uuid.slice(0, 8)}
             </Link>
@@ -492,7 +493,7 @@ export default function SupplierInvoiceView({ doc, can }: { doc: ISupplierInvoic
         )}
         {!isDraft && doc.notes && (
           <div className="md:col-span-2">
-            <div className="text-base-content/60 text-xs">Notas</div>
+            <div className="text-base-content/60 text-xs"><IconLabel>Notas</IconLabel></div>
             <div>{doc.notes}</div>
           </div>
         )}

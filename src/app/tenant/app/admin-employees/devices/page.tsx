@@ -7,6 +7,7 @@ import DeviceForm from "@/components/adminEmployees/devices/DeviceForm";
 import DevicesList from "@/components/adminEmployees/devices/DevicesList";
 import LoadingPage from "@/components/ui/LoadingPage";
 import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/PendingNavigation";
+import ResetOnLeave from "@/components/ui/form/ResetOnLeave";
 import PageTitle from "@/components/ui/PageTitle";
 import { FormSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StateMessage from "@/components/ui/StateMessage";
@@ -110,7 +111,9 @@ async function DevicesView({ searchParams }: { searchParams: Promise<RawSearchPa
       <>
         <Breadcrumbs current="Nuevo" />
         <PageTitle title="Nuevo dispositivo" />
-        <DeviceForm key="new" />
+        <ResetOnLeave>
+          <DeviceForm key="new" />
+        </ResetOnLeave>
       </>
     );
   }

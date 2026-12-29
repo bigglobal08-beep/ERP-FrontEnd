@@ -1,10 +1,12 @@
 // Cola de checadas sin conexión (IndexedDB) y bitácora local de las que ya no se pudieron registrar
-// (localStorage, sin el NIP). El NIP se guarda solo mientras la checada espera: se borra en cuanto el back responde.
+// (localStorage, sin la contraseña). La contraseña (o el NIP) se guarda solo mientras la checada espera: se borra en cuanto el back responde.
 
 export interface QueuedCheck {
   id?: number;
   employeeNumber: number;
-  nip: string;
+  password?: string;
+  // Nombre anterior de password: checadas guardadas antes de actualizar la tablet
+  nip?: string;
   capturedAt: string;
 }
 

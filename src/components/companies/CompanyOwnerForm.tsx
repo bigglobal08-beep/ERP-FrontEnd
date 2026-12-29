@@ -4,6 +4,7 @@ import { KeyRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { resetCompanyOwnerPassword, updateCompanyOwner } from "@/app/actions/companies-actions";
+import IconLabel from "@/components/ui/IconLabel";
 import FieldText from "@/components/ui/form/FieldText";
 import FormFields from "@/components/ui/form/FormFields";
 import FormGroup from "@/components/ui/form/FormGroup";
@@ -70,11 +71,11 @@ function OwnerFields({ companyId, owner, onReset }: { companyId: string; owner: 
           <div className="mt-4 flex flex-col gap-4">
             <dl className="grid gap-4 text-sm sm:grid-cols-2">
               <div>
-                <dt className="font-medium">Último acceso</dt>
+                <dt className="font-medium"><IconLabel>Último acceso</IconLabel></dt>
                 <dd className="text-base-content/70">{owner.lastLoginAt ? dateTime(owner.lastLoginAt) : "Nunca ha entrado"}</dd>
               </div>
               <div>
-                <dt className="font-medium">Último cambio de contraseña</dt>
+                <dt className="font-medium"><IconLabel>Último cambio de contraseña</IconLabel></dt>
                 <dd className="text-base-content/70">
                   {owner.passwordChangedAt ? dateTime(owner.passwordChangedAt) : "Nunca la ha cambiado"}
                 </dd>

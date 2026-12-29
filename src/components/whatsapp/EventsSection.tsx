@@ -5,7 +5,7 @@ import { saveWhatsappEvent } from "@/app/actions/whatsapp-actions";
 import ConditionalRender from "@/components/ui/ConditionalRender";
 import { modalConfirm, modalSuccess, modalWarning, withLoading } from "@/components/ui/modal/modal";
 import type { IWhatsappEvent, IWhatsappEvents, IWhatsappTemplate, WhatsappEventInput, WhatsappScope } from "@/lib/whatsapp/interface";
-import { actionErrorText, needsParams, templatesFor } from "@/lib/whatsapp/rules";
+import { actionErrorText, missingVariables, needsParams, templatesFor, variablesBySource } from "@/lib/whatsapp/rules";
 
 type Draft = { enabled: boolean; templateId: string | null; params: string[] };
 const savedDraft = (event: IWhatsappEvent): Draft => ({ enabled: event.enabled, templateId: event.templateId, params: event.params });
@@ -67,15 +67,27 @@ export default function EventsSection({
     await modalSuccess(res.message);
   };
 
-  /** Pone la plantilla en los avisos de incidencias; cada uno sigue prendido o apagado como estaba. */
+  const variablesOf = (event: IWhatsappEvent) => data.kinds.find((kind) => kind.kind === event.kind)?.variables ?? [];
+  /** Los avisos de incidencias, separados según si tienen todos los datos de la plantilla. */
+  const incidenceTargets = (draft: Draft, template: IWhatsappTemplate) => {
+    const keys = (template.kind ? template.params : draft.params) ?? [];
+    const all = data.events.filter((item) => item.kind === "rhIncidence");
+    const fits = (item: IWhatsappEvent) => !missingVariables(item, keys, variablesOf(item)).length;
+    return { targets: all.filter(fits), skipped: all.filter((item) => !fits(item)) };
+  };
+
+  /** Pone la plantilla en los avisos de incidencias que tienen sus datos; cada uno sigue prendido o apagado como estaba. */
   const applyToAll = async (event: IWhatsappEvent, draft: Draft) => {
     if (missingParams(draft)) {
       return setErrors((current) => ({ ...current, [event.event]: "Elige qué dato va en cada variable de la plantilla." }));
     }
     const template = templateOf(draft.templateId);
     if (!template) return;
-    const targets = data.events.filter((item) => item.kind === "rhIncidence");
-    const question = `¿Usar «${template.name}» en los ${targets.length} avisos de incidencias? Cada aviso sigue encendido o apagado como está en la tabla.`;
+    const { targets, skipped } = incidenceTargets(draft, template);
+    const omitted = skipped.length
+      ? ` Se ${skipped.length === 1 ? "omite 1 que no tiene" : `omiten ${skipped.length} que no tienen`} sus datos: ${skipped.map((item) => item.label).join(", ")}.`
+      : "";
+    const question = `¿Usar «${template.name}» en ${targets.length} avisos de incidencias?${omitted} Cada aviso sigue encendido o apagado como está en la tabla.`;
     if (!(await modalConfirm(question))) return;
 
     const saved: IWhatsappEvent[] = [];
@@ -100,7 +112,7 @@ export default function EventsSection({
     setErrors((current) => ({ ...current, ...Object.fromEntries(saved.map((item) => [item.event, ""])), ...failed }));
     if (saved.length) onSaved(saved);
     const names = targets.filter((item) => failed[item.event]).map((item) => `${item.label} (${failed[item.event]})`);
-    if (!names.length) return modalSuccess(`Plantilla guardada en los ${saved.length} avisos de incidencias.`);
+    if (!names.length) return modalSuccess(`Plantilla guardada en ${saved.length} avisos de incidencias.`);
     await modalWarning(
       `Se guardaron ${saved.length} de ${targets.length}. Fallaron: ${names.join("; ")}.${stopped ? " Los siguientes ya no se intentaron." : ""}`,
     );
@@ -124,8 +136,16 @@ export default function EventsSection({
             {data.events.map((event) => {
               const draft = drafts[event.event] ?? savedDraft(event);
               const template = templateOf(draft.templateId);
-              const options = templatesFor(event, templates);
-              const variables = data.kinds.find((kind) => kind.kind === event.kind)?.variables ?? [];
+              const variables = variablesOf(event);
+              const options = templatesFor(event, templates, variables);
+              const hiddenByData = templates.some((item) => item.sendable && item.kind === event.kind && !options.includes(item));
+              const available = variablesBySource(variables.filter((variable) => !missingVariables(event, [variable.key], variables).length));
+              // El enlace solo sale si hay otro aviso donde ponerla
+              const canApplyToAll =
+                canEdit &&
+                event.kind === "rhIncidence" &&
+                !!template?.sendable &&
+                incidenceTargets(draft, template).targets.some((item) => item.event !== event.event);
               const dirty = JSON.stringify(draft) !== JSON.stringify(savedDraft(event));
               const error = errors[event.event];
               return (
@@ -155,6 +175,9 @@ export default function EventsSection({
                           </option>
                         ))}
                       </select>
+                      <ConditionalRender cond={hiddenByData}>
+                        <p className="text-base-content/60 text-xs">Hay plantillas que no aparecen porque usan datos que este aviso no tiene.</p>
+                      </ConditionalRender>
                       {needsParams(template) &&
                         Array.from({ length: template!.paramCount }, (_, index) => (
                           <label key={index} className="flex items-center gap-2 text-xs">
@@ -172,15 +195,19 @@ export default function EventsSection({
                               }
                             >
                               <option value="">Elige el dato</option>
-                              {variables.map((variable) => (
-                                <option key={variable.key} value={variable.key}>
-                                  {variable.label}
-                                </option>
+                              {available.map((group) => (
+                                <optgroup key={group.source} label={group.source}>
+                                  {group.variables.map((variable) => (
+                                    <option key={variable.key} value={variable.key}>
+                                      {variable.name}
+                                    </option>
+                                  ))}
+                                </optgroup>
                               ))}
                             </select>
                           </label>
                         ))}
-                      <ConditionalRender cond={canEdit && event.kind === "rhIncidence" && !!template?.sendable}>
+                      <ConditionalRender cond={canApplyToAll}>
                         <button type="button" className="link link-primary self-start text-xs" onClick={() => applyToAll(event, draft)}>
                           Usar esta plantilla en todos los de incidencias
                         </button>

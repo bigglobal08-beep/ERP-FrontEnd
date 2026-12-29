@@ -27,7 +27,7 @@ export default function EmployeePasswordPrompt({ employeeId }: { employeeId: str
     <FormDialog title="Crea tu contraseña" onClose={close}>
       <p className="mb-4 text-sm">
         Hoy entras con tu NIP. Crea una contraseña para entrar con tu número de empleado y tu contraseña. Tu NIP
-        seguirá sirviendo para checar.
+        seguirá sirviendo para firmar.
       </p>
       <EmployeePasswordForm onCancel={close} onSaved={() => setClosed(true)} />
     </FormDialog>

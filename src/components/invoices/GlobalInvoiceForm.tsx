@@ -1,5 +1,6 @@
 "use client";
 
+import IconLabel from "@/components/ui/IconLabel";
 import useBranchLock from "@/hooks/useBranchLock";
 
 import { useRouter } from "next/navigation";
@@ -127,7 +128,7 @@ export default function GlobalInvoiceForm({
       </p>
       <div className="grid gap-3 md:grid-cols-4">
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Sucursal *</span>
+          <span className="font-medium"><IconLabel>Sucursal *</IconLabel></span>
           <select
             className="select select-sm w-full"
             value={branchId}
@@ -145,7 +146,7 @@ export default function GlobalInvoiceForm({
           </select>
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Periodicidad *</span>
+          <span className="font-medium"><IconLabel>Periodicidad *</IconLabel></span>
           <select className="select select-sm w-full" value={periodicity} onChange={(event) => changePeriodicity(event.target.value as GlobalPeriodicity)}>
             {Object.entries(GLOBAL_PERIODICITY_LABELS).map(([value, label]) => (
               <option key={value} value={value}>
@@ -155,7 +156,7 @@ export default function GlobalInvoiceForm({
           </select>
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Desde *</span>
+          <span className="font-medium"><IconLabel>Desde *</IconLabel></span>
           <input
             type="date"
             className="input input-sm w-full"
@@ -165,7 +166,7 @@ export default function GlobalInvoiceForm({
           />
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Hasta *</span>
+          <span className="font-medium"><IconLabel>Hasta *</IconLabel></span>
           <input
             type="date"
             className="input input-sm w-full"
@@ -175,7 +176,7 @@ export default function GlobalInvoiceForm({
           />
         </label>
         <label className="flex flex-col gap-1 text-sm md:col-span-4">
-          <span className="font-medium">Notas</span>
+          <span className="font-medium"><IconLabel>Notas</IconLabel></span>
           <input className="input input-sm w-full" maxLength={2000} value={notes} onChange={(event) => setNotes(event.target.value)} />
         </label>
       </div>

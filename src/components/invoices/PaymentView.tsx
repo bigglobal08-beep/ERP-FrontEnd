@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { cancelPayment, stampPaymentRep } from "@/app/actions/invoices-actions";
+import IconLabel from "@/components/ui/IconLabel";
 import FormDialog from "@/components/ui/modal/FormDialog";
 import { modalConfirm, modalError, modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import DocumentWhatsappButton from "@/components/whatsapp/DocumentWhatsappDialog";
@@ -60,7 +61,7 @@ function CancelDialog({ payment, onClose }: { payment: IPayment; onClose: () => 
         </p>
         {withSat && (
           <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">Motivo del SAT *</span>
+            <span className="font-medium"><IconLabel>Motivo del SAT *</IconLabel></span>
             <select className="select select-sm w-full" value={motive} onChange={(event) => setMotive(event.target.value)}>
               {CANCEL_MOTIVES.map((item) => (
                 <option key={item.value} value={item.value}>
@@ -174,17 +175,17 @@ export default function PaymentView({ payment, can }: { payment: IPayment; can: 
 
       <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
         <div className="sm:col-span-2">
-          <dt className="text-base-content/60">Cliente</dt>
+          <dt className="text-base-content/60"><IconLabel>Cliente</IconLabel></dt>
           <dd>
             <span className="font-medium">{payment.client.name}</span> · {payment.client.rfc}
           </dd>
         </div>
         <div>
-          <dt className="text-base-content/60">Fecha del pago</dt>
+          <dt className="text-base-content/60"><IconLabel>Fecha del pago</IconLabel></dt>
           <dd>{dateTime(payment.paidAt)}</dd>
         </div>
         <div>
-          <dt className="text-base-content/60">Importe</dt>
+          <dt className="text-base-content/60"><IconLabel>Importe</IconLabel></dt>
           <dd className="font-semibold">
             {currencyText(payment.amount, payment.currency)}
             {payment.currency !== "MXN" && <span className="text-base-content/60 font-normal"> · TC {rateText(payment.exchangeRate)}</span>}
@@ -196,15 +197,15 @@ export default function PaymentView({ payment, can }: { payment: IPayment; can: 
           </dd>
         </div>
         <div>
-          <dt className="text-base-content/60">Forma de pago</dt>
+          <dt className="text-base-content/60"><IconLabel>Forma de pago</IconLabel></dt>
           <dd>{payment.paymentForm}</dd>
         </div>
         <div>
-          <dt className="text-base-content/60">Referencia</dt>
+          <dt className="text-base-content/60"><IconLabel>Referencia</IconLabel></dt>
           <dd>{payment.reference ?? "-"}</dd>
         </div>
         <div className="sm:col-span-2">
-          <dt className="text-base-content/60">Complemento de pago</dt>
+          <dt className="text-base-content/60"><IconLabel>Complemento de pago</IconLabel></dt>
           <dd>
             {payment.rep ? (
               <>
@@ -224,7 +225,7 @@ export default function PaymentView({ payment, can }: { payment: IPayment; can: 
         </div>
         {payment.notes && (
           <div className="sm:col-span-2">
-            <dt className="text-base-content/60">Notas</dt>
+            <dt className="text-base-content/60"><IconLabel>Notas</IconLabel></dt>
             <dd>{payment.notes}</dd>
           </div>
         )}

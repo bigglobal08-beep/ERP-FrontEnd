@@ -15,6 +15,7 @@ import DocumentStatusBar from "@/components/ui/DocumentStatusBar";
 import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/PendingNavigation";
 import RecordPager from "@/components/ui/navigation/RecordPager";
 import DocumentGenerator from "@/components/ui/documents/DocumentGenerator";
+import ResetOnLeave from "@/components/ui/form/ResetOnLeave";
 import PageTitle from "@/components/ui/PageTitle";
 import { FormSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StateMessage from "@/components/ui/StateMessage";
@@ -117,7 +118,9 @@ export default async function PurchasesPage({ view, searchParams }: { view: Purc
       <>
         <Breadcrumbs view="quotations" current="Nueva" />
         <PageTitle title="Nueva cotización" />
-        <PurchaseOrderForm key="new" {...options} canEdit can={can} defaultWarehouseId={defaultWarehouseId} currentUserId={user.id} />
+        <ResetOnLeave>
+          <PurchaseOrderForm key="new" {...options} canEdit can={can} defaultWarehouseId={defaultWarehouseId} currentUserId={user.id} />
+        </ResetOnLeave>
       </>
     );
   }

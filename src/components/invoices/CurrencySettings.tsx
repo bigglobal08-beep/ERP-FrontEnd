@@ -4,6 +4,7 @@ import { RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { saveCurrencySettings, saveExchangeRate, syncBanxico } from "@/app/actions/currency-actions";
+import IconLabel from "@/components/ui/IconLabel";
 import { modalError, modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import { rateText, type IExchangeRates } from "@/lib/currency";
 
@@ -62,7 +63,7 @@ export default function CurrencySettings({ data, canEdit }: { data: IExchangeRat
           Vender y facturar también en dólares
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Tipo de cambio</span>
+          <span className="font-medium"><IconLabel>Tipo de cambio</IconLabel></span>
           <select
             className="select select-sm w-full"
             disabled={!canEdit}
@@ -124,7 +125,7 @@ export default function CurrencySettings({ data, canEdit }: { data: IExchangeRat
         {canEdit && (
           <>
             <label className="flex flex-col gap-1">
-              <span className="font-medium">Día</span>
+              <span className="font-medium"><IconLabel>Día</IconLabel></span>
               <input type="date" className="input input-sm" max={todayMx()} value={date} onChange={(event) => setDate(event.target.value)} />
             </label>
             <label

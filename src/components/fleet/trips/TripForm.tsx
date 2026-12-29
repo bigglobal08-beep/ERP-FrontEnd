@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, MapPin, PackageCheck, Truck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { fetchAvailableCargo, saveTrip } from "@/app/actions/fleet-actions";
+import IconLabel from "@/components/ui/IconLabel";
 import { modalConfirm, modalError, withLoading } from "@/components/ui/modal/modal";
 import useUnsavedChangesGuard from "@/hooks/useUnsavedChangesGuard";
 import type { IFleetOption } from "@/lib/fleet/interface";
@@ -92,11 +93,11 @@ export default function TripForm({
   const [driverId, setDriverId] = useState(trip?.driverId ?? "");
   const [trailerIds, setTrailerIds] = useState<string[]>(trip?.trailerIds ?? []);
   const [notes, setNotes] = useState(trip?.notes ?? "");
-  const [pool, setPool] = useState<IAvailableCargo[]>(() => {
-    const own = trip ? cargoOfTrip(trip) : [];
-    const ownKeys = new Set(own.map(keyOf));
-    return [...own, ...available.filter((item) => !ownKeys.has(keyOf(item)))];
-  });
+  // null = la carga con que llegó la página: así, al volver a entrar no se ofrece la que ya se usó en otro viaje
+  const [branchPool, setBranchPool] = useState<IAvailableCargo[] | null>(null);
+  const own = trip ? cargoOfTrip(trip) : [];
+  const ownKeys = new Set(own.map(keyOf));
+  const pool = branchPool ?? [...own, ...available.filter((item) => !ownKeys.has(keyOf(item)))];
   // Cargas elegidas y su Carta Porte ('' = la que toca según la agrupación)
   const [selected, setSelected] = useState<Map<string, string>>(
     () =>
@@ -165,11 +166,9 @@ export default function TripForm({
     // La carga disponible depende de la sucursal: se conserva lo ya elegido
     const res = await withLoading(fetchAvailableCargo(value || undefined), "Buscando carga...");
     if (!res.success) return modalError(res.message);
-    setPool((current) => {
-      const kept = current.filter((item) => selected.has(keyOf(item)));
-      const keys = new Set(kept.map(keyOf));
-      return [...kept, ...(res.data ?? []).filter((item) => !keys.has(keyOf(item)))];
-    });
+    const kept = pool.filter((item) => selected.has(keyOf(item)));
+    const keys = new Set(kept.map(keyOf));
+    setBranchPool([...kept, ...(res.data ?? []).filter((item) => !keys.has(keyOf(item)))]);
   };
   const toggle = (item: IAvailableCargo) =>
     setSelected((current) => {
@@ -221,7 +220,7 @@ export default function TripForm({
     <div className="flex max-w-6xl flex-col gap-6">
       <section className="grid gap-3 md:grid-cols-3">
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Sucursal que organiza</span>
+          <span className="font-medium"><IconLabel>Sucursal que organiza</IconLabel></span>
           <select className="select select-sm" value={branchId} onChange={(event) => changeBranch(event.target.value)}>
             {branches.map((branch) => (
               <option key={branch.value} value={branch.value}>
@@ -231,11 +230,11 @@ export default function TripForm({
           </select>
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Fecha de salida</span>
+          <span className="font-medium"><IconLabel>Fecha de salida</IconLabel></span>
           <input type="date" className="input input-sm" value={plannedDate} onChange={(event) => setPlannedDate(event.target.value)} />
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Cartas Porte</span>
+          <span className="font-medium"><IconLabel>Cartas Porte</IconLabel></span>
           <select
             className="select select-sm"
             value={grouping}
@@ -258,7 +257,7 @@ export default function TripForm({
         </h2>
         <div className="grid gap-3 md:grid-cols-3">
           <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">Vehículo</span>
+            <span className="font-medium"><IconLabel>Vehículo</IconLabel></span>
             <select className="select select-sm" value={vehicleId} onChange={(event) => setVehicleId(event.target.value)}>
               <option value="">Sin elegir</option>
               {vehicles.map((option) => (
@@ -270,7 +269,7 @@ export default function TripForm({
             </select>
           </label>
           <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">Chofer</span>
+            <span className="font-medium"><IconLabel>Chofer</IconLabel></span>
             <select className="select select-sm" value={driverId} onChange={(event) => setDriverId(event.target.value)}>
               <option value="">Sin elegir</option>
               {drivers.map((option) => (
@@ -444,7 +443,7 @@ export default function TripForm({
       </section>
 
       <label className="flex flex-col gap-1 text-sm">
-        <span className="font-medium">Notas</span>
+        <span className="font-medium"><IconLabel>Notas</IconLabel></span>
         <textarea className="textarea textarea-sm" maxLength={1000} rows={2} value={notes} onChange={(event) => setNotes(event.target.value)} />
       </label>
 

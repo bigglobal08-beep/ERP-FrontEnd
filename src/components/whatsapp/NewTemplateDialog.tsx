@@ -2,10 +2,11 @@
 
 import { useRef, useState } from "react";
 import { createWhatsappTemplate } from "@/app/actions/whatsapp-actions";
+import IconLabel from "@/components/ui/IconLabel";
 import ConditionalRender from "@/components/ui/ConditionalRender";
 import FormDialog from "@/components/ui/modal/FormDialog";
 import { modalConfirm, modalSuccess, withLoading } from "@/components/ui/modal/modal";
-import type { IWhatsappKindInfo, WhatsappScope } from "@/lib/whatsapp/interface";
+import type { IWhatsappEvent, IWhatsappKindInfo, WhatsappScope } from "@/lib/whatsapp/interface";
 import {
   actionErrorText,
   BODY_MAX,
@@ -17,6 +18,7 @@ import {
   LANGUAGE_OPTIONS,
 } from "@/lib/whatsapp/rules";
 import TemplateBubble from "./TemplateBubble";
+import VariablePicker from "./VariablePicker";
 
 type Errors = Partial<Record<"name" | "body" | "footer", string>>;
 const ERROR_FIELDS = ["name", "body", "footer"];
@@ -25,11 +27,13 @@ const ERROR_FIELDS = ["name", "body", "footer"];
 export default function NewTemplateDialog({
   scope,
   kinds,
+  events,
   onClose,
   onCreated,
 }: {
   scope: WhatsappScope;
   kinds: IWhatsappKindInfo[];
+  events: IWhatsappEvent[];
   onClose: () => void;
   onCreated: () => void;
 }) {
@@ -119,7 +123,7 @@ export default function NewTemplateDialog({
         <div className="flex min-w-0 flex-col gap-3">
           <ConditionalRender cond={kinds.length > 1}>
             <label className="flex flex-col gap-1">
-              <span className="font-medium">Tipo *</span>
+              <span className="font-medium"><IconLabel>Tipo *</IconLabel></span>
               <select className="select select-sm w-full" disabled={saving} value={kind.kind} onChange={(event) => changeKind(event.target.value)}>
                 {kinds.map((item) => (
                   <option key={item.kind} value={item.kind}>
@@ -130,7 +134,7 @@ export default function NewTemplateDialog({
             </label>
           </ConditionalRender>
           <label className="flex flex-col gap-1">
-            <span className="font-medium">Nombre *</span>
+            <span className="font-medium"><IconLabel>Nombre *</IconLabel></span>
             <input
               className={`input input-sm w-full font-mono ${errors.name ? "input-error" : ""}`}
               disabled={saving}
@@ -145,7 +149,7 @@ export default function NewTemplateDialog({
           </label>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="flex flex-col gap-1">
-              <span className="font-medium">Idioma</span>
+              <span className="font-medium"><IconLabel>Idioma</IconLabel></span>
               <select className="select select-sm w-full" disabled={saving} value={language} onChange={(event) => setLanguage(event.target.value)}>
                 {LANGUAGE_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -155,7 +159,7 @@ export default function NewTemplateDialog({
               </select>
             </label>
             <label className="flex flex-col gap-1">
-              <span className="font-medium">Categoría</span>
+              <span className="font-medium"><IconLabel>Categoría</IconLabel></span>
               <select className="select select-sm w-full" disabled={saving} value={category} onChange={(event) => setCategory(event.target.value)}>
                 <option value="UTILITY">Utilidad</option>
                 <option value="MARKETING">Marketing</option>
@@ -163,24 +167,12 @@ export default function NewTemplateDialog({
               <span className="text-base-content/60 text-xs">Meta puede cambiar la categoría y cobra distinto cada una.</span>
             </label>
           </div>
+          {/* La key lo reinicia al cambiar de tipo: primer origen y búsqueda vacía */}
+          <VariablePicker key={kind.kind} variables={variables} events={events} disabled={saving} onPick={insert} />
           <div className="flex flex-col gap-1">
             <label htmlFor="whatsapp-body" className="font-medium">
               Texto *
             </label>
-            <div className="flex flex-wrap gap-1">
-              {variables.map((variable) => (
-                <button
-                  key={variable.key}
-                  type="button"
-                  className="btn btn-xs"
-                  disabled={saving}
-                  title={`Inserta {${variable.key}}`}
-                  onClick={() => insert(variable.key)}
-                >
-                  {variable.label}
-                </button>
-              ))}
-            </div>
             <textarea
               id="whatsapp-body"
               ref={bodyRef}
@@ -201,7 +193,7 @@ export default function NewTemplateDialog({
             </div>
           </div>
           <label className="flex flex-col gap-1">
-            <span className="font-medium">Pie</span>
+            <span className="font-medium"><IconLabel>Pie</IconLabel></span>
             <input
               className={`input input-sm w-full ${errors.footer ? "input-error" : ""}`}
               disabled={saving}

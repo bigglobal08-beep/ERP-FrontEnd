@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { cancelInvoice, confirmInvoice, deleteInvoice, refreshCancellation, stampInvoice, substituteInvoice } from "@/app/actions/invoices-actions";
+import IconLabel from "@/components/ui/IconLabel";
 import FormDialog from "@/components/ui/modal/FormDialog";
 import { modalConfirm, modalError, modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import DocumentWhatsappButton from "@/components/whatsapp/DocumentWhatsappDialog";
@@ -84,12 +85,12 @@ function CancelDialog({ invoice, defaults, onClose }: { invoice: IInvoice; defau
         </label>
         {!unstamped && motive === "01" && (
           <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">UUID de la factura que la sustituye *</span>
+            <span className="font-medium"><IconLabel>UUID de la factura que la sustituye *</IconLabel></span>
             <input className="input input-sm w-full font-mono" maxLength={36} value={substitution} onChange={(event) => setSubstitution(event.target.value)} />
           </label>
         )}
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Motivo *</span>
+          <span className="font-medium"><IconLabel>Motivo *</IconLabel></span>
           <textarea className="textarea textarea-sm w-full" rows={2} maxLength={300} value={reason} onChange={(event) => setReason(event.target.value)} />
         </label>
       </div>
@@ -395,7 +396,7 @@ export default function InvoiceView({ invoice, can }: { invoice: IInvoice; can: 
 
       <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
         <div className="sm:col-span-2">
-          <dt className="text-base-content/60">Cliente</dt>
+          <dt className="text-base-content/60"><IconLabel>Cliente</IconLabel></dt>
           <dd>
             <span className="font-medium">{invoice.client.businessName}</span> · {invoice.client.rfc}
             <div className="text-base-content/60 text-xs">
@@ -404,7 +405,7 @@ export default function InvoiceView({ invoice, can }: { invoice: IInvoice; can: 
           </dd>
         </div>
         <div>
-          <dt className="text-base-content/60">Pedidos</dt>
+          <dt className="text-base-content/60"><IconLabel>Pedidos</IconLabel></dt>
           <dd className="flex flex-wrap gap-2">
             {invoice.orders.map((order) => (
               <Link key={order.id} href={`${SALE_ORDERS_PATH}?id=${encodeURIComponent(order.id)}`} className="link font-mono">
@@ -414,27 +415,27 @@ export default function InvoiceView({ invoice, can }: { invoice: IInvoice; can: 
           </dd>
         </div>
         <div>
-          <dt className="text-base-content/60">Fecha · vence</dt>
+          <dt className="text-base-content/60"><IconLabel>Fecha · vence</IconLabel></dt>
           <dd>
             {invoice.date} · {invoice.dueDate}
           </dd>
         </div>
         <div>
-          <dt className="text-base-content/60">Método · forma de pago</dt>
+          <dt className="text-base-content/60"><IconLabel>Método · forma de pago</IconLabel></dt>
           <dd>
             {invoice.paymentMethod} · {invoice.paymentForm}
           </dd>
         </div>
         <div>
-          <dt className="text-base-content/60">Moneda</dt>
+          <dt className="text-base-content/60"><IconLabel>Moneda</IconLabel></dt>
           <dd>{invoice.currency === "MXN" ? "MXN" : `${invoice.currency} · tipo de cambio ${rateText(invoice.exchangeRate)}`}</dd>
         </div>
         <div>
-          <dt className="text-base-content/60">Uso del CFDI</dt>
+          <dt className="text-base-content/60"><IconLabel>Uso del CFDI</IconLabel></dt>
           <dd>{invoice.cfdiUse}</dd>
         </div>
         <div className="sm:col-span-2">
-          <dt className="text-base-content/60">Timbre</dt>
+          <dt className="text-base-content/60"><IconLabel>Timbre</IconLabel></dt>
           <dd>
             {invoice.stamp ? (
               <>
@@ -452,7 +453,7 @@ export default function InvoiceView({ invoice, can }: { invoice: IInvoice; can: 
         </div>
         {invoice.status === "stamped" && !notInvoice && (
           <div>
-            <dt className="text-base-content/60">Saldo</dt>
+            <dt className="text-base-content/60"><IconLabel>Saldo</IconLabel></dt>
             <dd className={invoice.overdue ? "text-error font-medium" : ""}>
               {money(invoice.balance)} · {invoice.overdue ? "Vencida" : INVOICE_PAYMENT_LABELS[invoice.paymentStatus]}
             </dd>
@@ -460,7 +461,7 @@ export default function InvoiceView({ invoice, can }: { invoice: IInvoice; can: 
         )}
         {invoice.notes && (
           <div className="sm:col-span-2">
-            <dt className="text-base-content/60">Notas</dt>
+            <dt className="text-base-content/60"><IconLabel>Notas</IconLabel></dt>
             <dd>{invoice.notes}</dd>
           </div>
         )}

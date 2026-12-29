@@ -7,6 +7,7 @@ import ListToolbar from "@/components/ui/list/ListToolbar";
 import Pagination from "@/components/ui/list/Pagination";
 import SortableHeader from "@/components/ui/list/SortableHeader";
 import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/PendingNavigation";
+import ResetOnLeave from "@/components/ui/form/ResetOnLeave";
 import PageTitle from "@/components/ui/PageTitle";
 import { FormSkeleton, TableSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StateMessage from "@/components/ui/StateMessage";
@@ -78,7 +79,9 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
       <>
         {crumbs("Nuevo")}
         <PageTitle title="Registrar pago" />
-        <PaymentForm initialClientId={isId(one("clientId")) ? one("clientId")! : ""} initialInvoiceId={isId(one("invoiceId")) ? one("invoiceId")! : ""} />
+        <ResetOnLeave>
+          <PaymentForm initialClientId={isId(one("clientId")) ? one("clientId")! : ""} initialInvoiceId={isId(one("invoiceId")) ? one("invoiceId")! : ""} />
+        </ResetOnLeave>
       </>
     );
   }

@@ -86,17 +86,34 @@ const compiled = (body: string) => {
 };
 export const bodyLength = (body: string) => compiled(body).length;
 
-/** Por qué Meta no aceptaría el texto; null = está bien. */
+/** Los datos agrupados por origen, en el orden en que los manda el back. */
+export function variablesBySource(variables: IWhatsappVariable[]): { source: string; variables: IWhatsappVariable[] }[] {
+  const groups = new Map<string, IWhatsappVariable[]>();
+  for (const variable of variables) groups.set(variable.source, [...(groups.get(variable.source) ?? []), variable]);
+  return [...groups].map(([source, items]) => ({ source, variables: items }));
+}
+
+/** Los datos que ese aviso no tiene (ej. días de vacaciones en Horas extra). */
+export const missingVariables = (event: IWhatsappEvent, keys: string[], variables: IWhatsappVariable[]) =>
+  variables.filter((variable) => keys.includes(variable.key) && !!variable.events && !variable.events.includes(event.event));
+
+/** ¿Hay al menos un aviso que tenga todos esos datos? */
+function fitSomeEvent(keys: string[], variables: IWhatsappVariable[]): boolean {
+  const limits = variables.flatMap((variable) => (keys.includes(variable.key) && variable.events ? [variable.events] : []));
+  return !limits.length || limits[0].some((event) => limits.every((events) => events.includes(event)));
+}
+
+/** Por qué no se aceptaría el texto (reglas de Meta y del ERP); null = está bien. */
 export function bodyError(body: string, variables: IWhatsappVariable[]): string | null {
   const text = compiled(body);
   if (!text) return "Escribe el texto de la plantilla.";
-  const unknown = [...new Set([...body.matchAll(VARIABLE)].map((match) => match[1]))].filter(
-    (key) => !variables.some((variable) => variable.key === key),
-  );
+  const keys = [...new Set([...body.matchAll(VARIABLE)].map((match) => match[1]))];
+  const unknown = keys.filter((key) => !variables.some((variable) => variable.key === key));
   if (unknown.length) return `Variable desconocida: ${unknown.map((key) => `{${key}}`).join(", ")}. Usa las de los botones.`;
   if (/[{}]/.test(text.replace(/\{\{\d+\}\}/g, ""))) return "Hay una llave sin cerrar en el texto.";
   if (/^\{\{\d+\}\}|\{\{\d+\}\}$/.test(text)) return "El texto no puede empezar ni terminar con una variable (regla de Meta).";
   if (/\}\}\s*\{\{/.test(text)) return "Escribe texto entre una variable y otra (regla de Meta).";
+  if (!fitSomeEvent(keys, variables)) return "Ningún aviso tiene todos esos datos juntos. Haz una plantilla para cada uno.";
   if (text.length > BODY_MAX) return `El texto puede tener como máximo ${BODY_MAX} caracteres.`;
   return null;
 }
@@ -105,11 +122,14 @@ export function bodyError(body: string, variables: IWhatsappVariable[]): string 
 export const bodyPreview = (body: string, variables: IWhatsappVariable[]) =>
   body.replace(VARIABLE, (whole, key: string) => variables.find((variable) => variable.key === key)?.example ?? whole);
 
-/** Plantillas que se pueden elegir en un aviso: las de su tipo y las creadas en Meta. */
-export const templatesFor = (event: IWhatsappEvent, templates: IWhatsappTemplate[]) =>
+/** Plantillas que se pueden elegir en un aviso: las de su tipo cuyos datos tiene, y las creadas en Meta. */
+export const templatesFor = (event: IWhatsappEvent, templates: IWhatsappTemplate[], variables: IWhatsappVariable[]) =>
   templates.filter(
     (template) =>
-      template.sendable && (template.kind === event.kind || (!template.kind && (event.document || template.header !== "document"))),
+      template.sendable &&
+      (template.kind
+        ? template.kind === event.kind && !missingVariables(event, template.params ?? [], variables).length
+        : event.document || template.header !== "document"),
   );
 
 /** Creada en Meta con variables: hay que decir qué dato va en cada {{n}}. */

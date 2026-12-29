@@ -61,6 +61,22 @@ function apiUrl(path: string, query?: Query): URL {
   return url;
 }
 
+const MAX_USER_AGENT = 300;
+
+/**
+ * Dispositivo de la persona. La API se llama desde este servidor, así que sin estos headers el back guardaría en cada
+ * documento los datos del servidor. Si un dato no viene, su header no se manda.
+ */
+async function clientDeviceHeaders(): Promise<Record<string, string>> {
+  const incoming = await requestHeaders();
+  const userAgent = incoming.get("user-agent")?.trim().slice(0, MAX_USER_AGENT);
+  const ip = incoming.get("cf-connecting-ip")?.trim() || incoming.get("x-forwarded-for")?.split(",")[0].trim();
+  return {
+    ...(userAgent && { "X-Client-User-Agent": userAgent }),
+    ...(ip && { "X-Client-IP": ip }),
+  };
+}
+
 type RequestOptions = {
   body?: unknown;
   query?: Query;
@@ -75,7 +91,7 @@ export async function apiRequest<T>(
   path: string,
   { body, query, auth = true, file }: RequestOptions = {},
 ): Promise<ApiResponse<T>> {
-  const headers: Record<string, string> = { Accept: "application/json" };
+  const headers: Record<string, string> = { Accept: "application/json", ...(await clientDeviceHeaders()) };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (file) {
     headers["Content-Type"] = file.contentType;
@@ -116,12 +132,13 @@ export async function apiRequest<T>(
 // descarga: el navegador recibe los bytes tal cual, sin pasar por base64 ni por una server action. Con body va por POST
 export async function apiDownload(path: string, query?: Query, body?: object): Promise<{ data: ArrayBuffer; contentType: string; disposition: string | null }> {
   const authorization = await sessionAuthorization();
+  const device = await clientDeviceHeaders();
   const url = apiUrl(path, query);
   let response: Response;
   try {
     response = await fetch(url, {
       method: body ? "POST" : "GET",
-      headers: { Authorization: authorization, ...(body ? { "Content-Type": "application/json" } : {}) },
+      headers: { ...device, Authorization: authorization, ...(body ? { "Content-Type": "application/json" } : {}) },
       body: body ? JSON.stringify(body) : undefined,
       cache: "no-store",
     });

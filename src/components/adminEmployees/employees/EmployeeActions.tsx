@@ -1,23 +1,32 @@
 "use client";
 
-import { KeyRound, UserCheck, UserX } from "lucide-react";
+import { Check, Copy, Eye, Fingerprint, KeyRound, Pencil, Trash2, UserCheck, UserX } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { rehireEmployee, resetEmployeeAccess, terminateEmployee } from "@/app/actions/employees-actions";
+import {
+  rehireEmployee,
+  resetEmployeeAccess,
+  revealCheckerPassword,
+  terminateEmployee,
+  updateEmployee,
+} from "@/app/actions/employees-actions";
 import type { FieldAccess } from "@/components/ui/form/fieldAccess";
 import FieldDate from "@/components/ui/form/FieldDate";
 import FieldSelect from "@/components/ui/form/FieldSelect";
+import FieldText from "@/components/ui/form/FieldText";
 import FieldTextarea from "@/components/ui/form/FieldTextarea";
 import FormLayout from "@/components/ui/form/FormLayout";
 import FormDialog from "@/components/ui/modal/FormDialog";
-import { modalConfirm, modalError, withLoading } from "@/components/ui/modal/modal";
+import { modalConfirm, modalError, modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import useActionError from "@/hooks/useActionError";
 import useZodForm from "@/hooks/useZodForm";
 import { formatShortDate, TERMINATION_TYPE_LABELS, type IEmployee, type TerminationType } from "@/lib/adminEmployees/interface";
 import {
+  checkerPasswordSchema,
   rehireSchema,
   terminateSchema,
+  type CheckerPasswordSchemaType,
   type RehireSchemaInput,
   type RehireSchemaType,
   type TerminateSchemaInput,
@@ -97,9 +106,151 @@ function RehireDialog({ employee, onClose }: { employee: IEmployee; onClose: () 
   );
 }
 
+/** Captura de la contraseña de checador: la primera o una nueva (que también quita el bloqueo del checador). */
+function CheckerPasswordForm({ employee, onSaved, onCancel }: { employee: IEmployee; onSaved: (message: string) => void; onCancel?: () => void }) {
+  const methods = useZodForm(checkerPasswordSchema, { defaultValues: { checkerPassword: "" } });
+  const showError = useActionError(methods.setError);
+  const changing = employee.hasCheckerPassword === true;
+
+  const onSubmit = async ({ checkerPassword }: CheckerPasswordSchemaType) => {
+    const ok = await modalConfirm(`${employee.fullName} checará solo con esta contraseña.`, {
+      title: changing ? "¿Cambiar la contraseña de checador?" : "¿Guardar la contraseña de checador?",
+      confirmText: changing ? "Cambiar" : "Guardar",
+    });
+    if (!ok) return false;
+    const res = await withLoading(updateEmployee(employee.id, { checkerPassword }), "Guardando contraseña...");
+    if (!res.success) {
+      await showError(res);
+      return false;
+    }
+    onSaved(res.message);
+  };
+
+  return (
+    <FormLayout methods={methods} onSubmit={onSubmit} errorMode="inline" guardUnsaved={false}>
+      <FieldText<CheckerPasswordSchemaType>
+        name="checkerPassword"
+        label={changing ? "Contraseña nueva *" : "Contraseña de checador *"}
+        inputMode="numeric"
+        maxLength={8}
+        hint={`De 4 a 8 dígitos, para checar en la tablet.${changing ? " Al cambiarla también se quita el bloqueo del checador." : ""}`}
+      />
+      <div className="mt-2 flex justify-end gap-2">
+        {onCancel && (
+          <button type="button" className="btn btn-sm" onClick={onCancel}>
+            Cancelar
+          </button>
+        )}
+        <button type="submit" className="btn btn-neutral btn-sm">Guardar</button>
+      </div>
+    </FormLayout>
+  );
+}
+
 /**
- * Acciones de la ficha: Baja o Reingreso (campo de permisos status) y Restablecer acceso (campo access). Sin
- * permiso de editar, o con el campo restringido, no aparecen; el back también lo valida.
+ * Contraseña de checador: solo sirve para checar en la tablet. Sin ella se captura; con ella se consulta (el valor se
+ * pide hasta el clic y se borra al cerrar), se cambia o se quita.
+ */
+function CheckerPasswordDialog({ employee, onClose }: { employee: IEmployee; onClose: () => void }) {
+  const router = useRouter();
+  const [changing, setChanging] = useState(false);
+  const [secret, setSecret] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  // Next oculta las páginas visitadas sin desmontarlas: al salir de la ficha el valor tampoco se queda en memoria
+  useEffect(() => () => setSecret(null), []);
+
+  const finish = async (message: string) => {
+    onClose();
+    router.refresh();
+    await modalSuccess(message);
+  };
+
+  const reveal = async () => {
+    const res = await withLoading(revealCheckerPassword(employee.id), "Consultando contraseña...");
+    const value = res.data?.checkerPassword;
+    if (!res.success) return modalError(res.message);
+    if (!value) {
+      // Alguien la quitó mientras la ficha estaba abierta
+      onClose();
+      router.refresh();
+      return modalError(res.message);
+    }
+    setCopied(false);
+    setSecret(value);
+  };
+
+  const copy = async () => {
+    if (!secret) return;
+    try {
+      await navigator.clipboard.writeText(secret);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  const remove = async () => {
+    const ok = await modalConfirm("Volverá a checar con su NIP.", { title: "¿Quitar la contraseña de checador?", confirmText: "Quitar" });
+    if (!ok) return;
+    const res = await withLoading(updateEmployee(employee.id, { checkerPassword: null }), "Quitando contraseña...");
+    if (!res.success) return modalError(res.message);
+    await finish(res.message);
+  };
+
+  return (
+    <FormDialog title={`Contraseña de checador de #${employee.employeeNumber} ${employee.fullName}`} onClose={onClose}>
+      {!employee.hasCheckerPassword ? (
+        <>
+          <p className="mb-3 text-sm">Este empleado checa con su NIP.</p>
+          <CheckerPasswordForm employee={employee} onSaved={finish} />
+        </>
+      ) : changing ? (
+        <CheckerPasswordForm employee={employee} onSaved={finish} onCancel={() => setChanging(false)} />
+      ) : (
+        <div className="flex flex-col gap-4">
+          <p className="text-sm">Este empleado checa solo con su contraseña de checador.</p>
+          {secret && (
+            <div className="bg-base-200 rounded-box flex items-center justify-between gap-2 p-3">
+              <code className="flex-1 text-center text-3xl font-semibold tracking-[0.2em] select-all">{secret}</code>
+              <button type="button" className="btn btn-sm" onClick={copy}>
+                {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+                {copied ? "Copiada" : "Copiar"}
+              </button>
+            </div>
+          )}
+          <div className="flex flex-wrap gap-2">
+            {!secret && (
+              <button type="button" className="btn btn-sm" onClick={reveal}>
+                <Eye className="size-4" />
+                Ver
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => {
+                setSecret(null);
+                setChanging(true);
+              }}
+            >
+              <Pencil className="size-4" />
+              Cambiar
+            </button>
+            <button type="button" className="btn btn-sm btn-outline btn-error" onClick={remove}>
+              <Trash2 className="size-4" />
+              Quitar
+            </button>
+          </div>
+        </div>
+      )}
+    </FormDialog>
+  );
+}
+
+/**
+ * Acciones de la ficha: Baja o Reingreso (campo de permisos status), Restablecer acceso (campo access) y Contraseña
+ * de checador (campo checkerPassword). Sin permiso de editar, o con el campo restringido, no aparecen; el back también lo valida.
  */
 export default function EmployeeActions({
   employee,
@@ -110,12 +261,13 @@ export default function EmployeeActions({
   canUpdate: boolean;
   fieldAccess: FieldAccess;
 }) {
-  const [dialog, setDialog] = useState<"terminate" | "rehire" | null>(null);
+  const [dialog, setDialog] = useState<"terminate" | "rehire" | "checkerPassword" | null>(null);
   const canStatus = canUpdate && !fieldAccess.status;
   const canAccess = canUpdate && !fieldAccess.access;
+  const canCheckerPassword = canUpdate && !fieldAccess.checkerPassword && employee.status === "active";
   const { resetAccess, nipDialog } = useResetAccess(employee);
 
-  if (!canStatus && !canAccess) return null;
+  if (!canStatus && !canAccess && !canCheckerPassword) return null;
 
   return (
     <>
@@ -125,6 +277,12 @@ export default function EmployeeActions({
           <button type="button" className="btn btn-sm" onClick={resetAccess}>
             <KeyRound className="size-4" />
             Restablecer acceso
+          </button>
+        )}
+        {canCheckerPassword && (
+          <button type="button" className="btn btn-sm" onClick={() => setDialog("checkerPassword")}>
+            <Fingerprint className="size-4" />
+            Contraseña de checador
           </button>
         )}
         {canStatus &&
@@ -143,6 +301,7 @@ export default function EmployeeActions({
 
       {dialog === "terminate" && <TerminateDialog employee={employee} onClose={() => setDialog(null)} />}
       {dialog === "rehire" && <RehireDialog employee={employee} onClose={() => setDialog(null)} />}
+      {dialog === "checkerPassword" && <CheckerPasswordDialog employee={employee} onClose={() => setDialog(null)} />}
       {nipDialog}
     </>
   );
@@ -160,7 +319,7 @@ function useResetAccess(employee: IEmployee) {
   const resetAccess = async () => {
     const ok = await modalConfirm(
       firstNip
-        ? "Se genera su NIP para que pueda checar y entrar. ¿Continuar?"
+        ? "Se genera su NIP para que pueda entrar al sistema. ¿Continuar?"
         : "Se genera un NIP nuevo, se borra su contraseña y se cierran sus sesiones. ¿Continuar?",
       { title: firstNip ? "¿Generar el NIP?" : "¿Restablecer el acceso?", confirmText: firstNip ? "Generar NIP" : "Restablecer" },
     );
@@ -186,6 +345,14 @@ function useResetAccess(employee: IEmployee) {
   return { resetAccess, nipDialog };
 }
 
+/** Sin NIP no entra al sistema; que pueda checar depende de su contraseña de checador (no viene si está oculta). */
+const noNipMessage = ({ hasCheckerPassword }: IEmployee) =>
+  hasCheckerPassword === undefined
+    ? "Este empleado no tiene NIP: no puede entrar al sistema."
+    : hasCheckerPassword
+      ? "Este empleado no tiene NIP: puede checar, pero no entrar al sistema."
+      : "Este empleado no tiene NIP ni contraseña de checador: no puede checar ni entrar.";
+
 /** Aviso de la ficha cuando el empleado no tiene NIP (alta por carga masiva), con el botón para generarlo. */
 export function NoNipAlert({
   employee,
@@ -203,7 +370,7 @@ export function NoNipAlert({
   return (
     <>
       <div role="alert" className="alert alert-warning alert-soft mb-4 flex flex-wrap text-sm">
-        <span className="flex-1">Este empleado no tiene NIP: no puede checar ni entrar.</span>
+        <span className="flex-1">{noNipMessage(employee)}</span>
         {canAccess && (
           <button type="button" className="btn btn-sm btn-warning" onClick={resetAccess}>
             <KeyRound className="size-4" />

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import CompanyForm from "@/components/companies/CompanyForm";
 import LoadingPage from "@/components/ui/LoadingPage";
+import ResetOnLeave from "@/components/ui/form/ResetOnLeave";
 import PageTitle from "@/components/ui/PageTitle";
 import StateMessage from "@/components/ui/StateMessage";
 import { can } from "@/lib/auth/interface";
@@ -22,7 +23,9 @@ async function CreateCompanyView() {
         </ul>
       </div>
       <PageTitle title="Nueva empresa" />
-      <CompanyForm baseDomain={process.env.BASE_DOMAIN ?? "localhost"} />
+      <ResetOnLeave>
+        <CompanyForm baseDomain={process.env.BASE_DOMAIN ?? "localhost"} />
+      </ResetOnLeave>
     </>
   );
 }

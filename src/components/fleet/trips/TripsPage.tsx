@@ -2,6 +2,7 @@ import { fetchStageCounts } from "@/app/actions/documents-actions";
 import Link from "next/link";
 import { fetchAvailableCargo, fetchFleetOptions, fetchFleetSettings, fetchTrips, findTrip } from "@/app/actions/fleet-actions";
 import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/PendingNavigation";
+import ResetOnLeave from "@/components/ui/form/ResetOnLeave";
 import PageTitle from "@/components/ui/PageTitle";
 import { FormSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StateMessage from "@/components/ui/StateMessage";
@@ -75,19 +76,21 @@ export default async function TripsPage({ searchParams }: { searchParams: Promis
         {crumbs(trip ? trip.folio : "Nuevo")}
         <PageTitle title={trip ? `Editar viaje ${trip.folio}` : "Nuevo viaje"} />
         <PendingSwap skeleton={<FormSkeleton />}>
-          <TripForm
-            key={trip?.updatedAt ?? `new-${branchId}`}
-            trip={trip}
-            available={cargo.data ?? []}
-            settings={settings.data.waybill}
-            zones={settings.data.waybill.zones}
-            vehicles={vehicles.data ?? []}
-            drivers={drivers.data ?? []}
-            trailers={trailers.data ?? []}
-            branches={branchOptions}
-            defaultBranchId={branchId}
-            preselect={!trip && typeof params.cargo === "string" ? params.cargo : undefined}
-          />
+          <ResetOnLeave>
+            <TripForm
+              key={trip?.updatedAt ?? `new-${branchId}`}
+              trip={trip}
+              available={cargo.data ?? []}
+              settings={settings.data.waybill}
+              zones={settings.data.waybill.zones}
+              vehicles={vehicles.data ?? []}
+              drivers={drivers.data ?? []}
+              trailers={trailers.data ?? []}
+              branches={branchOptions}
+              defaultBranchId={branchId}
+              preselect={!trip && typeof params.cargo === "string" ? params.cargo : undefined}
+            />
+          </ResetOnLeave>
         </PendingSwap>
       </PendingNavigationRoot>
     );

@@ -306,7 +306,7 @@ export function NoScheduleBadge({ employee }: { employee: IEmployee }) {
   return <span className="badge badge-soft badge-warning badge-sm whitespace-nowrap">Sin horario</span>;
 }
 
-/** Dado de alta por carga masiva y todavía sin NIP: no puede checar ni entrar. Sin el dato no se muestra. */
+/** Dado de alta por carga masiva y todavía sin NIP: no puede entrar al sistema. Sin el dato no se muestra. */
 export function NoNipBadge({ employee }: { employee: IEmployee }) {
   if (employee.hasNip !== false) return null;
   return <span className="badge badge-soft badge-warning badge-sm whitespace-nowrap">Sin NIP</span>;

@@ -6,7 +6,7 @@ import { deleteWhatsappTemplate, syncWhatsappTemplates, testWhatsappTemplate } f
 import ConditionalRender from "@/components/ui/ConditionalRender";
 import FormDialog from "@/components/ui/modal/FormDialog";
 import { modalConfirm, modalError, modalSuccess, withLoading } from "@/components/ui/modal/modal";
-import type { IWhatsappKindInfo, IWhatsappTemplate, WhatsappModule, WhatsappScope } from "@/lib/whatsapp/interface";
+import type { IWhatsappEvent, IWhatsappKindInfo, IWhatsappTemplate, WhatsappModule, WhatsappScope } from "@/lib/whatsapp/interface";
 import { CATEGORY_LABELS, languageLabel, TEMPLATE_STATUS } from "@/lib/whatsapp/rules";
 import NewTemplateDialog from "./NewTemplateDialog";
 import TemplateBubble from "./TemplateBubble";
@@ -30,6 +30,7 @@ export default function TemplatesSection({
   module,
   templates,
   kinds,
+  events,
   canEdit,
   onChanged,
   onSent,
@@ -38,6 +39,7 @@ export default function TemplatesSection({
   module: WhatsappModule;
   templates: IWhatsappTemplate[];
   kinds: IWhatsappKindInfo[];
+  events: IWhatsappEvent[];
   canEdit: boolean;
   /** Vuelve a pedir plantillas y avisos. */
   onChanged: () => void;
@@ -66,7 +68,7 @@ export default function TemplatesSection({
   return (
     <section className="flex flex-col gap-3">
       {creating && kinds.length > 0 && (
-        <NewTemplateDialog scope={scope} kinds={kinds} onClose={() => setCreating(false)} onCreated={onChanged} />
+        <NewTemplateDialog scope={scope} kinds={kinds} events={events} onClose={() => setCreating(false)} onCreated={onChanged} />
       )}
       {viewing && <ViewDialog template={viewing} onClose={() => setViewing(null)} />}
       {testing && (

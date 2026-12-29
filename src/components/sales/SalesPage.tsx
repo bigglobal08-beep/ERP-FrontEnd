@@ -15,6 +15,7 @@ import DocumentStatusBar from "@/components/ui/DocumentStatusBar";
 import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/PendingNavigation";
 import RecordPager from "@/components/ui/navigation/RecordPager";
 import DocumentGenerator from "@/components/ui/documents/DocumentGenerator";
+import ResetOnLeave from "@/components/ui/form/ResetOnLeave";
 import PageTitle from "@/components/ui/PageTitle";
 import { FormSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StateMessage from "@/components/ui/StateMessage";
@@ -182,19 +183,21 @@ export default async function SalesPage({ view, searchParams }: { view: SaleView
             Tu sucursal no tiene almacén de ventas: márcalo en Inventario › Almacenes para que se proponga solo.
           </div>
         )}
-        <SaleOrderForm
-          key="new"
-          {...options}
-          canEdit
-          can={can}
-          fieldAccess={access.fields}
-          defaults={{
-            warehouseId: defaultWarehouseId,
-            attendedById: user.id,
-            validityDays: settings?.quotationValidityDays,
-            shippingMethodId: settings?.shippingMethods.find((item) => item.isDefault && item.active)?.id ?? null,
-          }}
-        />
+        <ResetOnLeave>
+          <SaleOrderForm
+            key="new"
+            {...options}
+            canEdit
+            can={can}
+            fieldAccess={access.fields}
+            defaults={{
+              warehouseId: defaultWarehouseId,
+              attendedById: user.id,
+              validityDays: settings?.quotationValidityDays,
+              shippingMethodId: settings?.shippingMethods.find((item) => item.isDefault && item.active)?.id ?? null,
+            }}
+          />
+        </ResetOnLeave>
       </>
     );
   }

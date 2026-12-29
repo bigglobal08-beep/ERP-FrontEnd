@@ -7,6 +7,7 @@ import ListLayout, { ListBody, STICKY_HEAD, TABLE_WRAPPER } from "@/components/u
 import ListToolbar from "@/components/ui/list/ListToolbar";
 import Pagination from "@/components/ui/list/Pagination";
 import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/PendingNavigation";
+import ResetOnLeave from "@/components/ui/form/ResetOnLeave";
 import PageTitle from "@/components/ui/PageTitle";
 import { FormSkeleton, TableSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StateMessage from "@/components/ui/StateMessage";
@@ -103,7 +104,9 @@ export default async function SupplierInvoicesPage({ kind, searchParams }: { kin
       <>
         {crumbs("Subir XML")}
         <PageTitle title={`Subir ${text.one.toLowerCase()} de proveedor`} />
-        <SupplierInvoiceUpload kind={kind} orderIds={orderIds} branches={branches} currentBranchId={currentBranchId ?? null} />
+        <ResetOnLeave>
+          <SupplierInvoiceUpload kind={kind} orderIds={orderIds} branches={branches} currentBranchId={currentBranchId ?? null} />
+        </ResetOnLeave>
       </>
     );
   }

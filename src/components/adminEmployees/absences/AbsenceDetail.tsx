@@ -4,6 +4,7 @@ import { Ban, Lock, RotateCcw, ShieldCheck, ShieldX } from "lucide-react";
 import type { ReactNode } from "react";
 import toast from "react-hot-toast";
 import { cancelAbsence, findAbsence, justifyAbsence, restoreAbsence } from "@/app/actions/absences-actions";
+import IconLabel from "@/components/ui/IconLabel";
 import ConditionalRender from "@/components/ui/ConditionalRender";
 import FieldTextarea from "@/components/ui/form/FieldTextarea";
 import FormLayout from "@/components/ui/form/FormLayout";
@@ -201,7 +202,7 @@ export function AbsenceActionDialog({
 function Item({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-base-content/60 text-xs">{label}</dt>
+      <dt className="text-base-content/60 text-xs"><IconLabel>{label}</IconLabel></dt>
       <dd className="text-sm">{children}</dd>
     </div>
   );

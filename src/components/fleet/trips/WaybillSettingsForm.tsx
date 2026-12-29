@@ -4,6 +4,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { saveFleetSettings } from "@/app/actions/fleet-actions";
+import IconLabel from "@/components/ui/IconLabel";
 import { modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import { GROUPING_LABELS, type IFleetZone, type IWaybillSettings, type WaybillGrouping } from "@/lib/fleet/trips";
 
@@ -51,7 +52,7 @@ export default function WaybillSettingsForm({ settings, canEdit }: { settings: I
       <section className="flex flex-col gap-2">
         <h3 className="font-semibold">Agrupación</h3>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Cómo se reparten las Cartas Porte de un viaje</span>
+          <span className="font-medium"><IconLabel>Cómo se reparten las Cartas Porte de un viaje</IconLabel></span>
           <select className="select select-sm w-96" disabled={!canEdit} value={form.grouping} onChange={(event) => set("grouping", event.target.value as WaybillGrouping)}>
             {(Object.keys(GROUPING_LABELS) as WaybillGrouping[]).map((value) => (
               <option key={value} value={value}>
@@ -69,7 +70,7 @@ export default function WaybillSettingsForm({ settings, canEdit }: { settings: I
         {toggle("requireForTransfers", "En traspasos entre sucursales")}
         <span className="text-base-content/60 text-xs">Mostrador y «el cliente recoge» nunca van en un viaje. Las demás excepciones decídelas con tu contador.</span>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Embarcar sin Carta Porte timbrada</span>
+          <span className="font-medium"><IconLabel>Embarcar sin Carta Porte timbrada</IconLabel></span>
           <select className="select select-sm w-80" disabled={!canEdit} value={form.missingPolicy} onChange={(event) => set("missingPolicy", event.target.value as "block" | "warn")}>
             <option value="block">Bloquear la salida</option>
             <option value="warn">Solo avisar (queda en la bitácora)</option>
@@ -80,7 +81,7 @@ export default function WaybillSettingsForm({ settings, canEdit }: { settings: I
       <section className="flex flex-col gap-2">
         <h3 className="font-semibold">Operación del viaje</h3>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Peso a bordo arriba de la capacidad del vehículo en algún tramo</span>
+          <span className="font-medium"><IconLabel>Peso a bordo arriba de la capacidad del vehículo en algún tramo</IconLabel></span>
           <select className="select select-sm w-80" disabled={!canEdit} value={form.capacityPolicy} onChange={(event) => set("capacityPolicy", event.target.value as "block" | "warn")}>
             <option value="block">No dejar confirmar</option>
             <option value="warn">Solo avisar</option>
@@ -93,7 +94,7 @@ export default function WaybillSettingsForm({ settings, canEdit }: { settings: I
         <h3 className="font-semibold">Folios y envío</h3>
         <div className="flex flex-wrap gap-3">
           <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">Serie de las Cartas Porte</span>
+            <span className="font-medium"><IconLabel>Serie de las Cartas Porte</IconLabel></span>
             <input
               className="input input-sm w-32 font-mono uppercase"
               maxLength={10}
@@ -103,7 +104,7 @@ export default function WaybillSettingsForm({ settings, canEdit }: { settings: I
             />
           </label>
           <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">Prefijo de los viajes</span>
+            <span className="font-medium"><IconLabel>Prefijo de los viajes</IconLabel></span>
             <input
               className="input input-sm w-28 font-mono uppercase"
               maxLength={6}
@@ -114,7 +115,7 @@ export default function WaybillSettingsForm({ settings, canEdit }: { settings: I
           </label>
         </div>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Mandarle a un cliente una Carta Porte que incluye a otros destinatarios</span>
+          <span className="font-medium"><IconLabel>Mandarle a un cliente una Carta Porte que incluye a otros destinatarios</IconLabel></span>
           <select
             className="select select-sm w-80"
             disabled={!canEdit}
@@ -137,7 +138,7 @@ export default function WaybillSettingsForm({ settings, canEdit }: { settings: I
         {zones.map((zone, index) => (
           <div key={zone.id || index} className="grid items-end gap-2 md:grid-cols-[1fr_1.5fr_1.5fr_auto]">
             <label className="flex flex-col gap-1 text-sm">
-              <span className="font-medium">Nombre</span>
+              <span className="font-medium"><IconLabel>Nombre</IconLabel></span>
               <input
                 className="input input-sm"
                 maxLength={60}
@@ -147,7 +148,7 @@ export default function WaybillSettingsForm({ settings, canEdit }: { settings: I
               />
             </label>
             <label className="flex flex-col gap-1 text-sm">
-              <span className="font-medium">Estados (separados por coma)</span>
+              <span className="font-medium"><IconLabel>Estados (separados por coma)</IconLabel></span>
               <input
                 className="input input-sm"
                 disabled={!canEdit}
@@ -156,7 +157,7 @@ export default function WaybillSettingsForm({ settings, canEdit }: { settings: I
               />
             </label>
             <label className="flex flex-col gap-1 text-sm">
-              <span className="font-medium">Inicios de código postal</span>
+              <span className="font-medium"><IconLabel>Inicios de código postal</IconLabel></span>
               <input
                 className="input input-sm"
                 placeholder="44, 451"

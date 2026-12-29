@@ -213,7 +213,7 @@ function CheckerDialog({
               name="nip"
               label="NIP"
               disabled
-              info="El empleado checa con su número y su NIP de 6 dígitos. La validación por rostro llega más adelante."
+              info="El empleado checa con su número y su contraseña de checador, o con su NIP si no tiene. La validación por rostro llega más adelante."
             />
           </fieldset>
         )}

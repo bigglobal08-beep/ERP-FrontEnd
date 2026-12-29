@@ -3,6 +3,7 @@
 import { Send } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { previewRhEmail } from "@/app/actions/rh-emails-actions";
+import IconLabel from "@/components/ui/IconLabel";
 import ConditionalRender from "@/components/ui/ConditionalRender";
 import FormDialog from "@/components/ui/modal/FormDialog";
 import { modalConfirm, modalWarning } from "@/components/ui/modal/modal";
@@ -132,7 +133,7 @@ export default function RhEmailTemplateDialog({
       <div className="grid gap-4 text-sm lg:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-3">
           <label className="flex flex-col gap-1">
-            <span className="font-medium">Asunto *</span>
+            <span className="font-medium"><IconLabel>Asunto *</IconLabel></span>
             <input
               ref={subjectRef}
               className="input input-sm w-full"
@@ -144,7 +145,7 @@ export default function RhEmailTemplateDialog({
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="font-medium">Mensaje *</span>
+            <span className="font-medium"><IconLabel>Mensaje *</IconLabel></span>
             <textarea
               ref={bodyRef}
               className="textarea w-full"
@@ -180,7 +181,7 @@ export default function RhEmailTemplateDialog({
           </ConditionalRender>
           <section className="border-base-300 flex flex-col gap-3 border-t pt-3">
             <label className="flex flex-col gap-1">
-              <span className="font-medium">Firma</span>
+              <span className="font-medium"><IconLabel>Firma</IconLabel></span>
               <span className="text-base-content/60 text-xs">
                 Es la misma para todos los correos de RH: si la cambias aquí, cambia en todos.
               </span>

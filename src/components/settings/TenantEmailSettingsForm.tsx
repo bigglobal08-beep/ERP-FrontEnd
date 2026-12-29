@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { saveTenantEmailSettings, sendTenantTestEmail } from "@/app/actions/tenantSettings-actions";
+import IconLabel from "@/components/ui/IconLabel";
 import ConditionalRender from "@/components/ui/ConditionalRender";
 import { modalConfirm, modalError, modalPrompt, modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import type { IInvoicingEmailSettings } from "@/lib/invoices/interface";
@@ -80,7 +81,7 @@ export default function TenantEmailSettingsForm({ settings }: { settings: IInvoi
         <ConditionalRender cond={email.enabled}>
           <div className="grid gap-3 md:grid-cols-4">
             <label className="flex flex-col gap-1 text-sm md:col-span-2">
-              <span className="font-medium">Servidor SMTP *</span>
+              <span className="font-medium"><IconLabel>Servidor SMTP *</IconLabel></span>
               <input
                 className="input input-sm w-full"
                 disabled={saving}
@@ -90,7 +91,7 @@ export default function TenantEmailSettingsForm({ settings }: { settings: IInvoi
               />
             </label>
             <label className="flex flex-col gap-1 text-sm">
-              <span className="font-medium">Puerto</span>
+              <span className="font-medium"><IconLabel>Puerto</IconLabel></span>
               <input
                 type="number"
                 className="input input-sm w-full"
@@ -110,7 +111,7 @@ export default function TenantEmailSettingsForm({ settings }: { settings: IInvoi
               TLS directo (puerto 465)
             </label>
             <label className="flex flex-col gap-1 text-sm md:col-span-2">
-              <span className="font-medium">Usuario</span>
+              <span className="font-medium"><IconLabel>Usuario</IconLabel></span>
               <input
                 className="input input-sm w-full"
                 disabled={saving}
@@ -131,7 +132,7 @@ export default function TenantEmailSettingsForm({ settings }: { settings: IInvoi
               />
             </label>
             <label className="flex flex-col gap-1 text-sm md:col-span-2">
-              <span className="font-medium">Nombre del remitente *</span>
+              <span className="font-medium"><IconLabel>Nombre del remitente *</IconLabel></span>
               <input
                 className="input input-sm w-full"
                 disabled={saving}
@@ -141,7 +142,7 @@ export default function TenantEmailSettingsForm({ settings }: { settings: IInvoi
               />
             </label>
             <label className="flex flex-col gap-1 text-sm md:col-span-2">
-              <span className="font-medium">Correo remitente *</span>
+              <span className="font-medium"><IconLabel>Correo remitente *</IconLabel></span>
               <input
                 className="input input-sm w-full"
                 disabled={saving}
@@ -151,7 +152,7 @@ export default function TenantEmailSettingsForm({ settings }: { settings: IInvoi
               />
             </label>
             <label className="flex flex-col gap-1 text-sm md:col-span-2">
-              <span className="font-medium">Responder a</span>
+              <span className="font-medium"><IconLabel>Responder a</IconLabel></span>
               <input
                 className="input input-sm w-full"
                 disabled={saving}
@@ -161,7 +162,7 @@ export default function TenantEmailSettingsForm({ settings }: { settings: IInvoi
               />
             </label>
             <label className="flex flex-col gap-1 text-sm md:col-span-2">
-              <span className="font-medium">Copia oculta de todo</span>
+              <span className="font-medium"><IconLabel>Copia oculta de todo</IconLabel></span>
               <input
                 className="input input-sm w-full"
                 disabled={saving}

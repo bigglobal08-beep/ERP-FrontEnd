@@ -5,6 +5,7 @@ import { fetchGlobalSettings, fetchInvoices, findInvoice } from "@/app/actions/i
 import { fetchTaxes } from "@/app/actions/taxes-actions";
 import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/PendingNavigation";
 import DocumentGenerator from "@/components/ui/documents/DocumentGenerator";
+import ResetOnLeave from "@/components/ui/form/ResetOnLeave";
 import PageTitle from "@/components/ui/PageTitle";
 import { FormSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StateMessage from "@/components/ui/StateMessage";
@@ -112,13 +113,15 @@ export default async function InvoicesPage({ kind, searchParams }: { kind: Invoi
       <>
         {breadcrumbs("Nuevo")}
         <PageTitle title="Nuevo anticipo" />
-        <AdvanceForm
-          branches={branches}
-          currentBranchId={currentBranchId}
-          initialClientId={one("clientId") ?? ""}
-          initialAmount={one("amount") ?? ""}
-          taxes={(taxes.data ?? []).map((tax) => ({ id: tax.id, name: tax.name, code: tax.code, kind: tax.kind, active: tax.active }))}
-        />
+        <ResetOnLeave>
+          <AdvanceForm
+            branches={branches}
+            currentBranchId={currentBranchId}
+            initialClientId={one("clientId") ?? ""}
+            initialAmount={one("amount") ?? ""}
+            taxes={(taxes.data ?? []).map((tax) => ({ id: tax.id, name: tax.name, code: tax.code, kind: tax.kind, active: tax.active }))}
+          />
+        </ResetOnLeave>
       </>
     );
   }
@@ -129,7 +132,9 @@ export default async function InvoicesPage({ kind, searchParams }: { kind: Invoi
       <>
         {breadcrumbs("Factura global")}
         <PageTitle title="Nueva factura global (público en general)" />
-        <GlobalInvoiceForm branches={branches} currentBranchId={currentBranchId} periodicity={globalSettings!.periodicity} />
+        <ResetOnLeave>
+          <GlobalInvoiceForm branches={branches} currentBranchId={currentBranchId} periodicity={globalSettings!.periodicity} />
+        </ResetOnLeave>
       </>
     );
   }
@@ -139,7 +144,9 @@ export default async function InvoicesPage({ kind, searchParams }: { kind: Invoi
       <>
         {breadcrumbs("Nueva")}
         <PageTitle title="Nueva factura" />
-        <InvoiceForm invoice={null} />
+        <ResetOnLeave>
+          <InvoiceForm invoice={null} />
+        </ResetOnLeave>
       </>
     );
   }

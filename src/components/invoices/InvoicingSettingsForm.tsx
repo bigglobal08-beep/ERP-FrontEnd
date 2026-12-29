@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { saveInvoicingSettings } from "@/app/actions/invoices-actions";
+import IconLabel from "@/components/ui/IconLabel";
 import { modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import { GLOBAL_PERIODICITY_LABELS, type GlobalPeriodicity, type IInvoicingSettings } from "@/lib/invoices/interface";
 
@@ -125,7 +126,7 @@ export default function InvoicingSettingsForm({ settings, canEdit }: { settings:
             Usar factura global
           </label>
           <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">Periodicidad por omisión</span>
+            <span className="font-medium"><IconLabel>Periodicidad por omisión</IconLabel></span>
             <select
               className="select select-sm w-48"
               disabled={!canEdit || !globalEnabled}
@@ -150,7 +151,7 @@ export default function InvoicingSettingsForm({ settings, canEdit }: { settings:
         <h2 className="font-semibold">Proveedores (cuentas por pagar)</h2>
         <div className="flex flex-wrap items-end gap-4">
           <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">Diferencia aceptada contra las órdenes</span>
+            <span className="font-medium"><IconLabel>Diferencia aceptada contra las órdenes</IconLabel></span>
             <input
               type="number"
               className="input input-sm w-40 text-right"

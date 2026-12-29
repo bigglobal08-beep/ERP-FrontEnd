@@ -5,6 +5,7 @@ import { DynamicIcon } from "lucide-react/dynamic";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { findDeviceById, revealDeviceCredentials } from "@/app/actions/devices-actions";
+import IconLabel from "@/components/ui/IconLabel";
 import { modalError, withLoading } from "@/components/ui/modal/modal";
 import {
   assigneeName,
@@ -31,7 +32,7 @@ function Item({ label, children }: { label: string; children: ReactNode }) {
   if (children === null || children === undefined || children === "") return null;
   return (
     <div className="min-w-0">
-      <dt className="text-base-content/60 text-xs">{label}</dt>
+      <dt className="text-base-content/60 text-xs"><IconLabel>{label}</IconLabel></dt>
       <dd className="text-sm break-words">{children}</dd>
     </div>
   );

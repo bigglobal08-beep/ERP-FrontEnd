@@ -3,6 +3,7 @@
 import { Mail } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import IconLabel from "@/components/ui/IconLabel";
 import type { ActionResponse } from "@/lib/definitions";
 import type { DocumentEmailInput, IDocumentEmailInfo, IFilledEmailTemplate } from "@/lib/emailTemplates/interface";
 import ConditionalRender from "@/components/ui/ConditionalRender";
@@ -92,17 +93,17 @@ export default function DocumentEmailDialog({ title, recipientHint, attachmentHi
           <div role="alert" className="alert alert-warning alert-soft">Falta configurar el correo (SMTP) en Ajustes › Correo.</div>
         </ConditionalRender>
         <label className="flex flex-col gap-1">
-          <span className="font-medium">Para *</span>
+          <span className="font-medium"><IconLabel>Para *</IconLabel></span>
           <input className="input input-sm w-full" disabled={loading || sending} value={to} onChange={(event) => setTo(event.target.value)} placeholder="contacto@empresa.com" />
           <span className="text-base-content/60 text-xs">{recipientHint}</span>
         </label>
         <label className="flex flex-col gap-1">
-          <span className="font-medium">Con copia</span>
+          <span className="font-medium"><IconLabel>Con copia</IconLabel></span>
           <input className="input input-sm w-full" disabled={sending} value={cc} onChange={(event) => setCc(event.target.value)} />
         </label>
         <ConditionalRender cond={templates.length > 1}>
           <label className="flex flex-col gap-1">
-            <span className="font-medium">Plantilla</span>
+            <span className="font-medium"><IconLabel>Plantilla</IconLabel></span>
             <select className="select select-sm w-full" disabled={sending} value={selected} onChange={(event) => chooseTemplate(Number(event.target.value))}>
               {templates.map((item, index) => (
                 <option key={item.id ?? "system"} value={index}>
@@ -114,11 +115,11 @@ export default function DocumentEmailDialog({ title, recipientHint, attachmentHi
           </label>
         </ConditionalRender>
         <label className="flex flex-col gap-1">
-          <span className="font-medium">Asunto *</span>
+          <span className="font-medium"><IconLabel>Asunto *</IconLabel></span>
           <input className="input input-sm w-full" disabled={loading || sending} maxLength={200} value={subject} onChange={(event) => setSubject(event.target.value)} />
         </label>
         <label className="flex flex-col gap-1">
-          <span className="font-medium">Mensaje *</span>
+          <span className="font-medium"><IconLabel>Mensaje *</IconLabel></span>
           <textarea className="textarea textarea-sm w-full" disabled={loading || sending} rows={8} maxLength={5000} value={body} onChange={(event) => setBody(event.target.value)} />
         </label>
         <p className="text-base-content/60 text-xs">{attachmentHint}</p>

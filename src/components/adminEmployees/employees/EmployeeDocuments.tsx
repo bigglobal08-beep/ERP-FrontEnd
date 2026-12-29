@@ -14,6 +14,7 @@ import {
   updateEmployeeDoc,
   uploadEmployeeDocFile,
 } from "@/app/actions/records-actions";
+import IconLabel from "@/components/ui/IconLabel";
 import ConditionalRender from "@/components/ui/ConditionalRender";
 import { PendingLink } from "@/components/ui/navigation/PendingNavigation";
 import FieldDate from "@/components/ui/form/FieldDate";
@@ -248,12 +249,12 @@ function DocCard({
         <dl className="grid gap-2 text-sm sm:grid-cols-3">
           {doc.type.expires && (
             <div>
-              <dt className="text-base-content/60 text-xs">Vencimiento</dt>
+              <dt className="text-base-content/60 text-xs"><IconLabel>Vencimiento</IconLabel></dt>
               <dd>{doc.expiresAt ? formatShortDate(doc.expiresAt) : "—"}</dd>
             </div>
           )}
           <div className="min-w-0 sm:col-span-2">
-            <dt className="text-base-content/60 text-xs">Archivo</dt>
+            <dt className="text-base-content/60 text-xs"><IconLabel>Archivo</IconLabel></dt>
             <dd className="break-all">
               {file ? (
                 <>
@@ -267,7 +268,7 @@ function DocCard({
           </div>
           {doc.notes && (
             <div className="sm:col-span-3">
-              <dt className="text-base-content/60 text-xs">Notas</dt>
+              <dt className="text-base-content/60 text-xs"><IconLabel>Notas</IconLabel></dt>
               <dd className="whitespace-pre-line">{doc.notes}</dd>
             </div>
           )}

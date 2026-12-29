@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { saveFleetSettings } from "@/app/actions/fleet-actions";
+import IconLabel from "@/components/ui/IconLabel";
 import { modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import type { FleetKind, IFleetSettings } from "@/lib/fleet/interface";
 
@@ -33,7 +34,7 @@ export default function FleetSettingsForm({ settings, canEdit }: { settings: IFl
       <section className="flex flex-col gap-2">
         <h2 className="font-semibold">Vencimientos</h2>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Avisar con cuántos días de anticipación</span>
+          <span className="font-medium"><IconLabel>Avisar con cuántos días de anticipación</IconLabel></span>
           <input
             type="number"
             className="input input-sm w-32 text-right"
@@ -46,7 +47,7 @@ export default function FleetSettingsForm({ settings, canEdit }: { settings: IFl
           <span className="text-base-content/60 text-xs">Pólizas, verificación y licencias aparecen como «vence pronto» dentro de este plazo.</span>
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Con la póliza o la licencia vencida, al hacer la Carta Porte</span>
+          <span className="font-medium"><IconLabel>Con la póliza o la licencia vencida, al hacer la Carta Porte</IconLabel></span>
           <select
             className="select select-sm w-80"
             disabled={!canEdit}

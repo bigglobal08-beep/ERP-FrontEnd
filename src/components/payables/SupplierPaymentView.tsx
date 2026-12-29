@@ -12,6 +12,7 @@ import {
   paySupplierPayment,
   unauthorizeSupplierPayment,
 } from "@/app/actions/payables-actions";
+import IconLabel from "@/components/ui/IconLabel";
 import FormDialog from "@/components/ui/modal/FormDialog";
 import { modalConfirm, modalError, modalPrompt, modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import { currencyText, rateText } from "@/lib/currency";
@@ -77,21 +78,21 @@ function PayDialog({ payment, onClose }: { payment: ISupplierPayment; onClose: (
     <FormDialog title={`Pagar ${payment.folio}`} onClose={onClose}>
       <div className="mb-3 grid gap-3 md:grid-cols-2">
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Día del pago *</span>
+          <span className="font-medium"><IconLabel>Día del pago *</IconLabel></span>
           <input type="date" className="input input-sm w-full" max={today()} value={paidDate} onChange={(event) => setPaidDate(event.target.value)} />
         </label>
         {usesUsd && (
           <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">Tipo de cambio *</span>
+            <span className="font-medium"><IconLabel>Tipo de cambio *</IconLabel></span>
             <input type="number" className="input input-sm w-full text-right" step="0.0001" value={rate} onChange={(event) => setRate(event.target.value)} />
           </label>
         )}
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Referencia / operación</span>
+          <span className="font-medium"><IconLabel>Referencia / operación</IconLabel></span>
           <input className="input input-sm w-full" maxLength={120} value={reference} onChange={(event) => setReference(event.target.value)} />
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Cuenta</span>
+          <span className="font-medium"><IconLabel>Cuenta</IconLabel></span>
           <input className="input input-sm w-full" maxLength={120} value={account} onChange={(event) => setAccount(event.target.value)} />
         </label>
       </div>
@@ -206,22 +207,22 @@ export default function SupplierPaymentView({ payment, can }: { payment: ISuppli
 
       <div className="grid gap-3 text-sm md:grid-cols-4">
         <div>
-          <div className="text-base-content/60 text-xs">Proveedor</div>
+          <div className="text-base-content/60 text-xs"><IconLabel>Proveedor</IconLabel></div>
           <div className="font-medium">{payment.supplier.name}</div>
           <div className="font-mono text-xs">{payment.supplier.rfc}</div>
         </div>
         <div>
-          <div className="text-base-content/60 text-xs">Programado · pagado</div>
+          <div className="text-base-content/60 text-xs"><IconLabel>Programado · pagado</IconLabel></div>
           <div>
             {payment.scheduledDate} · {payment.paidDate ?? "-"}
           </div>
         </div>
         <div>
-          <div className="text-base-content/60 text-xs">Forma · cuenta · referencia</div>
+          <div className="text-base-content/60 text-xs"><IconLabel>Forma · cuenta · referencia</IconLabel></div>
           <div>{[payment.paymentForm, payment.account, payment.reference].filter(Boolean).join(" · ")}</div>
         </div>
         <div>
-          <div className="text-base-content/60 text-xs">Importe</div>
+          <div className="text-base-content/60 text-xs"><IconLabel>Importe</IconLabel></div>
           <div className="font-semibold">{currencyText(payment.amount, payment.currency)}</div>
           {payment.status === "paid" && payment.exchangeRate !== 1 && <div className="text-xs">TC {rateText(payment.exchangeRate)}</div>}
           {Math.abs(fx) >= 0.005 && (
@@ -232,13 +233,13 @@ export default function SupplierPaymentView({ payment, can }: { payment: ISuppli
         </div>
         {payment.rep && (
           <div className="md:col-span-2">
-            <div className="text-base-content/60 text-xs">Complemento del proveedor</div>
+            <div className="text-base-content/60 text-xs"><IconLabel>Complemento del proveedor</IconLabel></div>
             <div className="font-mono text-xs">{payment.rep.uuid}</div>
           </div>
         )}
         {payment.notes && (
           <div className="md:col-span-2">
-            <div className="text-base-content/60 text-xs">Notas</div>
+            <div className="text-base-content/60 text-xs"><IconLabel>Notas</IconLabel></div>
             <div>{payment.notes}</div>
           </div>
         )}

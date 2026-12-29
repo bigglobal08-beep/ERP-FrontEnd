@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { fetchPurchaseLocations, rejectInspection, releaseInspection, returnToSupplier } from "@/app/actions/purchases-actions";
+import IconLabel from "@/components/ui/IconLabel";
 import StatusHistory from "@/components/ui/history/StatusHistory";
 import FormDialog from "@/components/ui/modal/FormDialog";
 import { modalSuccess, withLoading } from "@/components/ui/modal/modal";
@@ -94,14 +95,14 @@ function LineActionDialog({
           </div>
         ) : (
           <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">Cantidad *</span>
+            <span className="font-medium"><IconLabel>Cantidad *</IconLabel></span>
             <input type="number" className="input input-sm w-40" min={0} step="any" value={quantity} onChange={(event) => setQuantity(event.target.value)} />
           </label>
         )}
         {mode === "release" && <p className="text-base-content/70 text-sm">Pasa a Recepción y queda en Pendientes de acomodar (Inventario).</p>}
         {mode === "return" && !!locations.length && (
           <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">Sale de *</span>
+            <span className="font-medium"><IconLabel>Sale de *</IconLabel></span>
             <select className="select select-sm w-full" value={locationId} onChange={(event) => setLocationId(event.target.value)}>
               {locations.map((location) => (
                 <option key={location.id} value={location.id}>
@@ -148,7 +149,7 @@ export default function PurchaseReceiptView({ doc, can }: { doc: IInventoryDocum
       {action && <LineActionDialog doc={doc} line={action.line} mode={action.mode} onDone={() => router.refresh()} onClose={() => setAction(null)} />}
       <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
         <div>
-          <dt className="text-base-content/60">Orden de compra</dt>
+          <dt className="text-base-content/60"><IconLabel>Orden de compra</IconLabel></dt>
           <dd>
             {doc.purchaseOrderId ? (
               <Link href={`${ORDERS_PATH}?id=${encodeURIComponent(doc.purchaseOrderId)}`} className="link font-mono">
@@ -160,17 +161,17 @@ export default function PurchaseReceiptView({ doc, can }: { doc: IInventoryDocum
           </dd>
         </div>
         <div>
-          <dt className="text-base-content/60">Proveedor</dt>
+          <dt className="text-base-content/60"><IconLabel>Proveedor</IconLabel></dt>
           <dd>{doc.supplierName ?? "-"}</dd>
         </div>
         <div>
-          <dt className="text-base-content/60">Almacén</dt>
+          <dt className="text-base-content/60"><IconLabel>Almacén</IconLabel></dt>
           <dd>
             {doc.warehouseCode} · {doc.warehouseName}
           </dd>
         </div>
         <div>
-          <dt className="text-base-content/60">Fecha</dt>
+          <dt className="text-base-content/60"><IconLabel>Fecha</IconLabel></dt>
           <dd>{doc.date}</dd>
         </div>
         <div>
@@ -179,13 +180,13 @@ export default function PurchaseReceiptView({ doc, can }: { doc: IInventoryDocum
         </div>
         {doc.currency === "USD" && (
           <div>
-            <dt className="text-base-content/60">Tipo de cambio</dt>
+            <dt className="text-base-content/60"><IconLabel>Tipo de cambio</IconLabel></dt>
             <dd>{doc.exchangeRate}</dd>
           </div>
         )}
         {!isReceipt && (
           <div className="sm:col-span-2">
-            <dt className="text-base-content/60">Motivo</dt>
+            <dt className="text-base-content/60"><IconLabel>Motivo</IconLabel></dt>
             <dd>
               {doc.reason}
               {doc.receiptId && (

@@ -165,66 +165,70 @@ export default function NotificationBell({ source = "portal" }: { source?: keyof
       </div>
       <div
         tabIndex={-1}
-        className="dropdown-content bg-base-100 rounded-box z-20 mt-3 flex max-h-[70vh] w-80 max-w-[calc(100vw-1.5rem)] flex-col shadow"
+        className="dropdown-content bg-base-100 rounded-box z-20 mt-3 w-80 max-w-[calc(100vw-1.5rem)] shadow"
       >
-        <div className="border-base-200 flex items-center justify-between gap-2 border-b px-3 py-2">
-          <span className="font-semibold">Avisos</span>
-          <button type="button" className="btn btn-ghost btn-xs" disabled={!count} onClick={() => void readAll()}>
-            <CheckCheck className="size-3.5" aria-hidden="true" />
-            Marcar todo como leído
-          </button>
-        </div>
-        <div className="min-h-0 overflow-y-auto">
-          {error ? (
-            <p className="text-error p-3 text-sm">{error}</p>
-          ) : items === null ? (
-            <div className="flex justify-center p-4">
-              <span className="loading loading-spinner loading-sm" aria-label="Cargando avisos" />
-            </div>
-          ) : !items.length ? (
-            <div className="text-base-content/60 flex flex-col items-center gap-1 p-4 text-sm">
-              <Bell className="size-5" aria-hidden="true" />
-              No tienes avisos.
-            </div>
-          ) : (
-            <ul className="divide-base-200 divide-y">
-              {items.map((item) => (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    className={`hover:bg-base-200 flex w-full gap-2 px-3 py-2 text-left text-sm ${item.status === "complete" ? "opacity-60" : ""}`}
-                    onClick={() => void open(item)}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`mt-1.5 size-2 shrink-0 rounded-full ${item.status === "pending" ? "bg-primary" : "bg-transparent"}`}
-                    />
-                    {item.kind === "docExpiring" && (
-                      <FileClock
+        {/* flex va aquí y no en dropdown-content: ahí le gana al display:none de daisyUI y el panel cerrado, invisible,
+            recibe los clics de los botones que quedan debajo */}
+        <div className="flex max-h-[70vh] flex-col">
+          <div className="border-base-200 flex items-center justify-between gap-2 border-b px-3 py-2">
+            <span className="font-semibold">Avisos</span>
+            <button type="button" className="btn btn-ghost btn-xs" disabled={!count} onClick={() => void readAll()}>
+              <CheckCheck className="size-3.5" aria-hidden="true" />
+              Marcar todo como leído
+            </button>
+          </div>
+          <div className="min-h-0 overflow-y-auto">
+            {error ? (
+              <p className="text-error p-3 text-sm">{error}</p>
+            ) : items === null ? (
+              <div className="flex justify-center p-4">
+                <span className="loading loading-spinner loading-sm" aria-label="Cargando avisos" />
+              </div>
+            ) : !items.length ? (
+              <div className="text-base-content/60 flex flex-col items-center gap-1 p-4 text-sm">
+                <Bell className="size-5" aria-hidden="true" />
+                No tienes avisos.
+              </div>
+            ) : (
+              <ul className="divide-base-200 divide-y">
+                {items.map((item) => (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      className={`hover:bg-base-200 flex w-full gap-2 px-3 py-2 text-left text-sm ${item.status === "complete" ? "opacity-60" : ""}`}
+                      onClick={() => void open(item)}
+                    >
+                      <span
                         aria-hidden="true"
-                        className={`mt-0.5 size-4 shrink-0 ${isExpired(item) ? "text-error" : "text-warning"}`}
+                        className={`mt-1.5 size-2 shrink-0 rounded-full ${item.status === "pending" ? "bg-primary" : "bg-transparent"}`}
                       />
-                    )}
-                    {item.kind === "visitor" && <UserRound aria-hidden="true" className="text-info mt-0.5 size-4 shrink-0" />}
-                    <span className="min-w-0 flex-1">
-                      <span className={`block break-words ${item.status === "pending" ? "font-semibold" : ""}`}>{item.title}</span>
-                      <span className="text-base-content/70 block break-words text-xs">{item.message}</span>
-                      <span className="text-base-content/50 block text-xs">
-                        {relativeTime(item.createdAt)}
-                        {item.status === "complete" && item.kind !== "docExpiring" && item.kind !== "visitor" && " · Ya atendido"}
-                        {item.status === "complete" && item.kind === "visitor" && (
-                          <span className="badge badge-soft badge-neutral badge-xs ml-1">Ya salió</span>
-                        )}
-                        {item.status === "complete" && item.kind === "docExpiring" && (
-                          <span className="badge badge-soft badge-success badge-xs ml-1">Renovado</span>
-                        )}
+                      {item.kind === "docExpiring" && (
+                        <FileClock
+                          aria-hidden="true"
+                          className={`mt-0.5 size-4 shrink-0 ${isExpired(item) ? "text-error" : "text-warning"}`}
+                        />
+                      )}
+                      {item.kind === "visitor" && <UserRound aria-hidden="true" className="text-info mt-0.5 size-4 shrink-0" />}
+                      <span className="min-w-0 flex-1">
+                        <span className={`block break-words ${item.status === "pending" ? "font-semibold" : ""}`}>{item.title}</span>
+                        <span className="text-base-content/70 block break-words text-xs">{item.message}</span>
+                        <span className="text-base-content/50 block text-xs">
+                          {relativeTime(item.createdAt)}
+                          {item.status === "complete" && item.kind !== "docExpiring" && item.kind !== "visitor" && " · Ya atendido"}
+                          {item.status === "complete" && item.kind === "visitor" && (
+                            <span className="badge badge-soft badge-neutral badge-xs ml-1">Ya salió</span>
+                          )}
+                          {item.status === "complete" && item.kind === "docExpiring" && (
+                            <span className="badge badge-soft badge-success badge-xs ml-1">Renovado</span>
+                          )}
+                        </span>
                       </span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
       </div>
     </div>

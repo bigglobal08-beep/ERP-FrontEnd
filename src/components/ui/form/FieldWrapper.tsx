@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from "react";
+import IconLabel from "../IconLabel";
 import { useErrorMode } from "./errorMode";
 import { useFieldRestriction } from "./fieldAccess";
 import InfoTip from "./InfoTip";
@@ -56,11 +57,11 @@ export default function FieldWrapper({
             {info ? (
               // El legend reparte su contenido a los lados: el ícono va pegado al texto
               <span className="inline-flex items-center gap-1">
-                {label}
+                <IconLabel>{label}</IconLabel>
                 <InfoTip text={info} />
               </span>
             ) : (
-              label
+              <IconLabel>{label}</IconLabel>
             )}
           </div>
         ) : (

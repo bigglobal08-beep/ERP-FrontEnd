@@ -27,4 +27,4 @@ export const EMPLOYEE_IMPORT_HELP =
   "Llena una fila por empleado. Obligatorios: Nombre(s), Apellidos y Fecha de ingreso. Si un empleado ya existe se omite, así que puedes subir el mismo archivo otra vez sin duplicar.";
 
 export const NO_NIP_AFTER_IMPORT =
-  "Los empleados nuevos no tienen NIP: genéralo desde su ficha con Restablecer acceso para que puedan checar y entrar.";
+  "Los empleados nuevos no tienen NIP: genéralo desde su ficha para que puedan entrar. Los que traían contraseña de checador ya pueden checar.";

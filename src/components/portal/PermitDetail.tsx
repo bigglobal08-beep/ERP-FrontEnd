@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import IconLabel from "@/components/ui/IconLabel";
 import ConditionalRender from "@/components/ui/ConditionalRender";
 import FormDialog from "@/components/ui/modal/FormDialog";
 import { formatDateTimeIn } from "@/lib/adminEmployees/attendance";
@@ -35,7 +36,7 @@ export function PermitTypeCell({ type }: { type: IPermit["type"] }) {
 export function Item({ label, children, wide = false }: { label: string; children: ReactNode; wide?: boolean }) {
   return (
     <div className={`min-w-0 ${wide ? "col-span-2 sm:col-span-4" : ""}`}>
-      <dt className="text-base-content/60 text-xs">{label}</dt>
+      <dt className="text-base-content/60 text-xs"><IconLabel>{label}</IconLabel></dt>
       <dd className="text-sm break-words">{children}</dd>
     </div>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import IconLabel from "@/components/ui/IconLabel";
 import useBranchLock from "@/hooks/useBranchLock";
 
 import Link from "next/link";
@@ -136,7 +137,7 @@ export default function PaymentForm({ initialClientId, initialInvoiceId }: { ini
     <div className="flex flex-col gap-4">
       <div className="grid gap-3 md:grid-cols-4">
         <label className="flex flex-col gap-1 text-sm md:col-span-2">
-          <span className="font-medium">Cliente *</span>
+          <span className="font-medium"><IconLabel>Cliente *</IconLabel></span>
           <select className="select select-sm w-full" value={clientId} onChange={(event) => chooseClient(event.target.value)}>
             <option value="">{clients.length ? "Elige (clientes con saldo)" : "Sin clientes con saldo"}</option>
             {clients.map((client) => (
@@ -147,11 +148,11 @@ export default function PaymentForm({ initialClientId, initialInvoiceId }: { ini
           </select>
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Fecha del pago *</span>
+          <span className="font-medium"><IconLabel>Fecha del pago *</IconLabel></span>
           <input type="date" className="input input-sm w-full" max={today()} value={paidAt} onChange={(event) => setPaidAt(event.target.value)} />
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Forma de pago *</span>
+          <span className="font-medium"><IconLabel>Forma de pago *</IconLabel></span>
           <select className="select select-sm w-full" value={paymentForm} onChange={(event) => setPaymentForm(event.target.value)}>
             {PAYMENT_FORMS.filter((item) => item.value !== "99").map((item) => (
               <option key={item.value} value={item.value}>
@@ -163,7 +164,7 @@ export default function PaymentForm({ initialClientId, initialInvoiceId }: { ini
         {(settings.enabled || usesUsd) && (
           <>
             <label className="flex flex-col gap-1 text-sm">
-              <span className="font-medium">Moneda del pago</span>
+              <span className="font-medium"><IconLabel>Moneda del pago</IconLabel></span>
               <select className="select select-sm w-full" value={currency} onChange={(event) => setCurrency(event.target.value as Currency)}>
                 <option value="MXN">MXN · Pesos</option>
                 <option value="USD">USD · Dólares</option>
@@ -171,7 +172,7 @@ export default function PaymentForm({ initialClientId, initialInvoiceId }: { ini
             </label>
             {usesUsd && (
               <label className="flex flex-col gap-1 text-sm">
-                <span className="font-medium">Tipo de cambio del pago</span>
+                <span className="font-medium"><IconLabel>Tipo de cambio del pago</IconLabel></span>
                 <input
                   type="number"
                   className="input input-sm w-full text-right"
@@ -188,11 +189,11 @@ export default function PaymentForm({ initialClientId, initialInvoiceId }: { ini
           </>
         )}
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Referencia / operación</span>
+          <span className="font-medium"><IconLabel>Referencia / operación</IconLabel></span>
           <input className="input input-sm w-full" maxLength={100} value={reference} onChange={(event) => setReference(event.target.value)} />
         </label>
         <label className="flex flex-col gap-1 text-sm md:col-span-3">
-          <span className="font-medium">Notas</span>
+          <span className="font-medium"><IconLabel>Notas</IconLabel></span>
           <input className="input input-sm w-full" maxLength={2000} value={notes} onChange={(event) => setNotes(event.target.value)} />
         </label>
       </div>

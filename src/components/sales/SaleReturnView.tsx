@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { inspectSaleReturn } from "@/app/actions/sales-actions";
+import IconLabel from "@/components/ui/IconLabel";
 import StatusHistory from "@/components/ui/history/StatusHistory";
 import FormDialog from "@/components/ui/modal/FormDialog";
 import { modalSuccess, withLoading } from "@/components/ui/modal/modal";
@@ -78,7 +79,7 @@ function InspectDialog({
           </div>
         ) : (
           <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">Cantidad *</span>
+            <span className="font-medium"><IconLabel>Cantidad *</IconLabel></span>
             <input type="number" className="input input-sm w-40" min={0} step="any" value={quantity} onChange={(event) => setQuantity(event.target.value)} />
           </label>
         )}
@@ -122,7 +123,7 @@ export default function SaleReturnView({ doc, canInspect }: { doc: IInventoryDoc
       {action && <InspectDialog doc={doc} line={action.line} mode={action.mode} onDone={() => router.refresh()} onClose={() => setAction(null)} />}
       <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
         <div>
-          <dt className="text-base-content/60">Pedido</dt>
+          <dt className="text-base-content/60"><IconLabel>Pedido</IconLabel></dt>
           <dd>
             {doc.saleOrderId ? (
               <Link href={`${SALE_ORDERS_PATH}?id=${encodeURIComponent(doc.saleOrderId)}`} className="link font-mono">
@@ -142,26 +143,26 @@ export default function SaleReturnView({ doc, canInspect }: { doc: IInventoryDoc
           </dd>
         </div>
         <div>
-          <dt className="text-base-content/60">Cliente</dt>
+          <dt className="text-base-content/60"><IconLabel>Cliente</IconLabel></dt>
           <dd>{doc.clientName ?? "-"}</dd>
         </div>
         <div>
-          <dt className="text-base-content/60">Almacén</dt>
+          <dt className="text-base-content/60"><IconLabel>Almacén</IconLabel></dt>
           <dd>
             {doc.warehouseCode} · {doc.warehouseName}
           </dd>
         </div>
         <div>
-          <dt className="text-base-content/60">Fecha</dt>
+          <dt className="text-base-content/60"><IconLabel>Fecha</IconLabel></dt>
           <dd>{doc.date}</dd>
         </div>
         <div>
-          <dt className="text-base-content/60">Recibió</dt>
+          <dt className="text-base-content/60"><IconLabel>Recibió</IconLabel></dt>
           <dd>{doc.receiver?.name ?? "-"}</dd>
         </div>
         {doc.notes && (
           <div className="sm:col-span-2 lg:col-span-3">
-            <dt className="text-base-content/60">Notas</dt>
+            <dt className="text-base-content/60"><IconLabel>Notas</IconLabel></dt>
             <dd>{doc.notes}</dd>
           </div>
         )}

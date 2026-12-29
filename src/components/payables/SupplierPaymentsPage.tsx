@@ -6,6 +6,7 @@ import ListLayout, { ListBody, STICKY_HEAD, TABLE_WRAPPER } from "@/components/u
 import ListToolbar from "@/components/ui/list/ListToolbar";
 import Pagination from "@/components/ui/list/Pagination";
 import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/PendingNavigation";
+import ResetOnLeave from "@/components/ui/form/ResetOnLeave";
 import PageTitle from "@/components/ui/PageTitle";
 import { FormSkeleton, TableSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StateMessage from "@/components/ui/StateMessage";
@@ -66,11 +67,13 @@ export default async function SupplierPaymentsPage({ searchParams }: { searchPar
       <>
         {crumbs(editing?.data ? editing.data.folio : "Programar")}
         <PageTitle title={editing?.data ? `Cambiar pago ${editing.data.folio}` : "Programar pago a proveedor"} />
-        <SupplierPaymentForm
-          payment={editing?.data ?? null}
-          initialSupplierId={isId(one("supplierId")) ? one("supplierId")! : ""}
-          initialInvoiceId={isId(one("invoiceId")) ? one("invoiceId")! : ""}
-        />
+        <ResetOnLeave>
+          <SupplierPaymentForm
+            payment={editing?.data ?? null}
+            initialSupplierId={isId(one("supplierId")) ? one("supplierId")! : ""}
+            initialInvoiceId={isId(one("invoiceId")) ? one("invoiceId")! : ""}
+          />
+        </ResetOnLeave>
       </>
     );
   }

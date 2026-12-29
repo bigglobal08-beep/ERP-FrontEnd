@@ -4,6 +4,7 @@ import { RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createDesignedDocument, updateDesignedDocument } from "@/app/actions/documentDesigner-actions";
+import IconLabel from "@/components/ui/IconLabel";
 import FormDialog from "@/components/ui/modal/FormDialog";
 import { modalConfirm, withLoading } from "@/components/ui/modal/modal";
 import {
@@ -153,7 +154,7 @@ export default function DesignerDialog({ group, draft, onClose }: { group: IDocu
       <div className="grid gap-4 text-sm lg:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-3">
           <label className="flex flex-col gap-1">
-            <span className="font-medium">Nombre *</span>
+            <span className="font-medium"><IconLabel>Nombre *</IconLabel></span>
             <input className="input input-sm w-full" maxLength={80} placeholder="Ej. Garantía de equipos" value={name} onChange={(event) => setName(event.target.value)} />
           </label>
           <label className="flex items-center gap-2">
@@ -221,7 +222,7 @@ export default function DesignerDialog({ group, draft, onClose }: { group: IDocu
                 ))}
               </div>
               <label className="flex flex-col gap-1">
-                <span className="font-medium">Pie de página</span>
+                <span className="font-medium"><IconLabel>Pie de página</IconLabel></span>
                 <input
                   className="input input-sm w-full"
                   maxLength={300}

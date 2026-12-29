@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { fetchReceivables, fetchStatement, fetchStatementEmail, sendStatement } from "@/app/actions/invoices-actions";
+import IconLabel from "@/components/ui/IconLabel";
 import DocumentEmailDialog from "@/components/ui/email/DocumentEmailDialog";
 import PageTitle from "@/components/ui/PageTitle";
 import DocumentWhatsappButton from "@/components/whatsapp/DocumentWhatsappDialog";
@@ -85,7 +86,7 @@ export default function StatementPage({ initialClientId }: { initialClientId: st
       {sending && <SendDialog clientId={clientId} from={from} to={to} onClose={() => setSending(false)} />}
       <div className="flex flex-wrap items-end gap-3 text-sm">
         <label className="flex flex-col gap-1">
-          <span className="font-medium">Cliente</span>
+          <span className="font-medium"><IconLabel>Cliente</IconLabel></span>
           <select className="select select-sm w-72" value={clientId} onChange={(event) => choose(event.target.value)}>
             <option value="">Elige (clientes con saldo)</option>
             {options.map((client) => (
@@ -97,11 +98,11 @@ export default function StatementPage({ initialClientId }: { initialClientId: st
           </select>
         </label>
         <label className="flex flex-col gap-1">
-          <span className="font-medium">Desde</span>
+          <span className="font-medium"><IconLabel>Desde</IconLabel></span>
           <input type="date" className="input input-sm" value={from} onChange={(event) => setFrom(event.target.value)} />
         </label>
         <label className="flex flex-col gap-1">
-          <span className="font-medium">Hasta</span>
+          <span className="font-medium"><IconLabel>Hasta</IconLabel></span>
           <input type="date" className="input input-sm" max={today()} value={to} onChange={(event) => setTo(event.target.value)} />
         </label>
         <div className="flex-1" />

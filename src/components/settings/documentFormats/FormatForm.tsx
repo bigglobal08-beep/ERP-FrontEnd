@@ -3,6 +3,7 @@
 import { Eye } from "lucide-react";
 import { useEffect, useState } from "react";
 import { saveDocumentFormat } from "@/app/actions/documentFormats-actions";
+import IconLabel from "@/components/ui/IconLabel";
 import { modalConfirm, modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import { FORMAT_PREVIEW_PATH, type IDocumentFormat, type IDocumentFormats } from "@/lib/documentFormats/interface";
 
@@ -74,7 +75,7 @@ export default function FormatForm({
           </div>
         </fieldset>
         <label className="flex flex-col gap-1">
-          <span className="font-medium">Condiciones</span>
+          <span className="font-medium"><IconLabel>Condiciones</IconLabel></span>
           <textarea
             className="textarea w-full"
             rows={6}
@@ -86,7 +87,7 @@ export default function FormatForm({
           <span className="text-base-content/60 text-xs">Van después de los totales y las notas. Vacío: no salen.</span>
         </label>
         <label className="flex flex-col gap-1">
-          <span className="font-medium">Pie de página</span>
+          <span className="font-medium"><IconLabel>Pie de página</IconLabel></span>
           <input className="input input-sm w-full" maxLength={limits.footer} value={value.footer} onChange={(event) => setValue({ ...value, footer: event.target.value })} />
         </label>
         {error && (

@@ -1,5 +1,6 @@
 "use client";
 
+import IconLabel from "@/components/ui/IconLabel";
 import useBranchLock from "@/hooks/useBranchLock";
 
 import { useRouter } from "next/navigation";
@@ -126,7 +127,7 @@ export default function SupplierPaymentForm({
       )}
       <div className="grid gap-3 md:grid-cols-4">
         <label className="flex flex-col gap-1 text-sm md:col-span-2">
-          <span className="font-medium">Proveedor *</span>
+          <span className="font-medium"><IconLabel>Proveedor *</IconLabel></span>
           <select className="select select-sm w-full" value={supplierId} disabled={!!payment} onChange={(event) => chooseSupplier(event.target.value)}>
             <option value="">{suppliers.length ? "Elige (proveedores con saldo)" : "Sin proveedores con saldo"}</option>
             {suppliers.map((supplier) => (
@@ -140,11 +141,11 @@ export default function SupplierPaymentForm({
           </select>
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Pagar el día *</span>
+          <span className="font-medium"><IconLabel>Pagar el día *</IconLabel></span>
           <input type="date" className="input input-sm w-full" value={scheduledDate} onChange={(event) => setScheduledDate(event.target.value)} />
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Forma de pago *</span>
+          <span className="font-medium"><IconLabel>Forma de pago *</IconLabel></span>
           <select className="select select-sm w-full" value={paymentForm} onChange={(event) => setPaymentForm(event.target.value)}>
             {PAYMENT_FORMS.filter((item) => item.value !== "99").map((item) => (
               <option key={item.value} value={item.value}>
@@ -154,14 +155,14 @@ export default function SupplierPaymentForm({
           </select>
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Moneda del pago</span>
+          <span className="font-medium"><IconLabel>Moneda del pago</IconLabel></span>
           <select className="select select-sm w-full" value={currency} onChange={(event) => setCurrency(event.target.value as Currency)}>
             <option value="MXN">MXN · Pesos</option>
             <option value="USD">USD · Dólares</option>
           </select>
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Cuenta de donde sale</span>
+          <span className="font-medium"><IconLabel>Cuenta de donde sale</IconLabel></span>
           <input
             className="input input-sm w-full"
             maxLength={120}
@@ -171,11 +172,11 @@ export default function SupplierPaymentForm({
           />
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Referencia</span>
+          <span className="font-medium"><IconLabel>Referencia</IconLabel></span>
           <input className="input input-sm w-full" maxLength={120} value={reference} onChange={(event) => setReference(event.target.value)} />
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Notas</span>
+          <span className="font-medium"><IconLabel>Notas</IconLabel></span>
           <input className="input input-sm w-full" maxLength={1000} value={notes} onChange={(event) => setNotes(event.target.value)} />
         </label>
       </div>

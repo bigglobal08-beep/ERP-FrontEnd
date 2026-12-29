@@ -90,9 +90,17 @@ export interface WhatsappEventInput {
 }
 
 export interface IWhatsappVariable {
+  /** Puede llevar punto ("empleado.apellido"). Se inserta tal cual: {empleado.apellido} */
   key: string;
+  /** Nombre completo: "Apellido (Empleado de la incidencia)". */
   label: string;
+  /** Nombre corto, para mostrarlo dentro de su origen: "Apellido". */
+  name: string;
+  /** De dónde sale: "Empleado de la incidencia", "Vacaciones", "Cliente"... */
+  source: string;
   example: string;
+  /** Únicos avisos que tienen el dato (IWhatsappEvent.event); null = todos los de su tipo. */
+  events: string[] | null;
 }
 
 export interface IWhatsappKindInfo {

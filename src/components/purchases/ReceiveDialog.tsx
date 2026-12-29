@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import IconLabel from "@/components/ui/IconLabel";
 import FormDialog from "@/components/ui/modal/FormDialog";
 import type { IPurchaseOrder, ReceiveInput } from "@/lib/purchases/interface";
 
@@ -164,7 +165,7 @@ export default function ReceiveDialog({
         <p className="text-base-content/60 text-sm">Recibió: queda registrado a tu nombre.</p>
         {order.currency === "USD" && (
           <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">Tipo de cambio del día *</span>
+            <span className="font-medium"><IconLabel>Tipo de cambio del día *</IconLabel></span>
             <input
               type="number"
               className="input input-sm w-full"

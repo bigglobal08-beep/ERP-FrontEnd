@@ -179,6 +179,16 @@ const employeeAddressSchema = z.object({
   country: optionalText("País", 80),
 });
 
+const CHECKER_PASSWORD_PATTERN = /^\d{4,8}$/;
+const CHECKER_PASSWORD_MESSAGE = "La contraseña de checador debe tener de 4 a 8 dígitos";
+
+/** Capturar o cambiar la contraseña de checador desde la ficha. */
+export const checkerPasswordSchema = z.object({
+  checkerPassword: z.string().trim().regex(CHECKER_PASSWORD_PATTERN, CHECKER_PASSWORD_MESSAGE),
+});
+
+export type CheckerPasswordSchemaType = z.output<typeof checkerPasswordSchema>;
+
 export const employeeSchema = z
   .object({
     // Vacío = el siguiente disponible
@@ -187,6 +197,11 @@ export const employeeSchema = z
       .trim()
       .refine((value) => value === "" || /^\d{1,9}$/.test(value), "El número de empleado debe tener de 1 a 9 dígitos")
       .refine((value) => value === "" || Number(value) >= 1, "El número de empleado debe ser mayor a 0"),
+    // Solo en el alta (en la ficha se cambia con su botón). Vacía = checa con su NIP
+    checkerPassword: z
+      .string()
+      .trim()
+      .refine((value) => value === "" || CHECKER_PASSWORD_PATTERN.test(value), CHECKER_PASSWORD_MESSAGE),
     firstName: z.string().trim().min(1, "Captura el nombre").max(80, "Nombre: máximo 80 caracteres"),
     lastName: z.string().trim().min(1, "Captura los apellidos").max(80, "Apellidos: máximo 80 caracteres"),
     email: optionalEmail("Correo personal", "Ingresa un correo personal válido"),
@@ -275,6 +290,7 @@ const toAddressValues = (address?: IEmployeeAddress | null): z.input<typeof empl
 
 export const toEmployeeValues = (employee?: IEmployee | null, access: Record<string, string> = {}): EmployeeSchemaInput => ({
   employeeNumber: employee?.employeeNumber != null ? String(employee.employeeNumber) : "",
+  checkerPassword: "",
   firstName: employee?.firstName ?? (employee && access.firstName === "hidden" ? HIDDEN_FILLERS.firstName : ""),
   lastName: employee?.lastName ?? (employee && access.lastName === "hidden" ? HIDDEN_FILLERS.lastName : ""),
   email: employee?.email ?? "",
@@ -344,6 +360,7 @@ function toAddressInput({ country, ...parts }: z.output<typeof employeeAddressSc
 
 export const toEmployeeInput = (values: EmployeeSchemaType): EmployeeInput => ({
   ...(values.employeeNumber ? { employeeNumber: Number(values.employeeNumber) } : {}),
+  ...(values.checkerPassword ? { checkerPassword: values.checkerPassword } : {}),
   firstName: values.firstName,
   lastName: values.lastName,
   email: orNull(values.email),

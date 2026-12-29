@@ -25,6 +25,7 @@ import StockByProductList from "@/components/inventory/StockByProductList";
 import StockList from "@/components/inventory/StockList";
 import LoadingPage from "@/components/ui/LoadingPage";
 import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/PendingNavigation";
+import ResetOnLeave from "@/components/ui/form/ResetOnLeave";
 import PageTitle from "@/components/ui/PageTitle";
 import { FormSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StateMessage from "@/components/ui/StateMessage";
@@ -143,17 +144,19 @@ async function InventoryView({ searchParams }: { searchParams: Promise<RawSearch
       <>
         <Breadcrumbs current={title} />
         <PageTitle title={title} />
-        <InventoryDocumentForm
-          key={`new-${type}`}
-          type={type}
-          warehouses={warehouses}
-          canCreate
-          canUpdate={access.update}
-          canCancel={access.delete}
-          can={can}
-          captureCosts={captureCosts}
-          myBranchIds={user.role === "owner" ? null : user.branchIds}
-        />
+        <ResetOnLeave>
+          <InventoryDocumentForm
+            key={`new-${type}`}
+            type={type}
+            warehouses={warehouses}
+            canCreate
+            canUpdate={access.update}
+            canCancel={access.delete}
+            can={can}
+            captureCosts={captureCosts}
+            myBranchIds={user.role === "owner" ? null : user.branchIds}
+          />
+        </ResetOnLeave>
       </>
     );
   }
@@ -189,7 +192,9 @@ async function InventoryView({ searchParams }: { searchParams: Promise<RawSearch
       <>
         <Breadcrumbs current="Nuevo conteo" tab="counts" />
         <PageTitle title="Nuevo conteo" />
-        <CountStartForm warehouses={myWarehouses} canInitial={can.createInitial} />
+        <ResetOnLeave>
+          <CountStartForm warehouses={myWarehouses} canInitial={can.createInitial} />
+        </ResetOnLeave>
       </>
     );
   }

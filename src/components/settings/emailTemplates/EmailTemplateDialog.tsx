@@ -4,6 +4,7 @@ import { Send } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createEmailTemplate, previewEmailTemplate, sendEmailTemplateTest, updateEmailTemplate } from "@/app/actions/emailTemplates-actions";
+import IconLabel from "@/components/ui/IconLabel";
 import FormDialog from "@/components/ui/modal/FormDialog";
 import { modalConfirm, modalPrompt, modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import type { IEmailTemplateGroup } from "@/lib/emailTemplates/interface";
@@ -105,11 +106,11 @@ export default function EmailTemplateDialog({ group, draft, userEmail, onClose }
       <div className="grid gap-4 text-sm lg:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-3">
           <label className="flex flex-col gap-1">
-            <span className="font-medium">Nombre *</span>
+            <span className="font-medium"><IconLabel>Nombre *</IconLabel></span>
             <input className="input input-sm w-full" maxLength={80} placeholder="Ej. Cliente frecuente" value={value.name} onChange={(event) => setValue({ ...value, name: event.target.value })} />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="font-medium">Asunto *</span>
+            <span className="font-medium"><IconLabel>Asunto *</IconLabel></span>
             <input
               ref={subjectRef}
               className="input input-sm w-full"
@@ -120,7 +121,7 @@ export default function EmailTemplateDialog({ group, draft, userEmail, onClose }
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="font-medium">Mensaje *</span>
+            <span className="font-medium"><IconLabel>Mensaje *</IconLabel></span>
             <textarea
               ref={bodyRef}
               className="textarea w-full"

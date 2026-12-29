@@ -1,5 +1,6 @@
 "use client";
 
+import IconLabel from "@/components/ui/IconLabel";
 import useBranchLock from "@/hooks/useBranchLock";
 
 import { FileUp } from "lucide-react";
@@ -93,16 +94,16 @@ export default function SupplierInvoiceUpload({
       {peek && (
         <div className="bg-base-200 rounded-box grid gap-1 p-3 text-sm md:grid-cols-3">
           <div>
-            <div className="text-base-content/60 text-xs">Emisor</div>
+            <div className="text-base-content/60 text-xs"><IconLabel>Emisor</IconLabel></div>
             <div className="font-medium">{peek.issuerName ?? "-"}</div>
             <div className="font-mono text-xs">{peek.issuerRfc}</div>
           </div>
           <div>
-            <div className="text-base-content/60 text-xs">Tipo</div>
+            <div className="text-base-content/60 text-xs"><IconLabel>Tipo</IconLabel></div>
             <div>{peek.type === "E" ? "Nota de crédito (E)" : "Factura (I)"}</div>
           </div>
           <div>
-            <div className="text-base-content/60 text-xs">Total</div>
+            <div className="text-base-content/60 text-xs"><IconLabel>Total</IconLabel></div>
             <div className="font-semibold tabular-nums">{peek.total !== null ? currencyText(peek.total, peek.currency ?? "MXN") : "-"}</div>
           </div>
         </div>
@@ -126,7 +127,7 @@ export default function SupplierInvoiceUpload({
             </p>
           ) : (
             <label className="flex flex-col gap-1 text-sm">
-              <span className="font-medium">Categoría del gasto *</span>
+              <span className="font-medium"><IconLabel>Categoría del gasto *</IconLabel></span>
               <input
                 className="input input-sm w-full md:w-80"
                 list="expense-categories"
@@ -148,7 +149,7 @@ export default function SupplierInvoiceUpload({
       <div className="grid gap-3 md:grid-cols-3">
         {kind === "invoice" && !(mode === "orders" && orderIds.length) && branches.length > 1 && (
           <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">Sucursal</span>
+            <span className="font-medium"><IconLabel>Sucursal</IconLabel></span>
             <select className="select select-sm w-full" value={branchId} onChange={(event) => setBranchId(event.target.value)}>
               {branches.map((branch) => (
                 <option key={branch.id} value={branch.id}>
@@ -159,7 +160,7 @@ export default function SupplierInvoiceUpload({
           </label>
         )}
         <label className="flex flex-col gap-1 text-sm md:col-span-2">
-          <span className="font-medium">Notas</span>
+          <span className="font-medium"><IconLabel>Notas</IconLabel></span>
           <input className="input input-sm w-full" maxLength={1000} value={notes} onChange={(event) => setNotes(event.target.value)} />
         </label>
       </div>

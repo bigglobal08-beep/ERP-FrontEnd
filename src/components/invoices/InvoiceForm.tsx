@@ -1,5 +1,6 @@
 "use client";
 
+import IconLabel from "@/components/ui/IconLabel";
 import useBranchLock from "@/hooks/useBranchLock";
 
 import { useRouter } from "next/navigation";
@@ -173,7 +174,7 @@ export default function InvoiceForm({ invoice }: { invoice: IInvoice | null }) {
     <div className="flex flex-col gap-4">
       <div className="grid gap-3 md:grid-cols-4">
         <label className="flex flex-col gap-1 text-sm md:col-span-2">
-          <span className="font-medium">Cliente *</span>
+          <span className="font-medium"><IconLabel>Cliente *</IconLabel></span>
           <select className="select select-sm w-full" value={clientId} disabled={!!invoice} onChange={(event) => chooseClient(event.target.value)}>
             <option value="">{clients.length ? "Elige (con algo entregado por facturar)" : "Sin clientes por facturar"}</option>
             {clients.map((client) => (
@@ -185,7 +186,7 @@ export default function InvoiceForm({ invoice }: { invoice: IInvoice | null }) {
           </select>
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Método de pago</span>
+          <span className="font-medium"><IconLabel>Método de pago</IconLabel></span>
           <select
             className="select select-sm w-full"
             value={paymentMethod}
@@ -201,7 +202,7 @@ export default function InvoiceForm({ invoice }: { invoice: IInvoice | null }) {
           </select>
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Forma de pago</span>
+          <span className="font-medium"><IconLabel>Forma de pago</IconLabel></span>
           <select
             className="select select-sm w-full"
             value={paymentForm}
@@ -217,7 +218,7 @@ export default function InvoiceForm({ invoice }: { invoice: IInvoice | null }) {
           </select>
         </label>
         <label className="flex flex-col gap-1 text-sm md:col-span-2">
-          <span className="font-medium">Uso del CFDI</span>
+          <span className="font-medium"><IconLabel>Uso del CFDI</IconLabel></span>
           <select className="select select-sm w-full" value={cfdiUse} onChange={(event) => setCfdiUse(event.target.value)}>
             {CFDI_USES.map((item) => (
               <option key={item.value} value={item.value}>
@@ -227,7 +228,7 @@ export default function InvoiceForm({ invoice }: { invoice: IInvoice | null }) {
           </select>
         </label>
         <label className="flex flex-col gap-1 text-sm md:col-span-2">
-          <span className="font-medium">Notas</span>
+          <span className="font-medium"><IconLabel>Notas</IconLabel></span>
           <input className="input input-sm w-full" maxLength={2000} value={notes} onChange={(event) => setNotes(event.target.value)} />
         </label>
       </div>
@@ -235,7 +236,7 @@ export default function InvoiceForm({ invoice }: { invoice: IInvoice | null }) {
       {clientId && (
         <div className="flex flex-wrap items-end gap-2 text-sm">
           <label className="flex flex-col gap-1">
-            <span className="font-medium">Venta de mostrador (opcional)</span>
+            <span className="font-medium"><IconLabel>Venta de mostrador (opcional)</IconLabel></span>
             <input
               className="input input-sm w-56 font-mono"
               placeholder="Folio del pedido"

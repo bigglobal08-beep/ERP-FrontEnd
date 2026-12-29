@@ -2,6 +2,7 @@
 
 import { Download, FileText } from "lucide-react";
 import { useEffect, useState } from "react";
+import IconLabel from "@/components/ui/IconLabel";
 import { FieldInput } from "@/components/settings/documentDesigner/FieldsEditor";
 import FormDialog from "@/components/ui/modal/FormDialog";
 import { withLoading } from "@/components/ui/modal/modal";
@@ -33,7 +34,7 @@ function GenerateDialog({ source, id, documents, onClose }: { source: DocumentSo
       ) : (
         <div className="flex flex-col gap-3 text-sm">
           <label className="flex flex-col gap-1">
-            <span className="font-medium">Documento</span>
+            <span className="font-medium"><IconLabel>Documento</IconLabel></span>
             <select
               className="select select-sm w-full"
               value={selected.id}

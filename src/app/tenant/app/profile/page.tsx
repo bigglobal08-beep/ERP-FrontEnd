@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { changeEmployeePassword, changeTenantPassword, removeTenantPhoto, saveTenantPhoto } from "@/app/actions/tenantAuth-actions";
+import IconLabel from "@/components/ui/IconLabel";
 import EmployeePasswordForm from "@/components/employeeSelf/EmployeePasswordForm";
 import ConditionalRender from "@/components/ui/ConditionalRender";
 import ChangePasswordForm from "@/components/profile/ChangePasswordForm";
@@ -16,7 +17,7 @@ const roleLabels = { owner: "Propietario", user: "Usuario" } as const;
 
 const Item = ({ label, children }: { label: string; children: ReactNode }) => (
   <div className="min-w-0">
-    <dt className="text-base-content/60 text-xs">{label}</dt>
+    <dt className="text-base-content/60 text-xs"><IconLabel>{label}</IconLabel></dt>
     <dd className="font-medium break-words">{children}</dd>
   </div>
 );
@@ -41,7 +42,7 @@ function EmployeeProfile({ employee, photoUrl }: { employee: IEmployeeSelf; phot
             <h3 className="mb-1 font-semibold">Contraseña</h3>
             <p className="text-base-content/70 mb-3 text-sm">
               Hoy entras con tu NIP. Crea una contraseña para entrar con tu número de empleado y tu contraseña. Tu NIP
-              seguirá sirviendo para checar.
+              seguirá sirviendo para firmar.
             </p>
             <EmployeePasswordForm />
           </>
@@ -66,22 +67,22 @@ async function TenantProfileView() {
       <ProfilePhoto name={user.name} photoUrl={photoUrl} saveAction={saveTenantPhoto} removeAction={removeTenantPhoto} />
       <dl className="mb-8 grid gap-4 sm:grid-cols-3">
         <div className="min-w-0">
-          <dt className="text-base-content/60 text-xs">Correo</dt>
+          <dt className="text-base-content/60 text-xs"><IconLabel>Correo</IconLabel></dt>
           <dd className="font-medium break-words">{user.email}</dd>
         </div>
         <div>
-          <dt className="text-base-content/60 text-xs">Estatus</dt>
+          <dt className="text-base-content/60 text-xs"><IconLabel>Estatus</IconLabel></dt>
           <dd>
             <StatusBadge active={user.active} />
           </dd>
         </div>
         <div>
-          <dt className="text-base-content/60 text-xs">Rol</dt>
+          <dt className="text-base-content/60 text-xs"><IconLabel>Rol</IconLabel></dt>
           <dd className="font-medium">{roleLabels[user.role] ?? user.role}</dd>
         </div>
         <ConditionalRender cond={!!employee}>
           <div className="min-w-0 sm:col-span-3">
-            <dt className="text-base-content/60 text-xs">Empleado ligado</dt>
+            <dt className="text-base-content/60 text-xs"><IconLabel>Empleado ligado</IconLabel></dt>
             <dd className="font-medium break-words">
               {employee && [`#${employee.employeeNumber} ${employee.fullName}`, employee.position?.name].filter(Boolean).join(" · ")}
             </dd>
