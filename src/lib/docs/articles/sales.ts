@@ -493,6 +493,10 @@ export const SALES_DOCS: IDocArticle[] = [
         a: "Pide que te liguen como chofer: en Flota › Choferes, campo «Usuario del ERP».",
       },
       {
+        q: "¿Cómo encuentro una visita?",
+        a: "Busca por cliente, domicilio, folio o producto, o filtra por estado, por entregar o recoger y por tipo.",
+      },
+      {
         q: "¿Cómo registro el kilometraje?",
         a: "En «Kilometraje de hoy»: lo que marca el odómetro al salir y, al terminar, el final.",
       },
