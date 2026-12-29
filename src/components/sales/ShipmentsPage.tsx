@@ -7,6 +7,7 @@ import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/P
 import { TableSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import Pagination from "@/components/ui/list/Pagination";
 import DocumentGenerator from "@/components/ui/documents/DocumentGenerator";
+import LogisticsTrail from "@/components/logistics/LogisticsTrail";
 import PageTitle from "@/components/ui/PageTitle";
 import StateMessage from "@/components/ui/StateMessage";
 import { parseListOrder, parseListParams, type RawSearchParams } from "@/lib/listParams";
@@ -83,6 +84,7 @@ export default async function ShipmentsPage({ searchParams }: { searchParams: Pr
         {shipment.shippingMethod?.kind === "own_delivery" && (shipment.status === "picked" || shipment.status === "checked") && (
           <WaybillCoverageBox source="shipment" id={shipment.id} canCreateTrip={!!moduleAccess(user, FLEET_TRIPS_PERMISSION).create} />
         )}
+        <LogisticsTrail kind="shipment" id={shipment.id} />
         <ShipmentView key={shipment.updatedAt} shipment={shipment} can={can} />
       </>
     );

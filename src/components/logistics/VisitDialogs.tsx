@@ -2,8 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
+import { FormProvider, useForm, useWatch } from "react-hook-form";
 import toast from "react-hot-toast";
 import { createVisit, moveVisit, updateVisit } from "@/app/actions/logistics-actions";
+import FieldMany2one, { type Many2oneOption } from "@/components/ui/form/FieldMany2one";
 import FormDialog from "@/components/ui/modal/FormDialog";
 import { withLoading } from "@/components/ui/modal/modal";
 import type { ActionResponse } from "@/lib/definitions";
@@ -209,6 +211,8 @@ function VisitForm({
   );
 }
 
+type Resources = { driverId: string | null; vehicleId: string | null };
+
 function ScheduleDialog({ visit, options, onSave, onClose }: { visit: IVisit; options: ILogisticsOptions; onSave: (body: Record<string, string | null>) => Promise<string | null>; onClose: () => void }) {
   const [today] = useState(todayMx);
   const initialDate = visit.scheduledDate && visit.scheduledDate >= today && visit.status === "scheduled" ? visit.scheduledDate : today;
@@ -216,14 +220,24 @@ function ScheduleDialog({ visit, options, onSave, onClose }: { visit: IVisit; op
     scheduledDate: initialDate,
     timeFrom: visit.timeFrom ?? "",
     timeTo: visit.timeTo ?? "",
-    driverId: visit.driver?.id ?? "",
-    vehicleId: visit.vehicle?.id ?? "",
-    vehicle: visit.vehicle && !visit.vehicle.id ? visit.vehicle.label : "",
     priority: visit.priority,
     notes: visit.notes ?? "",
     reason: "",
   });
   const set = (part: Partial<typeof values>) => setValues((current) => ({ ...current, ...part }));
+  // Con Flota, choferes y vehículos son los registrados ahí. Uno anterior que ya no está disponible se vuelve a elegir
+  const drivers: Many2oneOption[] = options.drivers.map((driver) => ({ value: driver.id, label: driver.name, hint: driver.detail ?? undefined }));
+  const vehicles: Many2oneOption[] = options.vehicles.map((vehicle) => ({ value: vehicle.id, label: vehicle.label }));
+  const currentDriver = (options.fleet ? visit.driver?.fleetId : visit.driver?.id) ?? null;
+  const currentVehicle = (options.fleet ? visit.vehicle?.id : visit.vehicle?.label) ?? null;
+  const resources = useForm<Resources>({
+    defaultValues: {
+      driverId: drivers.some((driver) => driver.value === currentDriver) ? currentDriver : null,
+      vehicleId: options.fleet && !vehicles.some((vehicle) => vehicle.value === currentVehicle) ? null : currentVehicle,
+    },
+  });
+  const driverId = useWatch({ control: resources.control, name: "driverId" });
+  const chosen = options.drivers.find((driver) => driver.id === driverId);
   const moved =
     visit.status === "scheduled" &&
     (values.scheduledDate !== visit.scheduledDate || values.timeFrom !== (visit.timeFrom ?? "") || values.timeTo !== (visit.timeTo ?? ""));
@@ -231,7 +245,14 @@ function ScheduleDialog({ visit, options, onSave, onClose }: { visit: IVisit; op
     if (!values.scheduledDate) return "Elige la fecha.";
     if (values.timeFrom && values.timeTo && values.timeTo <= values.timeFrom) return "La hora final debe ser después de la inicial.";
     if (moved && values.reason.trim().length < 3) return "Escribe por qué se reprograma.";
-    return onSave(values);
+    const picked = resources.getValues();
+    return onSave({
+      ...values,
+      driverId: picked.driverId || null,
+      // Sin Flota, el vehículo es texto
+      vehicleId: options.fleet ? picked.vehicleId || null : null,
+      vehicle: options.fleet ? null : picked.vehicleId || null,
+    });
   };
   return (
     <FormDialog title={`${visit.status === "pending" ? "Programar" : "Reprogramar"} ${visit.folio}`} onClose={onClose}>
@@ -257,35 +278,37 @@ function ScheduleDialog({ visit, options, onSave, onClose }: { visit: IVisit; op
             <input type="time" className="input input-sm w-full" value={values.timeTo} onChange={(event) => set({ timeTo: event.target.value })} />
           </Field>
         </div>
-        <Field label="Chofer">
-          <select className="select select-sm w-full" value={values.driverId} onChange={(event) => set({ driverId: event.target.value })}>
-            <option value="">Sin asignar</option>
-            {/* Quien ya la tenía, aunque ya no esté en la lista de la sucursal */}
-            {visit.driver?.id && !options.drivers.some((driver) => driver.id === visit.driver?.id) && <option value={visit.driver.id}>{visit.driver.name}</option>}
-            {options.drivers.map((driver) => (
-              <option key={driver.id} value={driver.id}>
-                {driver.name}
-                {driver.position ? ` · ${driver.position}` : ""}
-              </option>
-            ))}
-          </select>
-        </Field>
+        <FormProvider {...resources}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <FieldMany2one<Resources>
+              name="vehicleId"
+              label="Vehículo"
+              options={vehicles}
+              allowClear
+              allowCreate={!options.fleet}
+              placeholder={options.fleet ? "Buscar en Flota" : "Ej. NP300 blanca"}
+              hint={options.fleet && !options.vehicles.length ? "No hay vehículos activos en Flota" : undefined}
+              // Propone al chofer habitual si aún no hay uno
+              onChange={(value, form) => {
+                const usual = options.vehicles.find((vehicle) => vehicle.id === value)?.driverId;
+                if (usual && !form.getValues("driverId") && drivers.some((driver) => driver.value === usual)) form.setValue("driverId", usual);
+              }}
+            />
+            <FieldMany2one<Resources>
+              name="driverId"
+              label="Chofer"
+              options={drivers}
+              hintInListOnly
+              allowClear
+              placeholder={options.fleet ? "Buscar en Flota" : "Buscar usuario"}
+              hint={options.fleet && !options.drivers.length ? "No hay choferes activos en Flota" : undefined}
+            />
+          </div>
+        </FormProvider>
+        {chosen && !chosen.hasUser && (
+          <p role="note" className="alert alert-warning alert-soft py-2 text-sm">{`${chosen.name} no está ligado a un usuario del ERP: no la verá en Mis entregas. Se liga en Flota › Choferes.`}</p>
+        )}
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Vehículo">
-            {/* Con Flota pero sin vehículos dados de alta, se escribe */}
-            {options.vehicles.length > 0 ? (
-              <select className="select select-sm w-full" value={values.vehicleId} onChange={(event) => set({ vehicleId: event.target.value, vehicle: "" })}>
-                <option value="">{values.vehicle || "Sin asignar"}</option>
-                {options.vehicles.map((vehicle) => (
-                  <option key={vehicle.id} value={vehicle.id}>
-                    {vehicle.label}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <input className="input input-sm w-full" maxLength={120} value={values.vehicle} placeholder="Ej. NP300 blanca" onChange={(event) => set({ vehicle: event.target.value })} />
-            )}
-          </Field>
           <PrioritySelect value={values.priority} onChange={(priority) => set({ priority })} />
         </div>
         <Field label="Notas para el chofer">

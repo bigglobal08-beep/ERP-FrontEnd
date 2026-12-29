@@ -87,6 +87,17 @@ export interface IDriver extends IFleetBase {
   phone: string | null;
   email?: string | null;
   external: boolean;
+  /** Usuario del ERP con el que entra a Mis entregas (Logística). */
+  userId?: string | null;
+  userName?: string | null;
+}
+
+/** Usuario que se puede ligar a un chofer; driver = el que ya lo tiene. */
+export interface IDriverUser {
+  id: string;
+  name: string;
+  email: string;
+  driver: { id: string; name: string } | null;
 }
 
 export type IFleetRecord = IVehicle | ITrailer | IDriver;

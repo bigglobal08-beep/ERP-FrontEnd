@@ -4,9 +4,31 @@ Front del ERP multiempresa: panel del administrador (`admin.<BASE_DOMAIN>`) y ap
 
 ## Estado actual y pendientes
 
-Actualizado: **28/12/2026**.
+Actualizado: **29/12/2026**.
 
-**Criterio de lectura:** este resumen reúne el estado vigente al cierre del 28/12/2026. Las entradas de la bitácora conservan el historial; sus listas antiguas pueden mencionar como pendientes funciones implementadas después. Implementado no significa validado en navegador, con servicios reales o desplegado.
+**Criterio de lectura:** este resumen reúne el estado vigente al cierre del 29/12/2026. Las entradas de la bitácora conservan el historial; sus listas antiguas pueden mencionar como pendientes funciones implementadas después. Implementado no significa validado en navegador, con servicios reales o desplegado.
+
+### Progreso 29/12/2026
+
+- [x] **Logística completa** (Ventas › Logística), en cuatro etapas: tablero con Envíos y Recolecciones, órdenes de compra y devoluciones que recogemos, pantalla del chofer con foto, firma y ubicación, indicadores y aviso al cliente. Probada en navegador; cámara, firma y ubicación, también en un celular.
+- [x] **Observaciones del comité a Logística**, probadas en globalbig:
+  - [x] El pedido, el envío y la orden de compra muestran el recorrido completo de su entrega; las listas dicen su estado.
+  - [x] Bitácora por chofer y día: envíos, recolecciones, mandaditos, primera salida, última entrega y kilómetros, con Excel. Los kilómetros salen del odómetro, no de GPS.
+  - [x] Las tarjetas ya no listan productos: se abren en un modal.
+  - [x] Con Flota contratada, al programar solo salen sus vehículos y choferes activos.
+  - [x] Cada chofer de Flota se liga a un usuario del ERP, y con eso ve lo suyo en Mis entregas.
+- [x] **Mis entregas**: buscador y filtros por estado, por entregar o recoger y por tipo (solo front). Revisado con datos de ejemplo.
+- [x] El diseñador visual de formatos y el QR de la Carta Porte ya están en `staging`.
+
+**Validación:** `tsc` en ambos repos y ESLint del front; el desarrollador corrió `npm test` y subió las observaciones del comité (back `40ca3be`, front `ec42020`). **El buscador de Mis entregas es posterior: falta su commit.**
+
+**Retomar aquí (30/12)**
+
+- [ ] Commit del front: `feat: buscador y filtros en Mis entregas`, y probarlo en globalbig con el build nuevo.
+- [ ] Recibir lo que diga el comité del módulo «Almacenaje a terceros» (ver su sección).
+- [ ] Probar lo que faltó de Logística: el recorrido desde la ficha de un envío, programar en una empresa sin Flota, el aviso por correo al cliente y que quede la ubicación de la salida (en la prueba del celular solo quedó la del cierre).
+
+**Fecha de salida:** el 04/01/2027 probablemente se pospone; el SAT sigue sin entregar los certificados.
 
 ### Progreso 28/12/2026
 
@@ -75,6 +97,7 @@ El diseñador se validó aparte: revisión en navegador con documentos reales (l
 - [ ] En producción: emisor, CSD y nombre del remitente reales en cada empresa; en pruebas salen los del SAT y «Globalbigtest».
 - [ ] Preparar la plantilla de productos y la de precios cuando el archivo esté en `erpgama/productos`.
 - [ ] Quitar `ERP-Backend/_to_delete` del repositorio.
+- [ ] **«El ERP explicado»** (se genera cuando el desarrollador lo pida): recorrido tipo tutorial por módulo, conexiones entre módulos, qué es configurable y guion de 10 minutos para el comité.
 
 **Comité**
 
@@ -87,14 +110,9 @@ El diseñador se validó aparte: revisión en navegador con documentos reales (l
 - [ ] No definir `ALLOW_SIMULATED_STAMP` en producción (ver la bitácora del 28/12).
 - [ ] Base de producción propia, respaldos con restauración probada y servidor; «Olvidé mi contraseña» en GI Administración.
 
-### Diseñador visual de formatos (rama `alex`)
+### Diseñador visual de formatos
 
-Terminado el 28/12/2026 en Ajustes › Formatos de documentos › Diseñador; se une a `staging` después del arranque. Complementa a los documentos propios por bloques (contratos, pagarés), no los reemplaza. El complemento de pago y el estado de cuenta siguen con el formato del sistema.
-
-**Retomar aquí (29/12)**
-
-- [ ] Decidir si el QR de la Carta Porte pasa solo a `staging` antes de la salida (hace falta si Carta Porte entra en el piloto).
-- [ ] Decidir qué sigue en la rama `alex`: Logística (ver su sección) u otro módulo.
+Terminado el 28/12/2026 en Ajustes › Formatos de documentos › Diseñador; ya está en `staging`. Complementa a los documentos propios por bloques (contratos, pagarés), no los reemplaza. El complemento de pago y el estado de cuenta siguen con el formato del sistema.
 
 **Falta validar**
 
@@ -124,18 +142,36 @@ Terminado el 28/12/2026 en Ajustes › Formatos de documentos › Diseñador; se
 
 **Decidido el 22/12:** enviar una cotización u orden por correo no cambia su estado; «Marcar como enviada» sigue aparte. Son dos acciones de permisos distintas (`email` y `send`).
 
-### Pendiente: Logística (monitor de entregas y recolecciones)
+### Logística (entregas y recolecciones)
 
-Alcance y propuestas aceptadas el 23/12/2026; **pospuesto** para dar prioridad a la salida a producción. Nada programado.
+Terminada el 29/12/2026 en Ventas › Logística y Ventas › Mis entregas. No duplica nada: entregar un pedido hace lo mismo que Surtido y envíos, y recoger con un proveedor no mete mercancía, eso sigue en «Recibir» de Compras.
 
-- **Dónde**: «Logística» dentro de Ventas, con permisos propios (se puede entrar sin ver precios ni cotizaciones).
-- **Dos canales**: **Envíos** (pedidos de clientes y traspasos entre sucursales, que aparecen solos; paquetería interna y mandaditos, que se capturan) y **Recolecciones** (material con proveedor desde la orden de compra, devoluciones de clientes y mandaditos).
-- **Visita**: destino, contacto, qué se lleva o recoge, fecha y horario, prioridad, chofer y vehículo. Estados: Por programar → Programada → En ruta → Realizada; salidas No realizada (motivo) y Cancelada, con fecha y usuario de cada una para KPI. Reprogramación en ambos canales con motivo, historial y número de intentos.
-- **Regla**: no duplica nada. Entregar un pedido hace lo mismo que Surtido y envíos (inventario y Carta Porte); recoger con un proveedor no mete mercancía, eso sigue en «Recibir» de Compras.
-- **Solicitudes**: cualquier usuario con permiso pide; logística programa. Choferes de Flota si la empresa la tiene; si no, usuarios del ERP.
-- **Etapas**: 1) tablero, captura, asignar, reprogramar y motivos; 2) recolecciones desde orden de compra y devoluciones; 3) chofer en el celular con foto y firma; 4) avisos al cliente, ubicación e indicadores.
-- [ ] Preguntar al contador si recoger material con el proveedor en vehículo propio requiere Carta Porte (hoy los viajes solo aceptan envíos y traspasos).
-- [ ] Definir cómo entra el chofer en la etapa 3 (usuario del ERP o número de empleado).
+**Al activarla en una empresa**
+
+- Con Flota contratada: registrar vehículos y choferes, y ligar cada chofer a su usuario del ERP. Un usuario solo puede ser un chofer.
+- Las visitas programadas antes con un usuario como chofer se vuelven a asignar con el chofer de Flota.
+- Sin Flota: el chofer es un usuario y el vehículo se escribe.
+
+**Pendientes**
+
+- [ ] **Carta Porte al recoger con proveedor en vehículo propio** (decidido: configurable por empresa; sin programar). En Flota › Configuración: No controlar, Avisar (por omisión) o Exigir; límite de kilómetros editable (hoy 30, con vehículo de hasta C2); en la visita, si toca carretera federal y cuántos kilómetros; y la orden de compra como carga de un viaje, con origen en el proveedor. Los viajes hoy solo aceptan envíos y traspasos.
+- [ ] Confirmar con el contador: si emitimos nosotros el traslado aunque el proveedor ya haya facturado, si en recorridos locales basta con su factura y si las reglas siguen igual en 2027.
+- [ ] Decidir si en «Surtido y envíos» el chofer también se elige de Flota (hoy se escribe a mano).
+- [ ] Ideas: avisos en la campana para vendedor, comprador y almacén; casilla «La recogemos nosotros» en la plantilla de importación de compras.
+- [ ] Datos de prueba en globalbig: chofer CHO-00001 ligado al usuario del desarrollador (desligarlo antes de ligar ese usuario a otro chofer), vehículo VEH-00001 y visitas LOG-00001 a LOG-00012.
+
+### Pendiente: módulo «Almacenaje a terceros»
+
+Planeado el 29/12/2026; **nada programado**. Módulo contratable para que GI guarde, maneje y entregue mercancía de otras empresas. Propuesta y cuestionario para el prospecto, entregados en PDF para el comité.
+
+- **Decidido**: el servicio lo da GI; se cobra por paquetes; por ahora solo se entrega lo almacenado. Ya hay un prospecto.
+- **Propuesto**: módulo aparte, conectado con Clientes, Productos, Inventario, Ventas (Logística) y Facturación; Flota, opcional. GI se da de alta como una empresa más.
+- **Documentos**: Contrato (Borrador → Vigente → Suspendido o Terminado), Entrada (Borrador → Confirmada → Recibida), Salida (Borrador → Confirmada → Surtida → En ruta → Entregada) y Corte (Borrador → Confirmado → Facturado).
+- **Inventario**: cada existencia lleva dueño, sin sumar al valor ni al costo de GI y sin aparecer disponible en Ventas.
+- **Fases**: 1) contratos, paquetes, dueño, entradas y salidas; 2) corte y factura; 3) Carta Porte de ingreso (hoy solo se emite la de traslado); 4) portal del cliente. Los materiales peligrosos quedan fuera.
+- **Recomendación**: empezar después de la salida, porque el dueño en existencias cambia la base de Compras y Ventas.
+- [ ] Aprobación del comité y respuestas del prospecto.
+- [ ] Contador y abogado: retención del 4 % cuando la entrega va dentro del paquete, permiso de carga para cobrar fletes, contrato de depósito y seguro.
 
 ### Progreso 21/12/2026 (front)
 
@@ -1000,6 +1036,15 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 - **Ayuda**: artículos «Diseñador de formatos» y «Etiquetas de productos y ubicaciones».
 
 **Pendientes**: ver «Diseñador visual de formatos» arriba.
+
+### 29/12/2026: Logística y observaciones del comité
+
+- **Logística** en `components/logistics/`: tablero, lista, Bitácora (`DriverLogView`) e Indicadores en `LogisticsPage`; el periodo de las dos últimas lo pone `PeriodPicker`.
+- **Recorrido** (`LogisticsTrail`): llega aparte con Suspense en las fichas de pedido, envío y orden de compra; sin visitas no ocupa lugar. `RelationBadges` acepta el estado del trámite ligado.
+- **Programar**: chofer y vehículo con `FieldMany2one`; con Flota, solo sus registros. Avisa si el chofer no tiene usuario.
+- **Compartidos**: `ProductsButton` (productos en modal), `Evidence` (fotos, firma y ubicación) y `MileageDialog` (odómetro).
+- **Mis entregas**: kilometraje de hoy, buscador y filtros. Se filtra en el celular, sin pedir nada al servidor.
+- **Flota › Choferes**: campo «Usuario del ERP». Excel de la bitácora en `/app/sales/logistics/log`.
 
 ## Getting Started
 

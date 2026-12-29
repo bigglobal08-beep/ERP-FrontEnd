@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { fetchLogisticsIndicators, fetchLogisticsOptions, fetchVisitBoard, fetchVisitCounts, fetchVisits, findVisit } from "@/app/actions/logistics-actions";
+import { fetchDriverLog, fetchLogisticsIndicators, fetchLogisticsOptions, fetchVisitBoard, fetchVisitCounts, fetchVisits, findVisit } from "@/app/actions/logistics-actions";
 import CountBadge from "@/components/ui/CountBadge";
 import ListToolbar from "@/components/ui/list/ListToolbar";
 import Pagination from "@/components/ui/list/Pagination";
@@ -23,6 +23,7 @@ import { addDays, LOGISTICS_PATH, LOGISTICS_PERMISSION, todayMx } from "@/lib/lo
 import { SALES_REQUIRED_MODULES } from "@/lib/sales/routes";
 import { canOperate, moduleAccess } from "@/lib/tenantAuth/access";
 import { getCurrentTenantUser } from "@/lib/tenantSession";
+import DriverLogView from "./DriverLogView";
 import IndicatorsView from "./IndicatorsView";
 import VisitBoard from "./VisitBoard";
 import VisitsList from "./VisitsList";
@@ -33,6 +34,16 @@ const optionsOf = <T extends string>(labels: Record<T, string>) => (Object.entri
 
 /** Parámetros que solo usa la lista o los indicadores. */
 const BOARD_ONLY = { tab: null, page: null, order: null, status: null, type: null, priority: null, when: null, from: null, to: null };
+
+const VIEWS = [
+  { id: "board", label: "Tablero" },
+  { id: "list", label: "Lista" },
+  { id: "log", label: "Bitácora" },
+  { id: "indicators", label: "Indicadores" },
+] as const;
+type View = (typeof VIEWS)[number]["id"];
+/** Vistas de un periodo: sin buscador ni filtro de chofer. */
+const period = (view: View) => view === "log" || view === "indicators";
 
 /** Logística: tablero del día y lista de visitas; ?id= la ficha. */
 export default async function LogisticsPage({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
@@ -78,8 +89,8 @@ export default async function LogisticsPage({ searchParams }: { searchParams: Pr
   }
 
   const one = (key: string) => (typeof params[key] === "string" ? (params[key] as string) : undefined);
-  const list = one("tab") === "list";
-  const showIndicators = one("tab") === "indicators";
+  const view: View = VIEWS.find((item) => item.id === one("tab"))?.id ?? "board";
+  const list = view === "list";
   const channel = one("channel") === "delivery" || one("channel") === "pickup" ? (one("channel") as VisitChannel) : undefined;
   const driverId = one("driver");
   const dayOf = (key: string) => (/^\d{4}-\d{2}-\d{2}$/.test(one(key) ?? "") ? one(key) : undefined);
@@ -88,8 +99,11 @@ export default async function LogisticsPage({ searchParams }: { searchParams: Pr
 
   // El tablero da de alta las visitas nuevas: los conteos se piden después
   const today = todayMx();
-  const [board, visits, indicators, options] = await Promise.all([
-    list || showIndicators ? null : fetchVisitBoard({ ...common, date }),
+  // Indicadores: los últimos 30 días; bitácora: hoy
+  const to = dayOf("to") ?? today;
+  const from = dayOf("from") ?? (view === "indicators" ? addDays(to, -29) : to);
+  const [board, visits, indicators, log, options] = await Promise.all([
+    view !== "board" ? null : fetchVisitBoard({ ...common, date }),
     list
       ? fetchVisits({
           ...common,
@@ -103,8 +117,8 @@ export default async function LogisticsPage({ searchParams }: { searchParams: Pr
           rescheduled: one("when") === "rescheduled" || undefined,
         })
       : null,
-    // Por omisión, los últimos 30 días
-    showIndicators ? fetchLogisticsIndicators({ dateFrom: dayOf("from") ?? addDays(today, -29), dateTo: dayOf("to") ?? today, branchId, channel }) : null,
+    view === "indicators" ? fetchLogisticsIndicators({ dateFrom: from, dateTo: to, branchId, channel }) : null,
+    view === "log" ? fetchDriverLog({ dateFrom: from, dateTo: to, branchId }) : null,
     fetchLogisticsOptions(branchId),
   ]);
   const counts = await fetchVisitCounts(branchId);
@@ -129,46 +143,58 @@ export default async function LogisticsPage({ searchParams }: { searchParams: Pr
     { value: null, label: "Todas", count: counts.data ? counts.data.delivery + counts.data.pickup : undefined },
     ...(["delivery", "pickup"] as const).map((value) => ({ value, label: VISIT_CHANNEL_LABELS[value], count: counts.data?.[value] })),
   ];
-  const failed = [board, visits, indicators].find((res) => res && !res.success);
+  const failed = [board, visits, indicators, log].find((res) => res && !res.success);
 
   return (
     <PendingNavigationRoot>
       <PageTitle title="Logística">
-        <div role="tablist" aria-label="Vista" className="tabs tabs-box tabs-sm">
-          <Link role="tab" aria-selected={!list && !showIndicators} className={`tab ${list || showIndicators ? "" : "tab-active"}`} href={listHref(LOGISTICS_PATH, params, BOARD_ONLY)}>
-            Tablero
-          </Link>
-          <Link role="tab" aria-selected={list} className={`tab ${list ? "tab-active" : ""}`} href={listHref(LOGISTICS_PATH, params, { tab: "list", date: null, from: null, to: null })}>
-            Lista
-          </Link>
-          <Link
-            role="tab"
-            aria-selected={showIndicators}
-            className={`tab ${showIndicators ? "tab-active" : ""}`}
-            href={listHref(LOGISTICS_PATH, params, { ...BOARD_ONLY, tab: "indicators", date: null, search: null, driver: null })}
-          >
-            Indicadores
-          </Link>
+        <div role="tablist" aria-label="Vista" className="tabs tabs-box tabs-sm flex-nowrap overflow-x-auto">
+          {VIEWS.map((item) => (
+            <Link
+              key={item.id}
+              role="tab"
+              aria-selected={view === item.id}
+              className={`tab whitespace-nowrap ${view === item.id ? "tab-active" : ""}`}
+              href={listHref(LOGISTICS_PATH, params, {
+                ...BOARD_ONLY,
+                tab: item.id === "board" ? null : item.id,
+                ...(item.id !== "board" && { date: null }),
+                ...(period(item.id) && { search: null, driver: null }),
+              })}
+            >
+              {item.label}
+            </Link>
+          ))}
         </div>
       </PageTitle>
-      <div role="tablist" aria-label="Canal" className="tabs tabs-border mb-3 flex-nowrap overflow-x-auto">
-        {channels.map((item) => (
-          <Link
-            key={item.label}
-            role="tab"
-            aria-selected={channel === (item.value ?? undefined)}
-            className={`tab whitespace-nowrap ${channel === (item.value ?? undefined) ? "tab-active" : ""}`}
-            href={listHref(LOGISTICS_PATH, params, { channel: item.value, page: null })}
-          >
-            {item.label}
-            <CountBadge value={item.count} active={channel === (item.value ?? undefined)} />
-          </Link>
-        ))}
-      </div>
-      {!showIndicators && <ListToolbar filterGroups={filterGroups} searchPlaceholder="Buscar por folio, pedido, destino, domicilio, chofer o producto..." />}
+      {view !== "log" && (
+        <div role="tablist" aria-label="Canal" className="tabs tabs-border mb-3 flex-nowrap overflow-x-auto">
+          {channels.map((item) => (
+            <Link
+              key={item.label}
+              role="tab"
+              aria-selected={channel === (item.value ?? undefined)}
+              className={`tab whitespace-nowrap ${channel === (item.value ?? undefined) ? "tab-active" : ""}`}
+              href={listHref(LOGISTICS_PATH, params, { channel: item.value, page: null })}
+            >
+              {item.label}
+              <CountBadge value={item.count} active={channel === (item.value ?? undefined)} />
+            </Link>
+          ))}
+        </div>
+      )}
+      {!period(view) && <ListToolbar filterGroups={filterGroups} searchPlaceholder="Buscar por folio, pedido, destino, domicilio, chofer o producto..." />}
       <PendingSwap skeleton={<TableSkeleton rows={6} columns={4} />}>
         {failed ? (
           <StateMessage variant="error" message={failed.message} />
+        ) : log?.data ? (
+          <DriverLogView
+            rows={log.data}
+            from={from}
+            to={to}
+            exportHref={`${LOGISTICS_PATH}/log?${new URLSearchParams({ from, to, ...(branchId && { branchId }) }).toString()}`}
+            canEditMileage={canOperate(access, "mileage", "update")}
+          />
         ) : indicators?.data ? (
           <IndicatorsView data={indicators.data} />
         ) : board?.data ? (

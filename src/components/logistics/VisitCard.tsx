@@ -1,8 +1,9 @@
 import { AlertTriangle, ArrowDownToLine, ArrowUpFromLine, Clock, MapPin, Truck } from "lucide-react";
 import Link from "next/link";
-import { VISIT_PRIORITY_LABELS, VISIT_TYPE_LABELS, visitActions, visitContent, visitTime, type IVisit, type VisitAction, type VisitOperations } from "@/lib/logistics/interface";
+import { VISIT_PRIORITY_LABELS, VISIT_TYPE_LABELS, visitActions, visitTime, type IVisit, type VisitAction, type VisitOperations } from "@/lib/logistics/interface";
 import { todayMx, visitHref, visitSourceHref } from "@/lib/logistics/routes";
 import { formatDateTime, formatDay } from "@/lib/fleet/trips";
+import ProductsButton from "./ProductsButton";
 
 /** Tarjeta del tablero: a dónde, qué, cuándo, quién va y el siguiente paso. */
 export default function VisitCard({ visit, can, onAction }: { visit: IVisit; can: VisitOperations; onAction: (action: VisitAction) => void }) {
@@ -31,9 +32,12 @@ export default function VisitCard({ visit, can, onAction }: { visit: IVisit; can
           {visit.attempts > 1 && <span className="badge badge-soft badge-xs">{visit.attempts} salidas</span>}
         </div>
         <h3 className="leading-tight font-semibold break-words">{visit.destination.name}</h3>
-        <p className="text-base-content/80 line-clamp-2" title={visitContent(visit)}>
-          {visitContent(visit)}
-        </p>
+        {visit.description && (
+          <p className="text-base-content/80 line-clamp-2" title={visit.description}>
+            {visit.description}
+          </p>
+        )}
+        <ProductsButton visit={visit} />
         {visit.destination.address && (
           <p className="text-base-content/70 flex gap-1 text-xs">
             <MapPin className="mt-0.5 size-3 shrink-0" aria-hidden="true" />

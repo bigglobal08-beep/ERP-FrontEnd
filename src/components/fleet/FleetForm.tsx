@@ -25,6 +25,7 @@ import {
   EXPIRY_LABELS,
   type FleetKind,
   type IDriver,
+  type IDriverUser,
   type IFleetCatalogs,
   type IFleetOption,
   type IFleetRecord,
@@ -279,11 +280,14 @@ function TrailerForm({ trailer, catalogs, ...common }: Common & { trailer?: ITra
   );
 }
 
-function DriverForm({ driver, catalogs, ...common }: Common & { driver?: IDriver; catalogs: IFleetCatalogs }) {
+function DriverForm({ driver, catalogs, users, ...common }: Common & { driver?: IDriver; catalogs: IFleetCatalogs; users: IDriverUser[] }) {
   const methods = useZodForm(driverSchema, { defaultValues: toDriverValues(driver, common.defaultBranchId) });
   const showError = useActionError(methods.setError);
   const submit = useSubmit("drivers", driver);
   type V = DriverSchemaInput;
+  // Un usuario es un solo chofer: los que ya están ligados a otro no se ofrecen
+  const userOptions = users.filter((user) => !user.driver || user.driver.id === driver?.id).map((user) => ({ value: user.id, label: user.name, hint: user.email }));
+  if (driver?.userId && !userOptions.some((option) => option.value === driver.userId)) userOptions.push({ value: driver.userId, label: driver.userName ?? "Usuario desactivado", hint: "no disponible" });
   return (
     <FormLayout methods={methods} onSubmit={(values) => submit(values, showError)} readMode={!!driver} canEdit={common.canEdit} resetAfterSave={!driver}>
       <FormFields disabled={!common.canEdit}>
@@ -297,6 +301,14 @@ function DriverForm({ driver, catalogs, ...common }: Common & { driver?: IDriver
             hint="Número económico o código interno"
           />
           <FieldSelect<V> name="branchId" label="Sucursal *" options={common.branches} hint="La flota es de toda la empresa; esto dice de qué sucursal es" />
+          <FieldMany2one<V>
+            name="userId"
+            label="Usuario del ERP"
+            options={userOptions}
+            allowClear
+            placeholder="Buscar usuario"
+            hint="Con el que entra a Mis entregas (Logística) en su celular"
+          />
           <FieldText<V> name="rfc" label="RFC" maxLength={13} hint="Lo pide la Carta Porte (figura de transporte)" />
           <FieldText<V> name="phone" label="Teléfono" maxLength={30} inputMode="tel" />
           <FieldText<V> name="email" label="Correo" maxLength={120} inputMode="email" hint="Para mandarle el PDF de la Carta Porte" />
@@ -319,6 +331,7 @@ export default function FleetForm({
   catalogs,
   drivers = [],
   trailers = [],
+  users = [],
   branches,
   defaultBranchId,
   autoCode,
@@ -330,6 +343,7 @@ export default function FleetForm({
   catalogs: IFleetCatalogs;
   drivers?: IFleetOption[];
   trailers?: IFleetOption[];
+  users?: IDriverUser[];
   branches: { value: string; label: string }[];
   defaultBranchId: string;
   autoCode: boolean;
@@ -344,7 +358,7 @@ export default function FleetForm({
       ) : kind === "trailers" ? (
         <TrailerForm {...common} trailer={record as ITrailer | undefined} catalogs={catalogs} />
       ) : (
-        <DriverForm {...common} driver={record as IDriver | undefined} catalogs={catalogs} />
+        <DriverForm {...common} driver={record as IDriver | undefined} catalogs={catalogs} users={users} />
       )}
       {!record && <p className="text-base-content/60 mt-2 text-xs">{FLEET_TEXTS[kind].one}: los datos de Carta Porte se pueden completar después.</p>}
     </>

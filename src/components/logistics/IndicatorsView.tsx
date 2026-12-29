@@ -1,26 +1,15 @@
 "use client";
 
-import { usePathname, useSearchParams } from "next/navigation";
 import Chart from "@/components/ui/charts/Chart";
-import { usePendingNavigation } from "@/components/ui/navigation/PendingNavigation";
 import { formatDay } from "@/lib/fleet/trips";
 import { VISIT_TYPE_LABELS, type ILogisticsIndicators } from "@/lib/logistics/interface";
+import PeriodPicker from "./PeriodPicker";
 
 const percent = (value: number | null) => (value === null ? "-" : `${value} %`);
 const duration = (minutes: number | null) => (minutes === null ? "-" : minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`);
 
 /** Indicadores del periodo: cuántas se hicieron, si fueron a tiempo, por qué no se hicieron y por chofer. */
 export default function IndicatorsView({ data }: { data: ILogisticsIndicators }) {
-  const { navigate } = usePendingNavigation();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const setDay = (key: "from" | "to", value: string) => {
-    if (!value) return;
-    const params = new URLSearchParams(searchParams.toString());
-    params.set("from", key === "from" ? value : data.from);
-    params.set("to", key === "to" ? value : data.to);
-    navigate(`${pathname}?${params.toString()}`);
-  };
   const tiles = [
     { label: "Realizadas", value: String(data.done) },
     { label: "A tiempo", value: percent(data.onTimeRate), hint: "En la fecha comprometida o, si no tiene, en la programada" },
@@ -31,15 +20,8 @@ export default function IndicatorsView({ data }: { data: ILogisticsIndicators })
   ];
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end gap-3 text-sm">
-        <label className="flex flex-col gap-1">
-          Del
-          <input type="date" className="input input-sm" value={data.from} max={data.to} onChange={(event) => setDay("from", event.target.value)} />
-        </label>
-        <label className="flex flex-col gap-1">
-          Al
-          <input type="date" className="input input-sm" value={data.to} min={data.from} onChange={(event) => setDay("to", event.target.value)} />
-        </label>
+      <div className="flex flex-wrap items-end gap-3">
+        <PeriodPicker from={data.from} to={data.to} />
       </div>
       <dl className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         {tiles.map((tile) => (

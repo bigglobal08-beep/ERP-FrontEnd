@@ -395,7 +395,7 @@ export const SALES_DOCS: IDocArticle[] = [
       },
       {
         title: "Programa",
-        body: "Elige la fecha, el horario, el chofer y el vehículo. El chofer es un usuario del ERP. Si después cambias la fecha o el horario, se pide el motivo.",
+        body: "Elige la fecha, el horario, el vehículo y el chofer. Si la empresa tiene Flota, salen solo los registrados ahí; al elegir el vehículo se propone su chofer habitual. Si después cambias la fecha o el horario, se pide el motivo.",
       },
       {
         title: "Salir a ruta",
@@ -422,6 +422,18 @@ export const SALES_DOCS: IDocArticle[] = [
       {
         q: "¿Y recoger una devolución con el cliente?",
         a: "En el envío entregado usa «Pedir recolección». Se cierra sola cuando registras ahí la «Devolución del cliente».",
+      },
+      {
+        q: "¿Dónde veo cuántos envíos hizo cada chofer?",
+        a: "En la pestaña «Bitácora»: por chofer y día, sus envíos, recolecciones y mandaditos, la primera salida, la última entrega y los kilómetros. Se exporta a Excel.",
+      },
+      {
+        q: "¿De dónde salen los kilómetros?",
+        a: "Del odómetro que captura el chofer en Mis entregas al salir y al terminar. En la Bitácora también se puede capturar o corregir.",
+      },
+      {
+        q: "¿Se ve la entrega desde el pedido o la orden de compra?",
+        a: "Sí: la ficha trae el recorrido completo de Logística, con su estado, chofer, historial, fotos y firma.",
       },
       {
         q: "¿Dónde veo cómo vamos?",
@@ -476,6 +488,18 @@ export const SALES_DOCS: IDocArticle[] = [
       },
     ],
     faqs: [
+      {
+        q: "No me aparece ninguna visita",
+        a: "Pide que te liguen como chofer: en Flota › Choferes, campo «Usuario del ERP».",
+      },
+      {
+        q: "¿Cómo encuentro una visita?",
+        a: "Busca por cliente, domicilio, folio o producto, o filtra por estado, por entregar o recoger y por tipo.",
+      },
+      {
+        q: "¿Cómo registro el kilometraje?",
+        a: "En «Kilometraje de hoy»: lo que marca el odómetro al salir y, al terminar, el final.",
+      },
       {
         q: "¿La foto y la firma son obligatorias?",
         a: "Solo si la empresa las exige en Configuración de Ventas › Entregas.",

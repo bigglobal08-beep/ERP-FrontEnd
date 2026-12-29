@@ -1,6 +1,7 @@
 import { fetchMyVisits } from "@/app/actions/my-visits-actions";
 import PageTitle from "@/components/ui/PageTitle";
 import StateMessage from "@/components/ui/StateMessage";
+import type { IMileage } from "@/lib/logistics/interface";
 import { DRIVER_PERMISSION } from "@/lib/logistics/routes";
 import { SALES_REQUIRED_MODULES } from "@/lib/sales/routes";
 import { canOperate, moduleAccess } from "@/lib/tenantAuth/access";
@@ -22,6 +23,7 @@ export default async function MyDeliveriesPage() {
       <PageTitle title="Mis entregas" />
       <MyDeliveries
         visits={res.data ?? []}
+        mileage={(res.dataExtra?.mileage as (IMileage & { lastKm: number | null })[] | undefined) ?? []}
         rules={{ photoRequired: !!res.dataExtra?.photoRequired, signatureRequired: !!res.dataExtra?.signatureRequired }}
         can={{
           start: canOperate(access, "start", "update"),
