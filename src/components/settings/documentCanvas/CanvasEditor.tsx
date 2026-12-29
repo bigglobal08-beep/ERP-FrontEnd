@@ -1,12 +1,11 @@
 "use client";
 
-import { Calculator, CheckCircle2, Image as ImageIcon, ImagePlus, Barcode, MapPin, Minus, QrCode, ShieldCheck, Redo2, RefreshCw, Square, Type, Undo2, X } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { Calculator, CheckCircle2, Image as ImageIcon, ImagePlus, Barcode, MapPin, Minus, PenLine, QrCode, ShieldCheck, Redo2, RefreshCw, Square, Table2, Type, Undo2, X } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
-import { createCanvasFormat, discardCanvasImage, updateCanvasFormat, uploadCanvasImage } from "@/app/actions/documentCanvas-actions";
 import { modalConfirm, modalError, withLoading } from "@/components/ui/modal/modal";
-import { CANVAS_PREVIEW_PATH, ELEMENT_LABELS, type CanvasElementType, type CanvasLayout, type CanvasSelection, type CanvasZone, isLabelType, type ICanvasGroup } from "@/lib/documentCanvas/interface";
-import { addElement, imageElement, imageKeys, keepInside, minSizeOf, missingRequired, newElement, setElements, updateElement } from "@/lib/documentCanvas/layout";
+import type { CanvasDesigner } from "@/lib/documentCanvas/designer";
+import { ELEMENT_LABELS, type CanvasElementType, type CanvasLayout, type CanvasSelection, type CanvasZone, isLabelType, type ICanvasGroup } from "@/lib/documentCanvas/interface";
+import { addElement, imageElement, imageKeys, keepInside, minSizeOf, missingRequired, narrowIssue, newElement, setElements, updateElement } from "@/lib/documentCanvas/layout";
 import { requestPdf } from "@/lib/documentDesigner/requestPdf";
 import CanvasInspector from "./CanvasInspector";
 import CanvasSheet, { DRAG_TYPE, type SheetBrand } from "./CanvasSheet";
@@ -17,23 +16,43 @@ export type CanvasDraft = { id: string | null; name: string; layout: CanvasLayou
 /** Lo que se arrastra o se agrega desde la paleta. */
 type NewItem = { type: Exclude<CanvasElementType, "image">; text?: string };
 
-const PALETTE: { type: NewItem["type"]; icon: typeof Type }[] = [
-  { type: "text", icon: Type },
-  { type: "logo", icon: ImageIcon },
-  { type: "line", icon: Minus },
-  { type: "rect", icon: Square },
-  { type: "totals", icon: Calculator },
-  { type: "barcode", icon: Barcode },
-  { type: "qr", icon: QrCode },
-  { type: "places", icon: MapPin },
-  { type: "fiscal", icon: ShieldCheck },
-];
+const PALETTE_ICONS: Record<NewItem["type"], typeof Type> = {
+  text: Type,
+  logo: ImageIcon,
+  line: Minus,
+  rect: Square,
+  totals: Calculator,
+  barcode: Barcode,
+  qr: QrCode,
+  places: MapPin,
+  fiscal: ShieldCheck,
+  data: Table2,
+  signatures: PenLine,
+};
+/** RH: textos legales del formato; se editan aparte, en su sección. */
+const TEXT_VARIABLES = ["titulo", "textoInicial", "textoFinal", "pie"];
 const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
 const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
 /** Editor de un formato a pantalla completa: paleta, hoja y propiedades. */
-export default function CanvasEditor({ group, draft, brand, onClose }: { group: ICanvasGroup; draft: CanvasDraft; brand: SheetBrand; onClose: () => void }) {
-  const router = useRouter();
+export default function CanvasEditor({
+  group,
+  draft,
+  brand,
+  designer,
+  onClose,
+  onSaved,
+  onEditTexts,
+}: {
+  group: ICanvasGroup;
+  draft: CanvasDraft;
+  brand: SheetBrand;
+  designer: CanvasDesigner;
+  onClose: () => void;
+  onSaved: () => void;
+  /** RH: ir a los textos del formato. */
+  onEditTexts?: () => void;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const { layout, change, undo, redo, canUndo, canRedo } = useCanvasHistory(draft.layout);
   const [name, setName] = useState(draft.name);
@@ -57,14 +76,16 @@ export default function CanvasEditor({ group, draft, brand, onClose }: { group: 
   const { type } = group;
   const label = isLabelType(type);
   // En una etiqueta, el dato para escanear; en un documento, el folio
-  const codeText = label ? "{codigo}" : "{folio}";
+  const codeText = label ? "{codigo}" : designer.employee ? "{numeroEmpleado}" : "{folio}";
   const missing = missingRequired(layout, group);
-  const fiscal = group.requiredElements.length > 0;
+  const strict = group.requiredElements.length > 0;
   // Totales, sellos y ubicaciones: solo donde aplican, y los del SAT van una vez
-  const palette = PALETTE.filter(({ type: item }) => {
+  const palette = designer.palette.filter((item) => {
+    // Datos y firmas van una sola vez
+    if (item === "data" || item === "signatures") return !Object.values(layout.zones).some((band) => band.elements.some((element) => element.type === item));
     if (item === "fiscal" || item === "places") return missing.some(({ key }) => key === item);
     if (item !== "totals") return true;
-    return fiscal ? missing.some(({ key }) => key === item) : !label;
+    return strict ? missing.some(({ key }) => key === item) : !label;
   });
   const scale = zoom ?? Math.min(label ? 3 : 1.5, Math.max(0.35, Math.floor((room / layout.page.width) * 100) / 100));
 
@@ -94,7 +115,7 @@ export default function CanvasEditor({ group, draft, brand, onClose }: { group: 
     const abort = new AbortController();
     let url = "";
     void (async () => {
-      const result = await requestPdf(CANVAS_PREVIEW_PATH, { type, layout, lines }, abort.signal);
+      const result = await requestPdf(designer.previewPath, designer.employee ? { type, layout } : { type, layout, lines }, abort.signal);
       if (abort.signal.aborted) return;
       if ("error" in result) return setPdf(result);
       url = URL.createObjectURL(result.blob);
@@ -105,7 +126,7 @@ export default function CanvasEditor({ group, draft, brand, onClose }: { group: 
       if (url) URL.revokeObjectURL(url);
       setPdf(null);
     };
-  }, [view, type, layout, lines]);
+  }, [view, type, layout, lines, designer]);
 
   const activeZone: CanvasZone = selection?.kind === "element" ? selection.zone : "intro";
   const addImage = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -116,23 +137,35 @@ export default function CanvasEditor({ group, draft, brand, onClose }: { group: 
     if (file.size > 2 * 1024 * 1024) return void modalError("La imagen pesa más de 2 MB.");
     const formData = new FormData();
     formData.set("image", file);
-    const res = await withLoading(uploadCanvasImage(formData), "Subiendo imagen...");
+    const res = await withLoading(designer.uploadImage(formData), "Subiendo imagen...");
     if (!res.success || !res.data) return void modalError(res.message);
     const image = res.data;
     uploaded.current.push(image.key);
     setImages((value) => ({ ...value, [image.key]: image.url }));
-    change((value) => addElement(value, activeZone, imageElement(image)));
+    change((value) => addElement(value, activeZone, imageElement(image), label));
     setSelection({ kind: "element", zone: activeZone, index: layout.zones[activeZone].elements.length });
   };
   /** kept = imágenes del diseño que se guardó; sin guardar, ninguna. */
   const discardUploads = (kept: string[]) => {
-    for (const key of uploaded.current) if (!kept.includes(key)) void discardCanvasImage(key);
+    for (const key of uploaded.current) if (!kept.includes(key)) void designer.discardImage(key);
   };
 
+  /** Zona donde sí puede ir lo que se agrega. */
+  const targetOf = ({ type: kind, text }: NewItem, zone: CanvasZone): CanvasZone => {
+    if (kind === "totals" || kind === "fiscal") return "closing";
+    if (kind === "places") return zone === "closing" ? zone : "intro";
+    if (kind === "data" && zone !== "closing") return "intro";
+    // Al dar clic (sin arrastrar) las firmas van al final
+    if (kind === "signatures" && zone !== "intro") return "closing";
+    if (designer.employee && /^\{paginas?\}$/.test(text ?? "") && zone !== "header") return "footer";
+    return zone;
+  };
   const add = (item: NewItem, zone: CanvasZone, at?: { x: number; y: number }) => {
     // Los totales dependen de los renglones: solo van después de ellos
-    const target = item.type === "totals" || item.type === "fiscal" ? "closing" : item.type === "places" && zone !== "closing" ? "intro" : zone;
-    change((current) => addElement(current, target, newElement(item.type, item.text ?? (item.type === "barcode" || item.type === "qr" ? codeText : undefined)), target === zone ? at : undefined));
+    const target = targetOf(item, zone);
+    const created = newElement(item.type, item.text ?? (item.type === "barcode" || item.type === "qr" ? codeText : undefined));
+    const element = created.type === "signatures" && group.samples ? { ...created, perRow: group.samples.signaturesPerRow } : created;
+    change((current) => addElement(current, target, element, label, target === zone ? at : undefined));
     setSelection({ kind: "element", zone: target, index: layout.zones[target].elements.length });
     setError("");
   };
@@ -149,13 +182,13 @@ export default function CanvasEditor({ group, draft, brand, onClose }: { group: 
     if (selection?.kind !== "element") return;
     const { zone, index } = selection;
     const next = setElements(layout, zone, layout.zones[zone].elements.filter((_item, position) => position !== index));
-    if (missingRequired(next, group).length > missing.length) return setError("Lleva datos que pide el SAT: puedes moverlo o cambiar su diseño, pero no quitarlo.");
+    if (missingRequired(next, group).length > missing.length) return setError(designer.required.keep);
     setError("");
     change(() => next);
     setSelection(null);
   };
   const duplicate = () => {
-    if (selection?.kind !== "element" || !current || current.type === "fiscal" || current.type === "places" || (fiscal && current.type === "totals")) return;
+    if (selection?.kind !== "element" || !current || ["fiscal", "places", "data", "signatures"].includes(current.type) || (strict && current.type === "totals")) return;
     const { zone } = selection;
     const copy = keepInside({ ...current, x: current.x + 8, y: current.y + 8 }, layout.page.width, layout.zones[zone].height, minSizeOf(current.type));
     change((value) => setElements(value, zone, [...value.zones[zone].elements, copy]));
@@ -188,25 +221,32 @@ export default function CanvasEditor({ group, draft, brand, onClose }: { group: 
     );
   };
 
+  /** false = se quedó en el editor. */
   const close = async () => {
-    if (saving) return;
-    if (dirty && !(await modalConfirm("Tienes cambios sin guardar. ¿Cerrar y perderlos?"))) return;
+    if (saving) return false;
+    if (dirty && !(await modalConfirm("Tienes cambios sin guardar. ¿Cerrar y perderlos?"))) return false;
     discardUploads([]);
     onClose();
+    return true;
+  };
+  const editTexts = async () => {
+    if (await close()) onEditTexts?.();
   };
   const save = async () => {
     if (saving) return;
     setError("");
     if (!name.trim()) return setError("Escribe el nombre del formato.");
-    if (missing.length) return setError(`Falta lo que pide el SAT: ${missing.map((item) => item.label).join(", ")}.`);
+    if (missing.length) return setError(`${designer.required.missing}: ${missing.map((item) => item.label).join(", ")}.`);
+    const narrow = designer.employee && narrowIssue(layout, group);
+    if (narrow) return setError(narrow);
     setSaving(true);
     try {
       const body = { name: name.trim(), layout };
-      const res = await withLoading(draft.id ? updateCanvasFormat(draft.id, body) : createCanvasFormat(type, body), "Guardando...");
+      const res = await withLoading(draft.id ? designer.update(draft.id, body) : designer.create(type, body), "Guardando...");
       if (!res.success) return setError(res.fieldErrors?.[0]?.message ?? res.message);
       discardUploads(imageKeys(layout));
       onClose();
-      router.refresh();
+      onSaved();
     } finally {
       setSaving(false);
     }
@@ -263,7 +303,7 @@ export default function CanvasEditor({ group, draft, brand, onClose }: { group: 
                 Datos de ejemplo
               </label>
             </>
-          ) : label ? null : (
+          ) : label || designer.employee ? null : (
             <label className="flex items-center gap-2">
               Renglones de ejemplo
               <select className="select select-sm w-20" value={lines} onChange={(event) => setLines(Number(event.target.value))}>
@@ -303,32 +343,35 @@ export default function CanvasEditor({ group, draft, brand, onClose }: { group: 
             <aside className="bg-base-100 border-base-300 flex flex-col gap-3 overflow-y-auto border-r p-3">
               <p className="text-base-content/70 text-xs">Arrastra a la hoja, o da clic para agregarlo.</p>
               <div className="grid grid-cols-2 gap-2">
-                {palette.map(({ type: item, icon: Icon }) => (
-                  <button
-                    key={item}
-                    type="button"
-                    draggable
-                    className="btn btn-outline btn-sm h-auto flex-col gap-1 py-2 font-normal"
-                    onDragStart={(event) => event.dataTransfer.setData(DRAG_TYPE, JSON.stringify({ type: item }))}
-                    onClick={() => add({ type: item }, activeZone)}
-                  >
-                    <Icon className="size-4" aria-hidden="true" />
-                    {ELEMENT_LABELS[item]}
-                  </button>
-                ))}
+                {palette.map((item) => {
+                  const Icon = PALETTE_ICONS[item];
+                  return (
+                    <button
+                      key={item}
+                      type="button"
+                      draggable
+                      className="btn btn-outline btn-sm h-auto flex-col gap-1 py-2 font-normal"
+                      onDragStart={(event) => event.dataTransfer.setData(DRAG_TYPE, JSON.stringify({ type: item }))}
+                      onClick={() => add({ type: item }, activeZone)}
+                    >
+                      <Icon className="size-4" aria-hidden="true" />
+                      {ELEMENT_LABELS[item]}
+                    </button>
+                  );
+                })}
                 <button type="button" title="PNG o JPG de hasta 2 MB" className="btn btn-outline btn-sm h-auto flex-col gap-1 py-2 font-normal" onClick={() => filePicker.current?.click()}>
                   <ImagePlus className="size-4" aria-hidden="true" />
                   {ELEMENT_LABELS.image}
                 </button>
                 <input ref={filePicker} type="file" accept="image/png,image/jpeg" className="hidden" onChange={addImage} />
               </div>
-              {fiscal &&
+              {strict &&
                 (missing.length ? (
                   <div role="status" className="border-warning rounded-box flex flex-col gap-1 border p-2 text-xs">
-                    <strong>Falta lo que pide el SAT</strong>
+                    <strong>{designer.required.missing}</strong>
                     {missing.map((item) =>
                       item.variable ? (
-                        <button key={item.key} type="button" className="btn btn-outline btn-xs h-auto justify-start py-1 text-left" onClick={() => add({ type: "text", text: `{${item.key}}` }, "intro")}>
+                        <button key={item.key} type="button" className="btn btn-outline btn-xs h-auto justify-start py-1 text-left" onClick={() => add({ type: "text", text: `{${item.key}}` }, designer.employee ? "closing" : "intro")}>
                           + {item.label}
                         </button>
                       ) : (
@@ -339,13 +382,23 @@ export default function CanvasEditor({ group, draft, brand, onClose }: { group: 
                   </div>
                 ) : (
                   <p role="status" className="text-success flex items-center gap-1 text-xs">
-                    <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" /> Lleva todo lo que pide el SAT
+                    <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" /> {designer.required.complete}
                   </p>
                 ))}
               <h3 className="font-semibold">{label ? "Datos de la etiqueta" : "Datos del documento"}</h3>
               <ul className="flex flex-col gap-1">
-                {group.variables.map((variable) => (
+                {group.variables.map((variable, index) => (
                   <li key={variable.key}>
+                    {/* Los textos legales vienen juntos: arriba del primero, dónde se editan */}
+                    {onEditTexts && TEXT_VARIABLES.includes(variable.key) && !group.variables.slice(0, index).some(({ key }) => TEXT_VARIABLES.includes(key)) && (
+                      <p className="text-base-content/70 mb-1 text-xs">
+                        Título, textos y pie: este texto se edita en{" "}
+                        <button type="button" className="link link-primary" onClick={editTexts}>
+                          Textos del formato
+                        </button>
+                        .
+                      </p>
+                    )}
                     <button
                       type="button"
                       draggable
@@ -355,7 +408,7 @@ export default function CanvasEditor({ group, draft, brand, onClose }: { group: 
                       onClick={() => add({ type: "text", text: `{${variable.key}}` }, activeZone)}
                     >
                       {variable.label}
-                      {group.requiredVariables.includes(variable.key) && <span className="text-base-content/60"> · SAT</span>}
+                      {group.requiredVariables.includes(variable.key) && <span className="text-base-content/60"> · {designer.required.tag}</span>}
                     </button>
                   </li>
                 ))}
@@ -364,6 +417,9 @@ export default function CanvasEditor({ group, draft, brand, onClose }: { group: 
             <div ref={pane} className="overflow-auto p-6 pl-24">
               <CanvasSheet
                 layout={layout}
+                label={label}
+                samples={group.samples}
+                zoneHints={designer.zoneHints}
                 scale={scale}
                 selection={selection}
                 brand={brand}
@@ -380,6 +436,7 @@ export default function CanvasEditor({ group, draft, brand, onClose }: { group: 
                 layout={layout}
                 selection={selection}
                 group={group}
+                designer={designer}
                 brandColor={brand.color}
                 onChange={change}
                 onSelect={setSelection}

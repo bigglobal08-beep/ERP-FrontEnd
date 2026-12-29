@@ -40,8 +40,6 @@ export const LABEL_SIZES = [
   [50, 25],
   [40, 25],
 ].map(([width, height]) => ({ key: `${width}x${height}`, label: `${width} × ${height} mm`, width: round(width * POINTS_PER_MM), height: round(height * POINTS_PER_MM) }));
-/** Las etiquetas no tienen renglones: así se distinguen de un documento. */
-export const isLabelLayout = (layout: CanvasLayout) => layout.table.columns.length === 0;
 /** Cuántas letras caben en un código de barras para que la impresora lo saque legible (barra de 0.25 mm). */
 export const barcodeCapacity = (width: number) => Math.max(0, Math.floor((width / (0.25 * POINTS_PER_MM) - 55) / 11));
 
@@ -76,6 +74,7 @@ export function resizePage(layout: CanvasLayout, width: number, height: number):
     const box = { x: round(Math.min(element.x * ratio, width - next)), width: next };
     if (element.type === "text") return { ...element, ...box, size: font(element.size, 5, 72) };
     if (element.type === "totals") return { ...element, ...box, size: font(element.size, 6, 16) };
+    if (element.type === "data" || element.type === "signatures") return { ...element, ...box, size: font(element.size, 5, 16) };
     if (element.type === "places") return { ...element, ...box, size: font(element.size, 5, 12) };
     return element.type === "fiscal" ? { ...element, ...box, size: font(element.size, 5, 9) } : { ...element, ...box };
   };
@@ -136,9 +135,13 @@ export function imageElement({ key, width, height }: ICanvasImage): CanvasElemen
 export const imageKeys = (layout: CanvasLayout) =>
   CANVAS_ZONES.flatMap((zone) => layout.zones[zone].elements.flatMap((element) => (element.type === "image" ? [element.key] : [])));
 
+/** Textos de RH de largo variable: ocupan el ancho de la hoja. */
+const LONG_TEXT = /\{(textoInicial|textoFinal|avisoTrabajador|manifestacion|determinacion|observaciones)\}/;
+
 export function newElement(type: Exclude<CanvasElementType, "image">, text = "Texto"): CanvasElement {
   switch (type) {
     case "text": {
+      if (LONG_TEXT.test(text)) return { type, x: 0, y: 0, width: 516, height: 14, text, size: 10.5, bold: false, align: "left", color: "#1F2933" };
       const wide = text.includes("_datos}") || text.includes("{notas}") || text.includes("{condiciones}") || text.includes("{entregar_en}");
       return { type, x: 0, y: 0, width: wide ? 230 : 150, height: wide ? 38 : 13, text, size: 9, bold: false, align: "left", color: "#1F2933" };
     }
@@ -158,14 +161,18 @@ export function newElement(type: Exclude<CanvasElementType, "image">, text = "Te
       return { type, x: 0, y: 0, width: 530, height: 124, size: 6 };
     case "places":
       return { type, x: 0, y: 0, width: 530, height: 54, size: 7.5, fill: "brand" };
+    case "data":
+      return { type, x: 0, y: 0, width: 516, height: 63, size: 10, fill: "#F5F7FA" };
+    case "signatures":
+      return { type, x: 0, y: 0, width: 516, height: 85, size: 9, perRow: 3 };
   }
 }
 
-/** Agrega un elemento centrado en el punto (o abajo de lo que ya hay) y hace crecer la zona si no cabe. */
-export function addElement(layout: CanvasLayout, zone: CanvasZone, element: CanvasElement, at?: { x: number; y: number }): CanvasLayout {
+/** Agrega un elemento centrado en el punto (o abajo de lo que ya hay) y hace crecer la zona si no cabe. label = es una etiqueta. */
+export function addElement(layout: CanvasLayout, zone: CanvasZone, element: CanvasElement, label: boolean, at?: { x: number; y: number }): CanvasLayout {
   const band = layout.zones[zone];
   const width = Math.min(element.width, layout.page.width);
-  if (isLabelLayout(layout)) {
+  if (label) {
     // La etiqueta no crece: el elemento entra a la medida de lo que hay
     const tall = Math.min(element.height, band.height);
     const box = { ...element, width, height: tall, x: at ? at.x - width / 2 : 8, y: at ? at.y - tall / 2 : 8 };
@@ -188,7 +195,7 @@ export function toggleColumn(layout: CanvasLayout, key: CanvasColumnKey, label: 
   return { ...layout, table: { ...table, columns: columns.map((column) => (column.key === "description" ? { ...column, width: Math.max(40, round(column.width + shift)) } : column)) } };
 }
 
-/** Lo que pide el SAT y le falta al diseño. variable = se agrega como texto; si no, es un bloque o una columna. */
+/** Lo obligatorio (del SAT, o de cada documento de RH) que le falta al diseño. variable = se agrega como texto; si no, es un bloque o una columna. */
 export function missingRequired(layout: CanvasLayout, group: ICanvasGroup): { key: string; label: string; variable: boolean }[] {
   const { intro, closing } = layout.zones;
   const visible = [...intro.elements, ...closing.elements].filter((element) => !element.onlyIf);
@@ -200,6 +207,19 @@ export function missingRequired(layout: CanvasLayout, group: ICanvasGroup): { ke
     ...group.requiredColumns.filter((key) => !used.has(key)).map((key) => ({ key: `column-${key}`, label: `Columna ${COLUMN_LABELS[key]}`, variable: false })),
   ];
 }
+
+/** RH: menos ancho por firma no deja leer el nombre (MIN_SIGNATURE en el back). */
+const MIN_SIGNATURE = 70;
+/** RH: bloque demasiado angosto para leerse; el back no deja guardarlo. null = todo bien. */
+export function narrowIssue(layout: CanvasLayout, group: ICanvasGroup): string | null {
+  for (const element of CANVAS_ZONES.flatMap((zone) => layout.zones[zone].elements)) {
+    const required = group.requiredElements.find((item) => item.type === element.type);
+    if (required && element.width < required.minWidth) return `«${required.label}» es muy angosto para leerse: dale al menos ${Math.ceil(toMm(required.minWidth))} mm de ancho.`;
+    if (tooManySignatures(element)) return "«Firmas» lleva demasiadas por renglón para su ancho: pon menos o hazlas más anchas.";
+  }
+  return null;
+}
+export const tooManySignatures = (element: CanvasElement) => element.type === "signatures" && element.width / element.perRow < MIN_SIGNATURE;
 
 export const VARIABLE = /\{([^{}\s]+)\}/g;
 /** Igual que en el PDF: un renglón con variables, todas vacías, no sale. */

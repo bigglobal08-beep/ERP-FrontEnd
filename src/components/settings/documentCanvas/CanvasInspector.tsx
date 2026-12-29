@@ -13,9 +13,11 @@ import {
   type CanvasSelection,
   type CanvasTable,
   type CanvasZone,
+  isLabelType,
   type ICanvasGroup,
 } from "@/lib/documentCanvas/interface";
-import { barcodeCapacity, isLabelLayout, keepInside, LABEL_SIZES, minSizeOf, PAPERS, paperOf, resizeLabel, resizePage, setElements, setZoneHeight, toggleColumn, toMm, updateElement } from "@/lib/documentCanvas/layout";
+import type { CanvasDesigner } from "@/lib/documentCanvas/designer";
+import { barcodeCapacity, keepInside, LABEL_SIZES, minSizeOf, PAPERS, paperOf, resizeLabel, resizePage, setElements, setZoneHeight, toggleColumn, toMm, tooManySignatures, updateElement } from "@/lib/documentCanvas/layout";
 import { AlignInput, ColorInput, Field, MmInput, NumberInput } from "./controls";
 
 type Change = (update: (layout: CanvasLayout) => CanvasLayout, tag?: string | null) => void;
@@ -25,6 +27,7 @@ export default function CanvasInspector({
   layout,
   selection,
   group,
+  designer,
   brandColor,
   onChange,
   onSelect,
@@ -34,6 +37,7 @@ export default function CanvasInspector({
   layout: CanvasLayout;
   selection: CanvasSelection;
   group: ICanvasGroup;
+  designer: CanvasDesigner;
   brandColor: string;
   onChange: Change;
   onSelect: (selection: CanvasSelection) => void;
@@ -42,7 +46,7 @@ export default function CanvasInspector({
 }) {
   if (selection?.kind === "table") return <TablePanel layout={layout} group={group} brandColor={brandColor} onChange={onChange} />;
   const element = selection && layout.zones[selection.zone].elements[selection.index];
-  if (!selection || !element) return isLabelLayout(layout) ? <LabelPanel layout={layout} onChange={onChange} /> : <PagePanel layout={layout} onChange={onChange} />;
+  if (!selection || !element) return isLabelType(group.type) ? <LabelPanel layout={layout} onChange={onChange} /> : <PagePanel layout={layout} hints={designer.zoneHints} onChange={onChange} />;
   return (
     <ElementPanel
       // Al cambiar de elemento, los campos a medio escribir no pasan al siguiente
@@ -52,6 +56,7 @@ export default function CanvasInspector({
       index={selection.index}
       element={element}
       group={group}
+      designer={designer}
       brandColor={brandColor}
       onChange={onChange}
       onSelect={onSelect}
@@ -97,7 +102,7 @@ function LabelPanel({ layout, onChange }: { layout: CanvasLayout; onChange: Chan
   );
 }
 
-function PagePanel({ layout, onChange }: { layout: CanvasLayout; onChange: Change }) {
+function PagePanel({ layout, hints, onChange }: { layout: CanvasLayout; hints: CanvasDesigner["zoneHints"]; onChange: Change }) {
   const { page } = layout;
   const { key, landscape } = paperOf(page);
   const setPaper = (paperKey: string, turned: boolean) => {
@@ -140,7 +145,7 @@ function PagePanel({ layout, onChange }: { layout: CanvasLayout; onChange: Chang
       <ul className="text-base-content/60 list-disc pl-4 text-xs">
         {CANVAS_ZONES.map((zone) => (
           <li key={zone}>
-            <strong>{ZONE_INFO[zone].label}:</strong> {ZONE_INFO[zone].hint.toLowerCase()}.
+            <strong>{ZONE_INFO[zone].label}:</strong> {hints[zone].toLowerCase()}.
           </li>
         ))}
       </ul>
@@ -154,6 +159,7 @@ function ElementPanel({
   index,
   element,
   group,
+  designer,
   brandColor,
   onChange,
   onSelect,
@@ -165,6 +171,7 @@ function ElementPanel({
   index: number;
   element: CanvasElement;
   group: ICanvasGroup;
+  designer: CanvasDesigner;
   brandColor: string;
   onChange: Change;
   onSelect: (selection: CanvasSelection) => void;
@@ -175,8 +182,9 @@ function ElementPanel({
   const { variables } = group;
   // Bloque obligatorio: siempre visible y solo en las zonas donde va
   const required = group.requiredElements.find((item) => item.type === element.type);
-  const zones = required?.zones ?? (element.type === "totals" ? (["closing"] as CanvasZone[]) : CANVAS_ZONES);
-  const label = isLabelLayout(layout);
+  const flowing = element.type === "data" || element.type === "signatures";
+  const zones = required?.zones ?? (flowing ? (["intro", "closing"] as CanvasZone[]) : element.type === "totals" ? (["closing"] as CanvasZone[]) : CANVAS_ZONES);
+  const label = isLabelType(group.type);
   const { elements, height: zoneHeight } = layout.zones[zone];
   const { width: pageWidth } = layout.page;
   const min = minSizeOf(element.type);
@@ -257,7 +265,18 @@ function ElementPanel({
         </>
       )}
       {(element.type === "logo" || element.type === "image") && <AlignInput value={element.align} onChange={(align) => set({ ...element, align })} />}
-      {element.type === "text" && label && (
+      {element.type === "logo" && designer.employee && (
+        <Field label="Cuál logo">
+          <select className="select select-sm w-full" value={element.slot ?? "primary"} onChange={(event) => set({ ...element, slot: event.target.value === "secondary" ? "secondary" : "primary" })}>
+            <option value="primary">Principal</option>
+            <option value="secondary">Secundario</option>
+          </select>
+        </Field>
+      )}
+      {element.type === "text" && designer.employee && (zone === "intro" || zone === "closing") && /\{paginas?\}/.test(element.text) && (
+        <p className="text-warning text-xs">El número y el total de páginas solo salen en Encabezado y Pie.</p>
+      )}
+      {element.type === "text" && (label || designer.employee) && (
         <label className="flex cursor-pointer items-center gap-2">
           <input type="checkbox" className="checkbox checkbox-sm" checked={!!element.shrink} onChange={(event) => set({ ...element, shrink: event.target.checked })} />
           Achicar la letra si no cabe
@@ -308,6 +327,33 @@ function ElementPanel({
             <NumberInput value={element.size} min={5} max={12} step={0.5} onChange={(size) => set({ ...element, size })} />
           </Field>
           <ColorInput label="Fondo de los títulos" optional value={element.fill} brand={brandColor} onChange={(fill) => set({ ...element, fill }, "fill")} />
+        </>
+      )}
+      {element.type === "data" && (
+        <>
+          <p className="text-base-content/60 text-xs">Los datos los pone cada documento. Crece hacia abajo con ellos y empuja lo que siga.</p>
+          <Field label="Tamaño de letra">
+            <NumberInput value={element.size} min={5} max={16} step={0.5} onChange={(size) => set({ ...element, size })} />
+          </Field>
+          <ColorInput label="Fondo" optional value={element.fill} brand={brandColor} onChange={(fill) => set({ ...element, fill }, "fill")} />
+        </>
+      )}
+      {element.type === "signatures" && (
+        <>
+          <p className="text-base-content/60 text-xs">Salen las firmas que lleve cada documento, con el nombre de quien firma.</p>
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Firmas por renglón">
+              <select className="select select-sm w-full" value={element.perRow} onChange={(event) => set({ ...element, perRow: Number(event.target.value) })}>
+                {[1, 2, 3, 4].map((count) => (
+                  <option key={count}>{count}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Tamaño de letra">
+              <NumberInput value={element.size} min={5} max={16} step={0.5} onChange={(size) => set({ ...element, size })} />
+            </Field>
+          </div>
+          {tooManySignatures(element) && <p className="text-warning text-xs">Son demasiadas por renglón para este ancho: pon menos o hazlas más anchas.</p>}
         </>
       )}
       {required && element.width < required.minWidth && <p className="text-warning text-xs">Muy angosto para leerse: dale al menos {Math.ceil(toMm(required.minWidth))} mm.</p>}

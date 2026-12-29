@@ -135,11 +135,18 @@ export const prepayrollNomipaqHref = (periodId: string) => `${PREPAYROLL_PATH}/$
 export const STATISTICS_PATH = "/app/admin-employees/statistics";
 export const STATISTICS_PERMISSION = "admin-employees-statistics";
 
-/** Submenú Bonos y vales (vales, bono de asistencia y bonos fijos por periodo; solo lectura) y su sección de permisos. */
+/**
+ * Submenú Vales de despensa (por periodo, con el detalle de cada empleado; solo lectura) y su sección de permisos. No
+ * cuelga de BENEFITS_PATH: el menú marca por prefijo y se marcarían los dos.
+ */
+export const VOUCHERS_PATH = "/app/admin-employees/vouchers";
+export const VOUCHERS_PERMISSION = "admin-employees-vouchers";
+export const vouchersExcelHref = (periodId: string) => `${VOUCHERS_PATH}/${encodeURIComponent(periodId)}/excel`;
+
+/** Submenú Bonos (bono de asistencia, bonos fijos y prima anual por periodo; solo lectura) y su sección de permisos. */
 export const BENEFITS_PATH = "/app/admin-employees/benefits";
 export const BENEFITS_PERMISSION = "admin-employees-benefits";
 /** Descargas (route handlers que reenvían el .xlsx del API). */
-export const vouchersExcelHref = (periodId: string) => `${BENEFITS_PATH}/${encodeURIComponent(periodId)}/vouchers`;
 export const attendanceBonusExcelHref = (periodId: string) => `${BENEFITS_PATH}/${encodeURIComponent(periodId)}/attendance-bonus`;
 export const annualPremiumExcelHref = (periodId: string) => `${BENEFITS_PATH}/${encodeURIComponent(periodId)}/annual-premium`;
 export const fixedBonusExcelHref = (periodId: string, bonusId: string) =>

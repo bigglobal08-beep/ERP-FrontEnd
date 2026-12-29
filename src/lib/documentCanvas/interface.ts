@@ -1,3 +1,4 @@
+import type { DocumentFormat } from "@/lib/adminEmployees/documentSettings";
 import type { CommercialFormat } from "@/lib/documentFormats/interface";
 
 // Formatos diseñados en el lienzo. Medidas en puntos (72 por pulgada) desde la esquina superior izquierda de su zona.
@@ -7,7 +8,9 @@ export type LabelFormat = "label-product" | "label-location";
 /** Comprobantes del SAT: lo obligatorio (required* del grupo) no se puede quitar. */
 export type FiscalFormat = "invoice" | "waybill";
 export type CanvasType = CommercialFormat | FiscalFormat | LabelFormat;
-export const isLabelType = (type: CanvasType): type is LabelFormat => type.startsWith("label-");
+/** Documentos de los dos diseñadores: los de Ajustes y los de RH (Empleados › Configuración › Formatos). */
+export type DesignerType = CanvasType | DocumentFormat;
+export const isLabelType = (type: DesignerType): type is LabelFormat => type.startsWith("label-");
 
 export type CanvasAlign = "left" | "center" | "right";
 /** "brand" = el color de la empresa; si no, #RRGGBB. */
@@ -26,7 +29,8 @@ export type CanvasElement = CanvasBox &
     | { type: "text"; text: string; size: number; bold: boolean; align: CanvasAlign; color: CanvasColor; /** Achica la letra hasta que quepa en su caja. */ shrink?: boolean }
     | { type: "barcode"; value: string; showText: boolean }
     | { type: "qr"; value: string }
-    | { type: "logo"; align: CanvasAlign }
+    /** slot: solo en RH, que tiene dos logos; sin él, el principal. */
+    | { type: "logo"; align: CanvasAlign; slot?: "primary" | "secondary" }
     /** Imagen propia de la empresa; key = su archivo en el servidor. */
     | { type: "image"; key: string; align: CanvasAlign }
     | { type: "line"; color: CanvasColor }
@@ -36,6 +40,10 @@ export type CanvasElement = CanvasBox &
     | { type: "fiscal"; size: number }
     /** Carta Porte: orígenes y destinos. */
     | { type: "places"; size: number; fill: CanvasColor | null }
+    /** RH: tabla de datos del documento, etiqueta y valor. */
+    | { type: "data"; size: number; fill: CanvasColor | null }
+    /** RH: las firmas del documento, perRow (1 a 4) en cada renglón. */
+    | { type: "signatures"; size: number; perRow: number }
   );
 export type CanvasElementType = CanvasElement["type"];
 
@@ -85,7 +93,7 @@ export interface CanvasLayout {
 
 export interface ICanvasFormat {
   id: string;
-  type: CanvasType;
+  type: DesignerType;
   name: string;
   layout: CanvasLayout;
   isDefault: boolean;
@@ -99,9 +107,15 @@ export interface ICanvasImage {
   width: number;
   height: number;
 }
+/** RH: con qué se dibujan los datos y las firmas en el lienzo. */
+export interface EmployeeSamples {
+  data: [string, string][];
+  signatures: string[];
+  signaturesPerRow: number;
+}
 /** Un documento (cotización, pedido...) con sus formatos. */
 export interface ICanvasGroup {
-  type: CanvasType;
+  type: DesignerType;
   label: string;
   group: string;
   variables: { key: string; label: string }[];
@@ -119,6 +133,10 @@ export interface ICanvasGroup {
   canvases: ICanvasFormat[];
   /** Liga de cada imagen que usan los formatos: caduca en 1 hora. */
   images: Record<string, string | null>;
+  /** Solo RH: false = ese documento todavía no genera un PDF real. */
+  issued?: boolean;
+  /** Solo RH. */
+  samples?: EmployeeSamples;
 }
 
 /** Qué está seleccionado en el editor. null = la hoja. */
@@ -130,7 +148,7 @@ export const ZONE_INFO: Record<CanvasZone, { label: string; hint: string }> = {
   closing: { label: "Cierre", hint: "Después del último renglón" },
   footer: { label: "Pie", hint: "En todas las páginas" },
 };
-export const ELEMENT_LABELS: Record<CanvasElementType, string> = { text: "Texto", logo: "Logo", image: "Imagen", line: "Línea", rect: "Recuadro", totals: "Totales", barcode: "Código de barras", qr: "QR", fiscal: "Sellos y QR del SAT", places: "Orígenes y destinos" };
+export const ELEMENT_LABELS: Record<CanvasElementType, string> = { text: "Texto", logo: "Logo", image: "Imagen", line: "Línea", rect: "Recuadro", totals: "Totales", barcode: "Código de barras", qr: "QR", fiscal: "Sellos y QR del SAT", places: "Orígenes y destinos", data: "Datos", signatures: "Firmas" };
 export const COLUMN_LABELS: Record<CanvasColumnKey, string> = {
   index: "Número",
   sku: "SKU",

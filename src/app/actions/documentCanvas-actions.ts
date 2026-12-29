@@ -4,10 +4,9 @@ import { apiRequest, runAction } from "@/lib/api";
 import type { ActionResponse } from "@/lib/definitions";
 import { PDF_SOURCES, type PdfKind } from "@/lib/documentCanvas/pdfSources";
 import type { CanvasLayout, CanvasType, ICanvasFormat, ICanvasGroup, ICanvasImage, IPdfFormat, LabelFormat } from "@/lib/documentCanvas/interface";
+import { uploadImageTo } from "@/lib/documentCanvas/upload";
 
 const API = "/tenant/settings/document-canvases";
-const IMAGE_TYPES = ["image/png", "image/jpeg"];
-const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 const revalidate = { path: "/tenant/app/settings/document-formats", type: "page" } as const;
 
 export async function fetchCanvasFormats() {
@@ -29,12 +28,7 @@ export async function setDefaultCanvasFormat(type: CanvasType, id: string | null
 
 // FormData con "image". La imagen va tal cual (bytes)
 export async function uploadCanvasImage(formData: FormData): Promise<ActionResponse<ICanvasImage>> {
-  const file = formData.get("image");
-  if (!(file instanceof File) || !file.size) return { success: false, status: 400, message: "No llegó la imagen" };
-  if (!IMAGE_TYPES.includes(file.type)) return { success: false, status: 415, message: "La imagen debe ser PNG o JPG" };
-  if (file.size > MAX_IMAGE_BYTES) return { success: false, status: 413, message: "La imagen pesa más de 2 MB" };
-  const data = await file.arrayBuffer();
-  return runAction(() => apiRequest<ICanvasImage>("POST", `${API}/images`, { file: { data, contentType: file.type, name: file.name } }));
+  return uploadImageTo(`${API}/images`, formData);
 }
 
 /** Descarta una imagen subida que no quedó en ningún formato. */

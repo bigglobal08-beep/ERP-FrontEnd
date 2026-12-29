@@ -6,8 +6,8 @@ import { formatShortDate } from "@/lib/adminEmployees/interface";
 import { periodLabel, type IPrepayrollPeriod } from "@/lib/adminEmployees/prepayroll";
 
 /**
- * Año y periodo de nómina en la URL (?year, ?periodId). Lo usan Prenómina y Bonos y vales; children: los badges de
- * cada pantalla junto al selector.
+ * Año y periodo de nómina en la URL (?year, ?periodId). Lo usan Prenómina, Bonos y Vales de despensa; children: los badges
+ * de cada pantalla junto al selector.
  */
 export default function PeriodPicker({
   periods,

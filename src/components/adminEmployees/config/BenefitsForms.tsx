@@ -47,7 +47,7 @@ function EmployeeAmountsField({ known }: { known: Many2oneOption[] }) {
     <FieldWrapper
       name="employeeAmounts"
       label="Montos especiales"
-      info="Sus descuentos van en proporción a su monto. Con 0 no recibe vales."
+      info="Es el monto de un periodo normal. Si el periodo tiene más o menos días, se ajusta en proporción. Con 0 no recibe vales. Si el monto general es 0, el especial se paga fijo."
     >
       <div className="flex flex-col gap-2">
         {message && (
@@ -56,7 +56,7 @@ function EmployeeAmountsField({ known }: { known: Many2oneOption[] }) {
           </div>
         )}
         {!fields.length ? (
-          <p className="text-base-content/60 text-sm">Todos reciben el monto por periodo.</p>
+          <p className="text-base-content/60 text-sm">Todos reciben el valor por día.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="table table-sm">
@@ -128,6 +128,7 @@ export function VouchersForm({
   const methods = useZodForm(vouchersSchema, { defaultValues: values });
   const save = useSaveSection("vouchers", "la configuración de vales", methods.setError);
   const enabled = useWatch({ control: methods.control, name: "enabled" });
+  const dayValue = useWatch({ control: methods.control, name: "dayDiscount" });
   const frequency = payrollFrequency
     ? `${PER_PERIOD_LABELS[payrollFrequency]} (Configuración → Periodos de nómina)`
     : "Por periodo de nómina";
@@ -138,10 +139,17 @@ export function VouchersForm({
       {/* fieldset y no disabled en cada campo: un campo deshabilitado de react-hook-form no se guarda */}
       <fieldset disabled={!enabled} className={`flex flex-col gap-6 ${enabled ? "" : "opacity-60"}`}>
         <FormGroup md={3}>
-          <FieldNumber<VoucherValues> name="amount" label="Monto por periodo *" widget="monetary" info={frequency} />
+          <FieldNumber<VoucherValues>
+            name="amount"
+            label="Monto de un periodo normal *"
+            widget="monetary"
+            info="Referencia para los montos especiales. Lo que se paga es el valor por día × los días laborables."
+            hint={frequency}
+          />
           <FieldNumber<VoucherValues>
             name="dayDiscount"
-            label="Descuento por día *"
+            label="Valor por día *"
+            info="Se paga por cada día laborable del periodo y es lo que se descuenta por día. Los días laborables salen de Configuración → Faltas."
             decimals={3}
             hint="En pesos, hasta 3 decimales"
           />
@@ -152,6 +160,11 @@ export function VouchersForm({
             hint="En pesos, hasta 3 decimales"
           />
         </FormGroup>
+        {dayValue === 0 && (
+          <div role="status" className="alert alert-warning alert-soft py-2 text-sm">
+            Sin valor por día se paga el monto fijo por periodo.
+          </div>
+        )}
         <FieldWrapper name="discounts" label="Qué descuenta">
           <div className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
             {VOUCHER_DISCOUNT_OPTIONS.map((option) => (

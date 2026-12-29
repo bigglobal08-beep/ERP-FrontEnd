@@ -28,7 +28,7 @@ async function BenefitsView({ searchParams }: { searchParams: Promise<RawSearchP
   }
   // Solo lectura: ver y descargar (el back también lo valida)
   const access = moduleAccess(user, BENEFITS_PERMISSION);
-  if (!access.read) return <StateMessage variant="forbidden" message="No tienes permiso para ver los bonos y vales." />;
+  if (!access.read) return <StateMessage variant="forbidden" message="No tienes permiso para ver los bonos." />;
   // Con permiso de ver la configuración: enlaces a sus pestañas y la regla del bono (para explicar por qué no sale)
   const canSeeConfig = moduleAccess(user, EMPLOYEE_CONFIG_PERMISSION).read;
 
@@ -64,7 +64,7 @@ async function BenefitsView({ searchParams }: { searchParams: Promise<RawSearchP
 // Se sirve en <slug>.<dominio>/app/admin-employees/benefits por el rewrite de proxy.ts
 export default function PageBenefits({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
   return (
-    <Suspense fallback={<LoadingPage message="Cargando bonos y vales..." />}>
+    <Suspense fallback={<LoadingPage message="Cargando bonos..." />}>
       <BenefitsView searchParams={searchParams} />
     </Suspense>
   );

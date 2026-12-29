@@ -1,23 +1,14 @@
 "use client";
 
-import { ChevronDown, ChevronRight, Download } from "lucide-react";
 import Link from "next/link";
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import PeriodPicker from "@/components/adminEmployees/prepayroll/PeriodPicker";
-import { downloadXlsx } from "@/components/ui/downloadXlsx";
 import FormTabs from "@/components/ui/form/FormTabs";
 import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/PendingNavigation";
 import PageTitle from "@/components/ui/PageTitle";
 import { TableSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StateMessage from "@/components/ui/StateMessage";
-import { formatDateTimeIn } from "@/lib/adminEmployees/attendance";
-import {
-  pesos,
-  quantityText,
-  type IAttendanceBonusReport,
-  type IBenefits,
-  type IVoucherRow,
-} from "@/lib/adminEmployees/benefits";
+import { pesos, type IAttendanceBonusReport, type IBenefits } from "@/lib/adminEmployees/benefits";
 import { formatShortDate } from "@/lib/adminEmployees/interface";
 import type { IPrepayrollPeriod } from "@/lib/adminEmployees/prepayroll";
 import {
@@ -25,51 +16,17 @@ import {
   attendanceBonusExcelHref,
   employeeConfigTabHref,
   fixedBonusExcelHref,
-  vouchersExcelHref,
 } from "@/lib/adminEmployees/routes";
+import { DownloadButton, EmptyWithLink, FrozenBadge } from "./ReportParts";
 
-type TabId = "vouchers" | "attendance" | "fixed" | "premium";
+type TabId = "attendance" | "fixed" | "premium";
 type BonusRule = { enabled: boolean; frequency: "monthly" | "period" } | null;
-
-function DownloadButton({ href, fallback }: { href: string; fallback: string }) {
-  return (
-    <button type="button" className="btn btn-sm" onClick={() => void downloadXlsx(href, fallback)}>
-      <Download className="size-4" aria-hidden="true" />
-      Descargar Excel
-    </button>
-  );
-}
-
-/** Estado vacío con enlace a la pestaña de Configuración (solo con permiso de verla). */
-function EmptyWithLink({
-  message,
-  tab,
-  linkText,
-  canSeeConfig,
-}: {
-  message: string;
-  tab: string;
-  linkText: string;
-  canSeeConfig: boolean;
-}) {
-  return (
-    <div className="flex flex-col items-center gap-2">
-      <StateMessage message={message} />
-      {canSeeConfig && (
-        <Link href={employeeConfigTabHref(tab)} className="link link-primary text-sm">
-          {linkText}
-        </Link>
-      )}
-    </div>
-  );
-}
 
 // ---- Resumen ----
 
 function SummaryCards({ benefits }: { benefits: IBenefits }) {
   const premium = benefits.annualPremium;
   const cards = [
-    ...(benefits.vouchers ? [{ label: "Vales", value: pesos(benefits.vouchers.total), sub: null as string | null }] : []),
     ...(benefits.attendanceBonus
       ? [
           {
@@ -79,7 +36,7 @@ function SummaryCards({ benefits }: { benefits: IBenefits }) {
           },
         ]
       : []),
-    ...benefits.fixedBonuses.map((bonus) => ({ label: bonus.name, value: pesos(bonus.total), sub: null })),
+    ...benefits.fixedBonuses.map((bonus) => ({ label: bonus.name, value: pesos(bonus.total), sub: null as string | null })),
     ...(premium && premium.rows.length && !premium.moneyHidden
       ? [
           {
@@ -101,166 +58,6 @@ function SummaryCards({ benefits }: { benefits: IBenefits }) {
         </div>
       ))}
     </div>
-  );
-}
-
-// ---- Vales ----
-
-/** "2 días · 3.5 h" (solo lo que hay). */
-const daysAndHours = (row: IVoucherRow) =>
-  [
-    row.discountDays ? quantityText("day", row.discountDays) : null,
-    row.discountHours ? quantityText("hours", row.discountHours) : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-
-function VoucherDetails({ row }: { row: IVoucherRow }) {
-  if (!row.details.length) return <p className="text-base-content/60 py-1 text-sm">Sin descuentos de incidencias.</p>;
-  return (
-    <table className="table table-xs">
-      <thead>
-        <tr>
-          <th>Clave</th>
-          <th>Fecha de la incidencia</th>
-          <th>Fecha de nómina</th>
-          <th className="text-right">Cantidad</th>
-          <th className="text-right">Monto</th>
-          <th />
-        </tr>
-      </thead>
-      <tbody>
-        {row.details.map((detail) => (
-          <tr key={detail.key}>
-            <td className="font-mono">{detail.code}</td>
-            <td>{formatShortDate(detail.incidenceDate)}</td>
-            <td>{detail.payrollDate ? formatShortDate(detail.payrollDate) : "—"}</td>
-            <td className="text-right tabular-nums">{quantityText(detail.unit, detail.quantity)}</td>
-            <td className="text-right tabular-nums">{pesos(detail.amount)}</td>
-            <td>{detail.adjustment && <span className="badge badge-xs badge-secondary">Ajuste</span>}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
-
-function VouchersTab({ benefits, canSeeConfig }: { benefits: IBenefits; canSeeConfig: boolean }) {
-  const [expanded, setExpanded] = useState<string[]>([]);
-  const vouchers = benefits.vouchers;
-  if (!vouchers) {
-    return (
-      <EmptyWithLink
-        message="Los vales están apagados."
-        tab="vouchers"
-        linkText="Ir a Configuración → Vales"
-        canSeeConfig={canSeeConfig}
-      />
-    );
-  }
-  const toggle = (id: string) => setExpanded((list) => (list.includes(id) ? list.filter((item) => item !== id) : [...list, id]));
-
-  return (
-    <>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-base-content/70 text-sm">
-          Monto {pesos(vouchers.amount)} por periodo · descuento {pesos(vouchers.dayDiscount)} por día y{" "}
-          {pesos(vouchers.hourDiscount)} por hora
-        </p>
-        <DownloadButton href={vouchersExcelHref(benefits.period.id)} fallback="vales.xlsx" />
-      </div>
-      {!vouchers.rows.length ? (
-        <StateMessage message="Nadie recibe vales en este periodo." />
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="table table-sm">
-            <thead>
-              <tr>
-                <th className="w-8" />
-                <th>No.</th>
-                <th>Empleado</th>
-                <th className="text-right">Monto</th>
-                <th className="text-right">Días sin participar</th>
-                <th className="text-right">Descuento del periodo</th>
-                <th className="text-right">Ajuste de periodos anteriores</th>
-                <th className="text-right">Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              {vouchers.rows.map((row) => {
-                const open = expanded.includes(row.employee.id);
-                return (
-                  <Fragment key={row.employee.id}>
-                    <tr className="hover:bg-base-200 cursor-pointer" onClick={() => toggle(row.employee.id)}>
-                      <td>
-                        <button
-                          type="button"
-                          className="btn btn-ghost btn-xs btn-square"
-                          aria-label={open ? "Ocultar detalle" : "Ver detalle"}
-                          aria-expanded={open}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            toggle(row.employee.id);
-                          }}
-                        >
-                          {open ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
-                        </button>
-                      </td>
-                      <td className="tabular-nums">{row.employee.employeeNumber}</td>
-                      <td>
-                        <span className="font-medium">{row.employee.name}</span>
-                        {row.special && <span className="badge badge-sm badge-info ml-2 whitespace-nowrap">Monto especial</span>}
-                      </td>
-                      <td className="text-right tabular-nums">{pesos(row.base)}</td>
-                      <td className="text-right tabular-nums">
-                        {row.notCountedDays ? (
-                          <>
-                            <div>{quantityText("day", row.notCountedDays)}</div>
-                            <div className="text-base-content/60 text-xs">-{pesos(row.notCountedAmount)}</div>
-                          </>
-                        ) : (
-                          "—"
-                        )}
-                      </td>
-                      <td className="text-right tabular-nums">
-                        {row.discountAmount ? (
-                          <>
-                            <div>{daysAndHours(row) || "—"}</div>
-                            <div className="text-base-content/60 text-xs">-{pesos(row.discountAmount)}</div>
-                          </>
-                        ) : (
-                          "—"
-                        )}
-                      </td>
-                      <td className="text-right tabular-nums">
-                        {row.adjustmentAmount ? `-${pesos(row.adjustmentAmount)}` : "—"}
-                      </td>
-                      <td className="text-right font-bold tabular-nums">{pesos(row.total)}</td>
-                    </tr>
-                    {open && (
-                      <tr className="bg-base-200/50">
-                        <td />
-                        <td colSpan={7}>
-                          <VoucherDetails row={row} />
-                        </td>
-                      </tr>
-                    )}
-                  </Fragment>
-                );
-              })}
-            </tbody>
-            <tfoot>
-              <tr>
-                <td colSpan={7} className="text-right">
-                  Total
-                </td>
-                <td className="text-right font-bold tabular-nums">{pesos(vouchers.total)}</td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-      )}
-    </>
   );
 }
 
@@ -579,14 +376,13 @@ function AnnualPremiumTab({ benefits, canSeeConfig }: { benefits: IBenefits; can
 // ---- Pantalla ----
 
 const TABS = [
-  { id: "vouchers", label: "Vales" },
   { id: "attendance", label: "Asistencia perfecta" },
   { id: "fixed", label: "Bonos fijos" },
   { id: "premium", label: "Prima anual" },
 ];
 
 /**
- * Bonos y vales del periodo (solo lectura): mientras la prenómina está abierta es una vista previa; al cerrarla se
+ * Bonos del periodo (solo lectura): mientras la prenómina está abierta es una vista previa; al cerrarla se
  * congela. Los montos y totales vienen del back; aquí solo se les da formato.
  */
 export default function BenefitsScreen({
@@ -608,26 +404,13 @@ export default function BenefitsScreen({
   canSeeConfig: boolean;
   bonusRule: BonusRule;
 }) {
-  const [tab, setTab] = useState<TabId>("vouchers");
+  const [tab, setTab] = useState<TabId>("attendance");
 
   return (
     <PendingNavigationRoot>
-      <PageTitle title="Bonos y vales" />
+      <PageTitle title="Bonos" />
       <PeriodPicker periods={periods} year={year} period={period}>
-        {benefits &&
-          (benefits.frozen ? (
-            <>
-              <span className="badge badge-sm badge-ghost">Congelado</span>
-              {benefits.frozenAt && (
-                <span className="text-base-content/60 text-xs">el {formatDateTimeIn(benefits.frozenAt, timeZone)}</span>
-              )}
-            </>
-          ) : (
-            <>
-              <span className="badge badge-sm badge-warning">Vista previa</span>
-              <span className="text-base-content/60 text-xs">Cambia con las incidencias hasta cerrar la prenómina</span>
-            </>
-          ))}
+        {benefits && <FrozenBadge frozen={benefits.frozen} frozenAt={benefits.frozenAt} timeZone={timeZone} />}
       </PeriodPicker>
 
       {!periods.length ? (
@@ -635,7 +418,7 @@ export default function BenefitsScreen({
       ) : (
         <PendingSwap skeleton={<TableSkeleton columns={7} rows={8} />}>
           {error || !benefits ? (
-            <StateMessage variant="error" message={error ?? "No se pudieron cargar los bonos y vales."} />
+            <StateMessage variant="error" message={error ?? "No se pudieron cargar los bonos."} />
           ) : (
             <>
               <SummaryCards benefits={benefits} />
@@ -646,7 +429,6 @@ export default function BenefitsScreen({
                 onChange={(id) => setTab(id as TabId)}
               />
               <div className="mt-3">
-                {tab === "vouchers" && <VouchersTab benefits={benefits} canSeeConfig={canSeeConfig} />}
                 {tab === "attendance" && <AttendanceTab benefits={benefits} bonusRule={bonusRule} canSeeConfig={canSeeConfig} />}
                 {tab === "fixed" && <FixedBonusesTab benefits={benefits} canSeeConfig={canSeeConfig} />}
                 {tab === "premium" && <AnnualPremiumTab benefits={benefits} canSeeConfig={canSeeConfig} />}

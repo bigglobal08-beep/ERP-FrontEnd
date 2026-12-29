@@ -17,6 +17,7 @@ import FieldText from "@/components/ui/form/FieldText";
 import FieldTextarea from "@/components/ui/form/FieldTextarea";
 import FormFields from "@/components/ui/form/FormFields";
 import FormLayout from "@/components/ui/form/FormLayout";
+import FormTabs from "@/components/ui/form/FormTabs";
 import InfoTip from "@/components/ui/form/InfoTip";
 import { modalConfirm, modalError, modalSuccess, withLoading } from "@/components/ui/modal/modal";
 import StateMessage from "@/components/ui/StateMessage";
@@ -36,6 +37,7 @@ import {
   type LogoSlot,
 } from "@/lib/adminEmployees/documentSettings";
 import type { ActionResponse } from "@/lib/definitions";
+import EmployeeCanvases from "./EmployeeCanvases";
 
 const TAB_INFO =
   "Los logos y textos que salen en los PDF de permisos, vacaciones, horas extras, penalizaciones y actas. {empresa} es la razón social de los datos de facturación de la empresa.";
@@ -58,13 +60,20 @@ const TEXT_LABELS: Record<DocumentTextField, string> = {
 type Limits = IDocumentSettings["limits"];
 type OnChanged = (settings: IDocumentSettings) => void;
 
+const VIEWS = [
+  { id: "texts", label: "Logos y textos" },
+  { id: "designer", label: "Diseñador" },
+];
+
 /**
- * Pestaña "Formatos" de Configuración: logos (iguales en todos los PDF) y textos de cada formato. Cada cambio
- * regresa los formatos completos y la pestaña reemplaza su estado con ellos.
+ * Pestaña "Formatos" de Configuración: logos (iguales en todos los PDF) y textos de cada formato, y el "Diseñador", que
+ * decide dónde van en la hoja. Cada cambio de logos o textos regresa los formatos completos y la pestaña reemplaza su
+ * estado con ellos.
  */
 export default function DocumentsTab({ documents, editable }: { documents: ActionResponse<IDocumentSettings>; editable: boolean }) {
   const [settings, setSettings] = useState(documents.data ?? null);
   const [selected, setSelected] = useState(settings?.formats[0]?.key);
+  const [view, setView] = useState("texts");
 
   if (!documents.success || !settings) return <StateMessage variant="error" message={documents.message} />;
 
@@ -78,57 +87,70 @@ export default function DocumentsTab({ documents, editable }: { documents: Actio
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <p className="text-base-content/70 flex items-center gap-1 text-sm">
-        Logos y textos de los formatos de incidencias
-        <InfoTip text={TAB_INFO} />
-      </p>
+    <>
+      <FormTabs tabs={VIEWS} value={view} onChange={setView} />
+      {/* Se monta al abrirlo: hasta entonces no pide nada, y al volver trae los logos y textos ya guardados */}
+      {view === "designer" && (
+        <EmployeeCanvases
+          editable={editable}
+          onEditTexts={(type) => {
+            setSelected(type);
+            setView("texts");
+          }}
+        />
+      )}
+      <div hidden={view !== "texts"} className="flex flex-col gap-6">
+        <p className="text-base-content/70 flex items-center gap-1 text-sm">
+          Logos y textos de los formatos de incidencias
+          <InfoTip text={TAB_INFO} />
+        </p>
 
-      <section className="grid gap-4 md:grid-cols-2">
-        {LOGO_CARDS.map((card) => {
-          const logo = settings.logos[card.slot];
-          return (
-            <LogoCard
-              // Se vuelve a montar con lo que regresó el back (tamaño guardado, imagen nueva)
-              key={`${card.slot}-${logo.updatedAt}-${logo.width}-${logo.height}`}
-              {...card}
-              logo={logo}
-              limits={settings.limits}
-              editable={editable}
-              onChanged={setSettings}
-              onImageError={refreshUrls}
-            />
-          );
-        })}
-      </section>
-
-      <section className="grid gap-4 md:grid-cols-[14rem_minmax(0,1fr)]">
-        <ul className="menu bg-base-200 rounded-box w-full gap-1 self-start" aria-label="Formatos">
-          {formats.map((format) => {
-            const customized = DOCUMENT_TEXT_FIELDS.some((field) => format.customized[field]);
+        <section className="grid gap-4 md:grid-cols-2">
+          {LOGO_CARDS.map((card) => {
+            const logo = settings.logos[card.slot];
             return (
-              <li key={format.key}>
-                <button
-                  type="button"
-                  className={`justify-between ${selected === format.key ? "menu-active" : ""}`}
-                  onClick={() => setSelected(format.key)}
-                >
-                  <span className="min-w-0 break-words text-left">{format.label}</span>
-                  {customized && <span className="status status-primary shrink-0" title="Tiene textos propios" />}
-                </button>
-              </li>
+              <LogoCard
+                // Se vuelve a montar con lo que regresó el back (tamaño guardado, imagen nueva)
+                key={`${card.slot}-${logo.updatedAt}-${logo.width}-${logo.height}`}
+                {...card}
+                logo={logo}
+                limits={settings.limits}
+                editable={editable}
+                onChanged={setSettings}
+                onImageError={refreshUrls}
+              />
             );
           })}
-        </ul>
+        </section>
 
-        {/* Todos los formatos quedan montados: cambiar de formato no pierde lo que no se ha guardado */}
-        {formats.map((format) => (
-          <div key={format.key} hidden={selected !== format.key} className="min-w-0">
-            <FormatTexts format={format} limits={settings.limits} editable={editable} onChanged={setSettings} />
-          </div>
-        ))}
-      </section>
-    </div>
+        <section className="grid gap-4 md:grid-cols-[14rem_minmax(0,1fr)]">
+          <ul className="menu bg-base-200 rounded-box w-full gap-1 self-start" aria-label="Formatos">
+            {formats.map((format) => {
+              const customized = DOCUMENT_TEXT_FIELDS.some((field) => format.customized[field]);
+              return (
+                <li key={format.key}>
+                  <button
+                    type="button"
+                    className={`justify-between ${selected === format.key ? "menu-active" : ""}`}
+                    onClick={() => setSelected(format.key)}
+                  >
+                    <span className="min-w-0 break-words text-left">{format.label}</span>
+                    {customized && <span className="status status-primary shrink-0" title="Tiene textos propios" />}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+
+          {/* Todos los formatos quedan montados: cambiar de formato no pierde lo que no se ha guardado */}
+          {formats.map((format) => (
+            <div key={format.key} hidden={selected !== format.key} className="min-w-0">
+              <FormatTexts format={format} limits={settings.limits} editable={editable} onChanged={setSettings} />
+            </div>
+          ))}
+        </section>
+      </div>
+    </>
   );
 }
 

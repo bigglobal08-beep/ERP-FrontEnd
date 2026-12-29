@@ -93,20 +93,6 @@ export interface IVoucherDetail {
   adjustment: boolean;
 }
 
-export interface IVoucherRow {
-  employee: IBenefitEmployee;
-  base: number;
-  special: boolean;
-  notCountedDays: number;
-  notCountedAmount: number;
-  discountDays: number;
-  discountHours: number;
-  discountAmount: number;
-  adjustmentAmount: number;
-  details: IVoucherDetail[];
-  total: number;
-}
-
 export interface IAttendanceBonusReport {
   frequency: "monthly" | "period";
   from: string;
@@ -156,13 +142,12 @@ export interface IAnnualPremiumReport {
   moneyHidden: boolean;
 }
 
+/** El back también manda vouchers: no se usa, los vales tienen su propia pantalla (lib/adminEmployees/vouchers.ts). */
 export interface IBenefits {
   period: { id: string; year: number; number: number; startDate: string; endDate: string; status: "open" | "closed" };
   /** true = prenómina cerrada: ya no cambia. */
   frozen: boolean;
   frozenAt: string | null;
-  /** null = vales apagados en Configuración. */
-  vouchers: null | { amount: number; dayDiscount: number; hourDiscount: number; rows: IVoucherRow[]; total: number };
   /** null = apagado, o mensual y en este periodo no termina ningún mes. */
   attendanceBonus: IAttendanceBonusReport | null;
   fixedBonuses: IFixedBonusReport[];

@@ -4,8 +4,8 @@ import type { FixedBonusAssignmentInput, FixedBonusInput, IBenefits, IFixedBonus
 import type { IPrepayrollPeriod } from "@/lib/adminEmployees/prepayroll";
 import { apiRequest, pathId, runAction } from "@/lib/api";
 
-// Bonos y vales. El catálogo de bonos fijos es de Configuración (admin-employees-config); el reporte del periodo es
-// de la pantalla Bonos y vales (admin-employees-benefits, solo lectura). Ruta real en disco: el proxy reescribe /app
+// Bonos. El catálogo de bonos fijos es de Configuración (admin-employees-config); el reporte del periodo es
+// de la pantalla Bonos (admin-employees-benefits, solo lectura). Ruta real en disco: el proxy reescribe /app
 const configPage = { path: "/tenant/app/admin-employees/configSystem", type: "page" } as const;
 const BASE = "/tenant/admin-employees";
 
@@ -35,7 +35,7 @@ export async function setFixedBonusAssignments(id: string, assignments: FixedBon
   );
 }
 
-// ---- Pantalla Bonos y vales ----
+// ---- Pantalla Bonos ----
 
 /** Periodos del año (sin year, el back usa el actual), igual que en Prenómina. */
 export async function fetchBenefitPeriods(year?: number) {

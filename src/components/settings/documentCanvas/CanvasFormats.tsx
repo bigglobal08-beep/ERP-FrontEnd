@@ -1,19 +1,22 @@
 "use client";
 
-import { Archive, ArchiveRestore, Copy, Pencil, Plus, Star } from "lucide-react";
+import { Archive, ArchiveRestore, Copy, Info, PencilLine, Pencil, Plus, Star } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { setDefaultCanvasFormat, updateCanvasFormat } from "@/app/actions/documentCanvas-actions";
-import { modalConfirm, modalError, withLoading } from "@/components/ui/modal/modal";
+import { modalConfirm, modalError, modalPrompt, withLoading } from "@/components/ui/modal/modal";
 import type { ActionResponse } from "@/lib/definitions";
-import { isLabelType, type CanvasType, type ICanvasFormat, type ICanvasGroup } from "@/lib/documentCanvas/interface";
+import type { CanvasDesigner } from "@/lib/documentCanvas/designer";
+import { isLabelType, type DesignerType, type ICanvasFormat, type ICanvasGroup } from "@/lib/documentCanvas/interface";
 import { PAPERS, paperOf, toMm } from "@/lib/documentCanvas/layout";
 import CanvasEditor, { type CanvasDraft } from "./CanvasEditor";
 import type { SheetBrand } from "./CanvasSheet";
+import { ERP_DESIGNER } from "./erpDesigner";
 
 /** Con qué se compara el diseño de cada documento. */
-const systemHint = (type: CanvasType) =>
-  isLabelType(type)
+const systemHint = (type: DesignerType, employee: boolean) =>
+  employee
+    ? "Con los logos y textos de la pestaña «Logos y textos»."
+    : isLabelType(type)
     ? "80 × 50 mm, para empezar. Diseña la tuya con la medida de tu rollo."
     : type === "invoice" || type === "waybill"
       ? "Con el logo y el color de tu empresa."
@@ -27,7 +30,22 @@ const paperLabel = ({ type, layout }: ICanvasFormat) => {
 };
 
 /** Formatos diseñados en el lienzo por documento, y cuál sale en los PDF. */
-export default function CanvasFormats({ groups, brand }: { groups: ICanvasGroup[]; brand: SheetBrand }) {
+export default function CanvasFormats({
+  groups,
+  brand,
+  designer = ERP_DESIGNER,
+  readOnly = false,
+  onSaved,
+  onEditTexts,
+}: {
+  groups: ICanvasGroup[];
+  brand: SheetBrand;
+  designer?: CanvasDesigner;
+  readOnly?: boolean;
+  /** Después de guardar; sin él, se recarga la página. */
+  onSaved?: () => void;
+  onEditTexts?: (type: DesignerType) => void;
+}) {
   const router = useRouter();
   const [type, setType] = useState(groups[0]?.type);
   const [draft, setDraft] = useState<CanvasDraft | null>(null);
@@ -35,29 +53,48 @@ export default function CanvasFormats({ groups, brand }: { groups: ICanvasGroup[
   const current = groups.find((group) => group.type === type) ?? groups[0];
   if (!current) return <p className="text-base-content/60 text-sm">No administras los formatos de ningún documento.</p>;
 
+  const saved = () => (onSaved ? onSaved() : router.refresh());
   const run = async (action: Promise<ActionResponse<unknown>>) => {
     const res = await withLoading(action, "Guardando...");
     if (!res.success) return void modalError(res.message);
-    router.refresh();
+    saved();
   };
   const archive = async (item: ICanvasFormat) => {
     if (item.active && !(await modalConfirm(`¿Archivar «${item.name}»? Puedes reactivarlo después.`))) return;
-    await run(updateCanvasFormat(item.id, { active: !item.active }));
+    await run(designer.update(item.id, { active: !item.active }));
+  };
+  const setDefault = async (item: ICanvasFormat | null) => {
+    if (designer.employee) {
+      const name = item ? `el formato «${item.name}»` : "el formato del sistema";
+      const ok = await modalConfirm("Los documentos que ya quedaron firmados no cambian.", { title: `¿${useText} ${name}?`, confirmText: "Usar" });
+      if (!ok) return;
+    }
+    await run(designer.setDefault(current.type, item?.id ?? null));
+  };
+  const rename = async (item: ICanvasFormat) => {
+    const name = (await modalPrompt("Escribe el nombre nuevo.", { title: "Renombrar formato", label: "Nombre", minLength: 1, maxLength: 80, defaultValue: item.name, confirmText: "Guardar" }))?.trim();
+    if (!name || name === item.name) return;
+    await run(designer.update(item.id, { name }));
   };
   const usesSystem = !current.canvases.some((item) => item.isDefault);
   const archived = current.canvases.filter((item) => !item.active).length;
   const shown = current.canvases.filter((item) => item.active || showArchived);
   const label = isLabelType(current.type);
-  const useText = label ? "Usar al imprimir" : "Usar en los PDF";
-  const badge = <span className="badge badge-soft badge-success badge-sm">{label ? "Se usa al imprimir" : "Sale en los PDF"}</span>;
+  // Un documento de RH que todavía no genera un PDF: el elegido queda listo para cuando lo haga
+  const pending = current.issued === false;
+  const useText = label ? "Usar al imprimir" : pending ? "Usar como predeterminado" : "Usar en los PDF";
+  const badge = <span className="badge badge-soft badge-success badge-sm">{label ? "Se usa al imprimir" : pending ? "Predeterminado" : "Sale en los PDF"}</span>;
 
   return (
     <div className="flex flex-col gap-4">
       <p className="text-base-content/70 max-w-3xl text-sm">
         {label
           ? "Diseña la etiqueta con la medida de tu rollo, con código de barras o QR. Se imprimen desde los productos, la recepción de compra y las ubicaciones del almacén."
-          : "Diseña la hoja arrastrando cada dato a su lugar. El que elijas sale en «Ver PDF», en el correo y en WhatsApp. Empiezas con una copia del formato del sistema."}
-        {current.requiredElements.length > 0 && " Lo que pide el SAT no se puede quitar: el diseñador te avisa si falta algo."}
+          : designer.employee
+            ? "Diseña la hoja arrastrando cada dato a su lugar. El diseño solo decide dónde va cada cosa: los logos y los textos se cambian en «Logos y textos». Empiezas con una copia del formato del sistema."
+            : "Diseña la hoja arrastrando cada dato a su lugar. El que elijas sale en «Ver PDF», en el correo y en WhatsApp. Empiezas con una copia del formato del sistema."}
+        {current.requiredElements.length > 0 &&
+          (designer.employee ? " Las firmas y los datos obligatorios no se pueden quitar: el diseñador te avisa si falta algo." : " Lo que pide el SAT no se puede quitar: el diseñador te avisa si falta algo.")}
       </p>
       <div className="grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)]">
         <ul className="menu border-base-300 rounded-box w-full self-start border p-2">
@@ -87,22 +124,30 @@ export default function CanvasFormats({ groups, brand }: { groups: ICanvasGroup[
                   Ver archivados ({archived})
                 </label>
               )}
-              <button type="button" className="btn btn-primary btn-sm" onClick={() => setDraft({ id: null, name: "", layout: current.starter })}>
-                <Plus className="size-4" aria-hidden="true" /> {label ? "Diseñar etiqueta" : "Diseñar formato"}
-              </button>
+              {!readOnly && (
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => setDraft({ id: null, name: "", layout: current.starter })}>
+                  <Plus className="size-4" aria-hidden="true" /> {label ? "Diseñar etiqueta" : "Diseñar formato"}
+                </button>
+              )}
             </div>
           </div>
+          {pending && (
+            <div role="status" className="alert alert-info alert-soft py-2 text-sm">
+              <Info className="size-4 shrink-0" aria-hidden="true" />
+              <span>Este documento todavía no se genera en el sistema. Puedes diseñarlo y ver la vista previa.</span>
+            </div>
+          )}
           <div className={`card card-border bg-base-100 ${usesSystem ? "border-primary" : ""}`}>
             <div className="card-body flex-row flex-wrap items-center gap-2 p-4 text-sm">
               <h3 className="font-semibold">{label ? "Etiqueta del sistema" : "Formato del sistema"}</h3>
               {usesSystem ? (
                 badge
-              ) : (
-                <button type="button" className="btn btn-ghost btn-xs" onClick={() => run(setDefaultCanvasFormat(current.type, null))}>
+              ) : readOnly ? null : (
+                <button type="button" className="btn btn-ghost btn-xs" onClick={() => setDefault(null)}>
                   <Star className="size-3" aria-hidden="true" /> {useText}
                 </button>
               )}
-              <span className="text-base-content/60">{systemHint(current.type)}</span>
+              <span className="text-base-content/60">{systemHint(current.type, designer.employee)}</span>
             </div>
           </div>
           {shown.map((item) => (
@@ -114,14 +159,19 @@ export default function CanvasFormats({ groups, brand }: { groups: ICanvasGroup[
                   <span className="text-base-content/60 text-xs">{paperLabel(item)}</span>
                   {!item.active && <span className="text-base-content/60 text-xs">Archivado</span>}
                 </div>
-                <div className="flex flex-wrap gap-1">
+                {!readOnly && <div className="flex flex-wrap gap-1">
                   {item.active && (
                     <>
                       <button type="button" className="btn btn-ghost btn-xs" onClick={() => setDraft({ id: item.id, name: item.name, layout: item.layout })}>
                         <Pencil className="size-3" aria-hidden="true" /> Editar
                       </button>
+                      {designer.employee && (
+                        <button type="button" className="btn btn-ghost btn-xs" onClick={() => rename(item)}>
+                          <PencilLine className="size-3" aria-hidden="true" /> Renombrar
+                        </button>
+                      )}
                       {!item.isDefault && (
-                        <button type="button" className="btn btn-ghost btn-xs" onClick={() => run(setDefaultCanvasFormat(current.type, item.id))}>
+                        <button type="button" className="btn btn-ghost btn-xs" onClick={() => setDefault(item)}>
                           <Star className="size-3" aria-hidden="true" /> {useText}
                         </button>
                       )}
@@ -136,13 +186,13 @@ export default function CanvasFormats({ groups, brand }: { groups: ICanvasGroup[
                       {item.active ? "Archivar" : "Reactivar"}
                     </button>
                   )}
-                </div>
+                </div>}
               </div>
             </div>
           ))}
         </section>
       </div>
-      {draft && <CanvasEditor group={current} draft={draft} brand={brand} onClose={() => setDraft(null)} />}
+      {draft && <CanvasEditor group={current} draft={draft} brand={brand} designer={designer} onClose={() => setDraft(null)} onSaved={saved} onEditTexts={onEditTexts && (() => onEditTexts(current.type))} />}
     </div>
   );
 }

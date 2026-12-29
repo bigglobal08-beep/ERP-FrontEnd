@@ -2,9 +2,10 @@
 
 import { QrCode } from "lucide-react";
 import { useState, type CSSProperties, type DragEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { ZONE_INFO, type CanvasBox, type CanvasColumn, type CanvasElement, type CanvasLayout, type CanvasSelection, type CanvasZone } from "@/lib/documentCanvas/interface";
+import { ZONE_INFO, type CanvasBox, type CanvasColumn, type CanvasElement, type CanvasLayout, type CanvasSelection, type CanvasZone, type EmployeeSamples } from "@/lib/documentCanvas/interface";
 import { barcodeModules, encodeBarcode, QUIET_ZONE } from "@/lib/barcode";
-import { fillText, inkOn, isLabelLayout, keepInside, LINE_HEIGHT, minSizeOf, round, setZoneHeight, snapMove, updateElement, type Guides } from "@/lib/documentCanvas/layout";
+import { DATA_PAD, dataRows, fixedBand, flowBand, signatureRows, toDesign } from "@/lib/documentCanvas/flow";
+import { fillText, inkOn, keepInside, LINE_HEIGHT, minSizeOf, round, setZoneHeight, snapMove, updateElement, type Guides } from "@/lib/documentCanvas/layout";
 
 /** Tipo de dato con el que la paleta arrastra un elemento nuevo. */
 export const DRAG_TYPE = "application/x-canvas-element";
@@ -12,8 +13,9 @@ const HANDLES = ["nw", "n", "ne", "e", "se", "s", "sw", "w"] as const;
 type Handle = (typeof HANDLES)[number];
 const TEXT = "#1F2933";
 const LINE = "#D9DEE3";
+const MUTED = "#6B7887";
 
-export type SheetBrand = { color: string; logoUrl: string | null };
+export type SheetBrand = { color: string; logoUrl: string | null; /** Solo RH. */ secondaryLogoUrl?: string | null };
 
 /** Renglones de muestra: solo para ver las columnas. */
 const SAMPLE_ROWS: Record<CanvasColumn["key"], string>[] = [
@@ -48,9 +50,49 @@ function Rich({ text }: { text: string }) {
   return text.split("**").map((part, index) => (index % 2 ? <strong key={index}>{part}</strong> : <span key={index}>{part}</span>));
 }
 
+/** Tabla de datos de RH, con las líneas ya partidas como en el PDF. */
+function DataTable({ element, rows, fill, scale }: { element: Extract<CanvasElement, { type: "data" }>; rows: [string, string][]; fill: string | null; scale: number }) {
+  const table = dataRows(element, rows);
+  return (
+    <div style={{ fontSize: element.size * scale, lineHeight: LINE_HEIGHT, color: fill ? inkOn(fill) : TEXT, background: fill ?? undefined }}>
+      {table.rows.map((row, index) => (
+        <div key={index} className="flex" style={{ height: row.height * scale, paddingTop: DATA_PAD * scale, boxShadow: `inset 0 0 0 ${Math.max(0.5, scale * 0.5)}px #D9DEE6` }}>
+          <div className="shrink-0 font-bold whitespace-pre" style={{ width: table.labelWidth * scale, paddingLeft: DATA_PAD * 2 * scale }}>
+            {row.label.join("\n")}
+          </div>
+          <div className="min-w-0 whitespace-pre">{row.value.join("\n")}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Firmas de RH: línea, leyenda y nombre. El último renglón, si no está completo, va centrado. */
+function Signatures({ element, captions, scale }: { element: Extract<CanvasElement, { type: "signatures" }>; captions: string[]; scale: number }) {
+  const { scale: letter, gap, boxWidth, rows } = signatureRows(element, captions);
+  const px = (points: number) => points * scale;
+  return rows.map((row, index) => (
+    <div key={index} className="flex justify-center text-center" style={{ height: px(row.height), gap: px(gap), paddingTop: px(40 * letter), lineHeight: `${px(11 * letter)}px` }}>
+      {row.boxes.map((box, position) => (
+        <div key={position} className="shrink-0" style={{ width: px(boxWidth), borderTop: `${Math.max(0.5, px(0.8))}px solid ${TEXT}`, paddingTop: px(4 * letter) }}>
+          <div className="whitespace-pre" style={{ fontSize: px(element.size), color: MUTED }}>
+            {box.caption.join("\n")}
+          </div>
+          <div className="font-bold" style={{ fontSize: px(element.size * 0.94), color: TEXT }}>
+            {box.name}
+          </div>
+        </div>
+      ))}
+    </div>
+  ));
+}
+
 /** La hoja: zonas con sus elementos, que se seleccionan, se mueven y cambian de tamaño con el ratón. */
 export default function CanvasSheet({
   layout,
+  label,
+  samples,
+  zoneHints,
   scale,
   selection,
   brand,
@@ -62,6 +104,11 @@ export default function CanvasSheet({
   onDropElement,
 }: {
   layout: CanvasLayout;
+  /** Etiqueta: solo la zona Inicio, sin letreros. */
+  label: boolean;
+  /** RH: con ellos la hoja crece con su contenido, como en el PDF. */
+  samples?: EmployeeSamples;
+  zoneHints: Record<CanvasZone, string>;
   scale: number;
   selection: CanvasSelection;
   brand: SheetBrand;
@@ -75,7 +122,8 @@ export default function CanvasSheet({
 }) {
   const [guides, setGuides] = useState<{ zone: CanvasZone; lines: Guides } | null>(null);
   const { page, zones, table } = layout;
-  const label = isLabelLayout(layout);
+  // Medidas ya con el contenido; fuera de RH son las del diseño
+  const flowOf = (zone: CanvasZone) => (samples && (zone === "intro" || zone === "closing") ? flowBand(zones[zone], values, samples) : fixedBand(zones[zone]));
   // La Carta Porte lleva dos QR: el del CFDI y el del complemento
   const codes = "idccp" in examples ? 2 : 1;
   const px = (points: number) => points * scale;
@@ -177,11 +225,12 @@ export default function CanvasSheet({
     if (!payload) return;
     event.preventDefault();
     const box = event.currentTarget.getBoundingClientRect();
-    onDropElement(zone, payload, { x: (event.clientX - box.left) / scale, y: (event.clientY - box.top) / scale });
+    onDropElement(zone, payload, { x: (event.clientX - box.left) / scale, y: toDesign(zones[zone], flowOf(zone), (event.clientY - box.top) / scale) });
   };
 
   const sample = values ?? examples;
-  const content = (element: CanvasElement) => {
+  /** size = letra ya achicada para que quepa (solo RH). */
+  const content = (element: CanvasElement, size?: number) => {
     switch (element.type) {
       case "text": {
         const text = values ? fillText(element.text, values) : element.text;
@@ -189,7 +238,7 @@ export default function CanvasSheet({
           <div
             className="size-full whitespace-pre-wrap"
             style={{
-              fontSize: px(element.size),
+              fontSize: px(size ?? element.size),
               lineHeight: LINE_HEIGHT,
               fontWeight: element.bold ? 700 : 400,
               textAlign: element.align,
@@ -218,13 +267,16 @@ export default function CanvasSheet({
       case "qr":
         // Solo indica el lugar: el QR real sale en la vista previa
         return <QrCode className="mx-auto h-full w-auto max-w-full text-black" strokeWidth={1.5} aria-label="Código QR" />;
-      case "logo":
-        return brand.logoUrl ? (
+      case "logo": {
+        const secondary = element.slot === "secondary";
+        const url = secondary ? brand.secondaryLogoUrl : brand.logoUrl;
+        return url ? (
           // eslint-disable-next-line @next/next/no-img-element -- URL firmada de R2 que caduca; next/image no aporta aquí
-          <img src={brand.logoUrl} alt="" draggable={false} className="size-full object-contain" style={{ objectPosition: `${element.align} top` }} />
+          <img src={url} alt="" draggable={false} className="size-full object-contain" style={{ objectPosition: `${element.align} top` }} />
         ) : (
-          <div className="flex size-full items-center justify-center border border-dashed border-neutral-400 text-xs text-neutral-500">Logo</div>
+          <div className="flex size-full items-center justify-center border border-dashed border-neutral-400 text-xs text-neutral-500">{secondary ? "Logo secundario" : "Logo"}</div>
         );
+      }
       case "image": {
         const url = images[element.key];
         return url ? (
@@ -240,6 +292,10 @@ export default function CanvasSheet({
         return (
           <div className="size-full" style={{ background: element.fill ? colorOf(element.fill) : undefined, border: element.border ? `1px solid ${colorOf(element.border)}` : undefined }} />
         );
+      case "data":
+        return <DataTable element={element} rows={samples?.data ?? []} fill={element.fill ? colorOf(element.fill) : null} scale={scale} />;
+      case "signatures":
+        return <Signatures element={element} captions={samples?.signatures ?? []} scale={scale} />;
       case "fiscal": {
         const line = "bg-neutral-300 rounded-sm";
         return (
@@ -314,8 +370,11 @@ export default function CanvasSheet({
   };
 
   const band = (zone: CanvasZone) => {
-    const { height, elements } = zones[zone];
+    const { elements } = zones[zone];
+    const { height, items } = flowOf(zone);
     const lines = guides?.zone === zone ? guides.lines : null;
+    // Las guías van a la altura a la que se ve lo que se mueve
+    const guideShift = selection?.kind === "element" && selection.zone === zone ? (items[selection.index]?.shift ?? 0) : 0;
     const edge = zone === "footer" ? "top-0 -translate-y-1/2" : "bottom-0 translate-y-1/2";
     return (
       <section
@@ -327,14 +386,14 @@ export default function CanvasSheet({
         onDrop={(event) => drop(event, zone)}
       >
         {!label && <span
-          title={ZONE_INFO[zone].hint}
+          title={zoneHints[zone]}
           className="absolute top-0 right-full mr-2 rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-medium whitespace-nowrap text-sky-900"
         >
           {ZONE_INFO[zone].label}
         </span>}
         {elements.map((element, index) => {
           const selected = selection?.kind === "element" && selection.zone === zone && selection.index === index;
-          const style: CSSProperties = { left: px(element.x), top: px(element.y), width: px(element.width), height: px(element.height) };
+          const style: CSSProperties = { left: px(element.x), top: px(element.y + items[index].shift), width: px(element.width), height: px(items[index].height) };
           return (
             <div
               key={index}
@@ -344,7 +403,7 @@ export default function CanvasSheet({
             >
               {/* Una línea de medio punto no se puede atinar: se agranda la zona sensible */}
               {(element.height < 6 || element.width < 6) && <span className="absolute -inset-1" />}
-              {content(element)}
+              {content(element, items[index].size)}
               {selected &&
                 HANDLES.map((handle) => (
                   <span
@@ -363,7 +422,7 @@ export default function CanvasSheet({
           );
         })}
         {lines?.x.map((x) => <span key={`x${x}`} className="pointer-events-none absolute inset-y-0 z-20 w-px bg-fuchsia-500" style={{ left: px(x) }} />)}
-        {lines?.y.map((y) => <span key={`y${y}`} className="pointer-events-none absolute inset-x-0 z-20 h-px bg-fuchsia-500" style={{ top: px(y) }} />)}
+        {lines?.y.map((y) => <span key={`y${y}`} className="pointer-events-none absolute inset-x-0 z-20 h-px bg-fuchsia-500" style={{ top: px(y + guideShift) }} />)}
         {!label && <span
           title={`Alto de ${ZONE_INFO[zone].label}: arrastra`}
           className={`absolute left-1/2 z-10 h-2 w-14 -translate-x-1/2 cursor-ns-resize rounded-full border border-sky-500 bg-white opacity-60 hover:opacity-100 ${edge}`}
@@ -398,7 +457,7 @@ export default function CanvasSheet({
     >
       {band("header")}
       {band("intro")}
-      <section
+      {table.columns.length > 0 && <section
         aria-label="Renglones"
         className={`relative cursor-pointer outline ${selection?.kind === "table" ? "outline-2 outline-sky-500" : "outline-1 outline-transparent hover:outline-sky-400"}`}
         style={{ marginLeft: px(table.x), width: px(table.columns.reduce((sum, column) => sum + column.width, 0)), fontSize: px(table.size), lineHeight: 1.25 }}
@@ -433,7 +492,7 @@ export default function CanvasSheet({
           </div>
         ))}
         <p className="py-1 text-center text-[10px] text-neutral-400">Aquí van todos los renglones del documento</p>
-      </section>
+      </section>}
       {band("closing")}
       <div className="flex-1" />
       {band("footer")}

@@ -72,7 +72,7 @@ function FixedBonusDialog({ bonus, onClose }: { bonus: IFixedBonus | null; onClo
             name="active"
             label="Bono activo"
             variant="toggle"
-            info="Archivado: ya no se paga ni sale en Bonos y vales."
+            info="Archivado: ya no se paga ni sale en Bonos."
           />
         </ConditionalRender>
         <button type="submit" className="btn btn-neutral btn-sm mt-2">

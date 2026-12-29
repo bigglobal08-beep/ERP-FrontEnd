@@ -3,7 +3,7 @@
 import { Clock, FileText } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Item } from "@/components/portal/PermitDetail";
-import { modalError, withLoading } from "@/components/ui/modal/modal";
+import { modalConfirm, modalError, withLoading } from "@/components/ui/modal/modal";
 import { formatDateTimeIn } from "@/lib/adminEmployees/attendance";
 import {
   ABSENCE_ACT_ACTION_LABELS,
@@ -25,14 +25,19 @@ export function ActStatusBadge({ status }: { status: AbsenceActStatus }) {
 
 /**
  * Abre el PDF del acta en una pestaña nueva. Se pide con la sesión (route handler) y se abre como blob, igual que la
- * vista previa de Formatos. La pestaña se abre antes de esperar: si no, el navegador la bloquea.
+ * vista previa de Formatos. La pestaña se abre antes de esperar: si no, el navegador la bloquea. Un 503 es pasajero (no
+ * se pudo leer una imagen del diseño o el PDF guardado): se ofrece reintentar.
  */
-export async function openActPdf(href: string) {
+export async function openActPdf(href: string): Promise<void> {
   const tab = window.open("", "_blank");
   const response = await withLoading(fetch(href, { cache: "no-store" }).catch(() => null), "Generando PDF...");
   if (!response?.ok) {
     tab?.close();
     const message = response ? await response.text().catch(() => "") : "";
+    if (response?.status === 503) {
+      const retry = await modalConfirm(message || "No se pudo generar el PDF. Intenta de nuevo.", { title: "No se pudo abrir el PDF", confirmText: "Reintentar", cancelText: "Cerrar" });
+      return retry ? openActPdf(href) : undefined;
+    }
     await modalError(message || "No se pudo generar el PDF del acta.");
     return;
   }

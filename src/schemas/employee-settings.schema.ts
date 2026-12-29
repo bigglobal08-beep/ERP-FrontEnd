@@ -180,7 +180,7 @@ const switches = <K extends string>(keys: readonly K[]) => z.object(Object.fromE
 export const vouchersSchema = z.object({
   enabled: z.boolean(),
   amount: money(),
-  dayDiscount: money("el descuento"),
+  dayDiscount: money("el valor por día"),
   hourDiscount: money("el descuento"),
   discounts: switches(VOUCHER_DISCOUNT_KINDS),
   employeeAmounts: z
