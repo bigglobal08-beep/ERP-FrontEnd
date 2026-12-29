@@ -65,6 +65,7 @@ export default async function PurchasesPage({ view, searchParams }: { view: Purc
     createReturn: canOperate(access, "createReturn", "update"),
     closeShortage: canOperate(access, "closeShortage", "update"),
     inspect: canOperate(access, "inspect", "update"),
+    pickup: canOperate(access, "pickup", "update"),
     invoice:
       PAYABLES_REQUIRED_MODULES.every((key) => modules.some((module) => module.key === key)) && !!moduleAccess(user, SUPPLIER_INVOICES_PERMISSION).create,
   };
@@ -72,15 +73,19 @@ export default async function PurchasesPage({ view, searchParams }: { view: Purc
   const filters = parsePurchaseFilters(params, view, currentBranchId, user.id);
 
   if (id || params.view_type === "form") {
-    const [warehouses, taxes, buyers] = await Promise.all([fetchPurchaseWarehouseOptions(), fetchPurchaseTaxOptions(), fetchPurchaseBuyerOptions()]);
-    const options = { warehouses: warehouses.data ?? [], taxes: taxes.data ?? [], buyers: buyers.data ?? [] };
+    const [warehouses, taxes, buyers, settings] = await Promise.all([
+      fetchPurchaseWarehouseOptions(),
+      fetchPurchaseTaxOptions(),
+      fetchPurchaseBuyerOptions(),
+      fetchPurchaseSettings(),
+    ]);
+    const options = { warehouses: warehouses.data ?? [], taxes: taxes.data ?? [], buyers: buyers.data ?? [], logistics: !!settings.data?.logistics };
 
     if (id) {
-      const [res, neighbors, documents, settings] = await Promise.all([
+      const [res, neighbors, documents] = await Promise.all([
         findPurchaseOrder(id),
         fetchPurchaseNeighbors(id, filters, parseListOrder(params)),
         fetchPurchaseDocuments(id),
-        fetchPurchaseSettings(),
       ]);
       if (!res.success || !res.data) return <StateMessage variant="error" message={res.message} />;
       const order = res.data;

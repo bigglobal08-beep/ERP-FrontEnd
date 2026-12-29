@@ -28,6 +28,8 @@ export const purchaseOrderSchema = z
     expectedDate: z.string().nullable(),
     supplierReference: z.string().trim().max(80, "Máximo 80 caracteres"),
     notes: z.string().trim().max(2000, "Máximo 2000 caracteres"),
+    pickup: z.boolean(),
+    pickupPlace: z.string().trim().max(300, "Máximo 300 caracteres"),
     lines: z.array(lineSchema).min(1, "Agrega al menos un renglón").max(500),
     // Copia editable del tabulador de pronto pago del proveedor
     paymentTerms: z.array(paymentTermRow).max(20, "Máximo 20 condiciones"),
@@ -70,6 +72,8 @@ export const toPurchaseOrderValues = (order?: IPurchaseOrder, defaults: { wareho
   expectedDate: order?.expectedDate ?? null,
   supplierReference: order?.supplierReference ?? "",
   notes: order?.notes ?? "",
+  pickup: order?.pickup ?? false,
+  pickupPlace: order?.pickupPlace ?? "",
   paymentTerms: toPaymentTermRows(order?.paymentTerms),
   lines: (order?.lines ?? []).map((line) => ({
     id: line.id,
@@ -94,6 +98,8 @@ export const toPurchaseOrderInput = (values: PurchaseOrderSchemaType): PurchaseO
   expectedDate: values.expectedDate || null,
   supplierReference: values.supplierReference || null,
   notes: values.notes || null,
+  pickup: values.pickup,
+  pickupPlace: (values.pickup && values.pickupPlace) || null,
   paymentTerms: toPaymentTermsInput(values.paymentTerms),
   lines: values.lines.map((line) => ({
     ...(line.id && { id: line.id }),

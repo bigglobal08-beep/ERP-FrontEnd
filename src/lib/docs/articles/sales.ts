@@ -4,8 +4,10 @@ const QUOTES = "/app/sales/quotations";
 const ORDERS = "/app/sales/orders";
 const SHIPMENTS = "/app/sales/shipments";
 const RETURNS = "/app/sales/returns";
+const LOGISTICS = "/app/sales/logistics";
+const MY_DELIVERIES = "/app/sales/my-deliveries";
 const SETTINGS = "/app/sales/settings";
-const SALES = [QUOTES, ORDERS, SHIPMENTS, RETURNS, SETTINGS];
+const SALES = [QUOTES, ORDERS, SHIPMENTS, LOGISTICS, MY_DELIVERIES, RETURNS, SETTINGS];
 
 export const SALES_DOCS: IDocArticle[] = [
   {
@@ -344,6 +346,148 @@ export const SALES_DOCS: IDocArticle[] = [
     ],
   },
   {
+    slug: "logistica",
+    title: "Programar entregas y recolecciones (Logística)",
+    module: "sales",
+    kind: "howto",
+    summary:
+      "El tablero del día: qué falta por programar, quién lo lleva, qué va en ruta y qué ya se realizó.",
+    keywords: [
+      "logistica",
+      "monitor de entregas",
+      "recolecciones",
+      "mandadito",
+      "paqueteria interna",
+      "chofer",
+      "ruta",
+      "reprogramar entrega",
+    ],
+    screens: [LOGISTICS],
+    requires: [LOGISTICS],
+    permission:
+      "Ventas (Logística): Programar, Salir a ruta, Realizada, No realizada y Cancelar. No muestra precios.",
+    flow: {
+      title: "Estados de la visita",
+      states: [
+        { label: "Por programar", tone: "neutral" },
+        { label: "Programada", note: "Fecha y chofer", tone: "info" },
+        { label: "En ruta", note: "Cuenta una salida", tone: "warning" },
+        { label: "Realizada", note: "Con quién recibió", tone: "success" },
+      ],
+      exits: [
+        {
+          label: "No realizada",
+          note: "Con motivo; se reprograma",
+          tone: "error",
+        },
+        { label: "Cancelada", note: "Con motivo", tone: "neutral" },
+      ],
+    },
+    steps: [
+      {
+        title: "Abre el tablero",
+        body: "Los pedidos con entrega propia ya surtidos, los traspasos entre sucursales confirmados y las órdenes de compra que recogemos aparecen solos. Los envíos por paquetería externa no aparecen.",
+        href: LOGISTICS,
+      },
+      {
+        title: "Solicita lo que no sale de un documento",
+        body: "«Solicitar visita» sirve para mandaditos y paquetería interna: elige si se lleva o se recoge, a dónde y qué.",
+      },
+      {
+        title: "Programa",
+        body: "Elige la fecha, el horario, el chofer y el vehículo. El chofer es un usuario del ERP. Si después cambias la fecha o el horario, se pide el motivo.",
+      },
+      {
+        title: "Salir a ruta",
+        body: "Si es un envío, queda embarcado en Surtido y envíos y su mercancía sale del almacén. Antes tiene que estar revisado.",
+      },
+      {
+        title: "Cierra la visita",
+        body: "«Realizada» con quién recibió, o «No realizada» con el motivo. En un envío no realizado la mercancía regresa a Embarque y la visita se puede reprogramar.",
+      },
+    ],
+    faqs: [
+      {
+        q: "¿Y si embarco o entrego desde Surtido y envíos?",
+        a: "El tablero lo sigue: la visita cambia de estado sola.",
+      },
+      {
+        q: "¿Por qué un traspaso no tiene «Salir a ruta»?",
+        a: "Aquí solo se programa. Se envía y se recibe desde Inventario, y el tablero lo sigue.",
+      },
+      {
+        q: "¿Cómo pido recoger con un proveedor?",
+        a: "En la orden de compra marca «La recogemos nosotros». Al confirmarla aparece en Recolecciones con lo que falta por recibir y se cierra sola al recibir en Compras. Si llega solo una parte, aparece otra visita con el resto.",
+      },
+      {
+        q: "¿Y recoger una devolución con el cliente?",
+        a: "En el envío entregado usa «Pedir recolección». Se cierra sola cuando registras ahí la «Devolución del cliente».",
+      },
+      {
+        q: "¿Dónde veo cómo vamos?",
+        a: "En la pestaña «Indicadores»: realizadas, a tiempo, al primer intento, motivos y por chofer, en el periodo que elijas.",
+      },
+      {
+        q: "¿Puedo cancelar la visita de un pedido?",
+        a: "No: se cancela con su envío. La de una orden de compra se quita en la orden. Desde aquí se cancelan mandaditos, paquetería interna y recolecciones de devoluciones.",
+      },
+    ],
+    related: [
+      "mis-entregas",
+      "entregar-pedido",
+      "entrega-fallida",
+      "armar-un-viaje",
+    ],
+  },
+  {
+    slug: "mis-entregas",
+    title: "Mis entregas (para el chofer)",
+    module: "sales",
+    kind: "howto",
+    summary:
+      "El chofer ve en su celular lo que le toca, marca su salida y cierra cada visita con fotos y firma.",
+    keywords: [
+      "chofer",
+      "repartidor",
+      "celular",
+      "foto de entrega",
+      "firma de entrega",
+      "evidencia",
+      "ubicacion",
+    ],
+    screens: [MY_DELIVERIES],
+    requires: [MY_DELIVERIES],
+    permission:
+      "Ventas (Mis entregas): solo ve las visitas que tiene asignadas, sin precios.",
+    steps: [
+      {
+        title: "Abre Mis entregas",
+        body: "Desde el navegador del celular, con tu usuario del ERP. Cuando te asignan o te cambian una visita, llega un aviso a la campana.",
+        href: MY_DELIVERIES,
+      },
+      {
+        title: "Sal a ruta",
+        body: "«Cómo llegar» abre el mapa y «Llamar» marca al contacto. Al salir, toca «Salir a ruta».",
+      },
+      {
+        title: "Cierra la visita",
+        body: "«Entregado» (o «Ya se recogió»): quién recibió, fotos y firma. Las fotos se suben al tomarlas. Si no se pudo, «No se pudo» con el motivo.",
+        tip: "Si el celular pide permiso de ubicación y lo aceptas, queda guardado dónde se marcó la salida y el cierre. Sin permiso también se puede cerrar.",
+      },
+    ],
+    faqs: [
+      {
+        q: "¿La foto y la firma son obligatorias?",
+        a: "Solo si la empresa las exige en Configuración de Ventas › Entregas.",
+      },
+      {
+        q: "Recogí la mercancía y sigue en ruta",
+        a: "Es correcto: queda realizada cuando el almacén la recibe en Compras o registra la devolución.",
+      },
+    ],
+    related: ["logistica", "entregar-pedido"],
+  },
+  {
     slug: "entrega-fallida",
     title: "Registrar una entrega fallida",
     module: "sales",
@@ -406,6 +550,10 @@ export const SALES_DOCS: IDocArticle[] = [
         title: "Abre el envío entregado",
         body: "Desde el pedido (sección Envíos) o desde Surtido y envíos › Todos los envíos.",
         href: `${SHIPMENTS}?tab=all`,
+      },
+      {
+        title: "Si hay que ir por ella",
+        body: "«Pedir recolección»: qué se recoge, por qué y para cuándo. Queda por programar en Logística. Si el cliente la trae, sáltate este paso.",
       },
       {
         title: "Registra la devolución",
@@ -522,6 +670,10 @@ export const SALES_DOCS: IDocArticle[] = [
       {
         title: "Motivos de devolución",
         body: "Los que se eligen en cada partida al registrar una devolución del cliente. Agrega los tuyos; uno que ya se usó se archiva, no se quita.",
+      },
+      {
+        title: "Entregas",
+        body: "Si el chofer debe tomar **foto** o pedir **firma** para cerrar, y si se le **avisa al cliente** por correo cuando su pedido va en camino (plantilla «Pedido en camino»).",
       },
       {
         title: "Servicios",

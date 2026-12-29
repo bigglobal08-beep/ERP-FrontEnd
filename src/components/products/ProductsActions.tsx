@@ -1,16 +1,17 @@
 "use client";
 
-import { Archive, ArchiveRestore, Download, Trash2, Upload } from "lucide-react";
+import { Archive, ArchiveRestore, Download, Tag, Trash2, Upload } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { applyProductsImport, deleteProducts, reviewProductsImport, setProductsActive } from "@/app/actions/products-actions";
 import ImportDialog from "@/components/ui/import/ImportDialog";
+import LabelPrintDialog from "@/components/ui/labels/LabelPrintDialog";
 import ListActionsMenu, { type ListAction } from "@/components/ui/list/ListActionsMenu";
 import type { ListSelection } from "@/components/ui/list/useListSelection";
 import { modalConfirm, modalError, withLoading } from "@/components/ui/modal/modal";
 import { parseProductFilters } from "@/lib/products/filters";
-import type { ProductTarget } from "@/lib/products/interface";
+import type { IProduct, ProductTarget } from "@/lib/products/interface";
 import type { IModuleAccess } from "@/lib/tenantAuth/interface";
 import { PRODUCT_EXPORT_FILTERS, PRODUCTS_DOWNLOAD_PATH, productsTemplateHref } from "@/lib/products/routes";
 
@@ -25,14 +26,18 @@ export default function ProductsActions({
   view,
   access,
   selection,
+  products,
 }: {
   view: "cards" | "table";
   access: IModuleAccess;
   selection: ListSelection;
+  // Los de la página: de ahí salen los nombres para las etiquetas
+  products: IProduct[];
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [importing, setImporting] = useState(false);
+  const [labeling, setLabeling] = useState(false);
   const withSelection = view === "table" && selection.count > 0;
 
   // Seleccionados, o todos los que cumplen el filtro con cuántos se ven en pantalla
@@ -111,6 +116,14 @@ export default function ProductsActions({
   if (canImport) actions.push({ key: "import", label: "Importar desde Excel", icon: Upload, onSelect: () => setImporting(true) });
   if (view === "table") {
     const disabled = !withSelection;
+    actions.push({
+      key: "labels",
+      label: "Imprimir etiquetas",
+      icon: Tag,
+      onSelect: () => setLabeling(true),
+      disabled: disabled || selection.allMatching,
+      hint: selection.allMatching ? "Selecciona los productos de la página: no se imprimen todos los del filtro" : NEEDS_SELECTION,
+    });
     if (canArchive) {
       actions.push(
         { key: "archive", label: "Archivar", icon: Archive, onSelect: () => setActive(false), disabled, hint: NEEDS_SELECTION, separated: true },
@@ -125,6 +138,13 @@ export default function ProductsActions({
   return (
     <>
       <ListActionsMenu actions={actions} />
+      {labeling && (
+        <LabelPrintDialog
+          type="label-product"
+          rows={products.filter((product) => selection.isSelected(product.id)).map((product) => ({ id: product.id, name: product.name, detail: product.sku ?? undefined, copies: 1 }))}
+          onClose={() => setLabeling(false)}
+        />
+      )}
       {importing && (
         <ImportDialog
           title="Importar productos"

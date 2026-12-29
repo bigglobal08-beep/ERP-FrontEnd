@@ -61,6 +61,11 @@ export async function purchaseFlow(id: string, step: "send" | "confirm" | "draft
   return runAction(() => apiRequest<IPurchaseOrder>("POST", `/tenant/purchases/orders/${pathId(id)}/${step}`, { body: reason ? { reason } : {} }), revalidate);
 }
 
+/** Quién trae la mercancía, también en una orden ya confirmada: nosotros (Logística) o el proveedor. */
+export async function setPurchasePickup(id: string, body: { pickup: boolean; pickupPlace: string | null }) {
+  return runAction(() => apiRequest<IPurchaseOrder>("POST", `/tenant/purchases/orders/${pathId(id)}/pickup`, { body }), revalidate);
+}
+
 export async function fetchPurchaseSettings() {
   return runAction(() => apiRequest<IPurchaseSettings>("GET", "/tenant/purchases/settings"));
 }

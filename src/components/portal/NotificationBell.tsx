@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, CheckCheck, FileClock, UserRound } from "lucide-react";
+import { Bell, CheckCheck, FileClock, Truck, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
@@ -16,6 +16,7 @@ import {
   markUserNotificationRead,
 } from "@/app/actions/notifications-actions";
 import { employeeDocsHref } from "@/lib/adminEmployees/routes";
+import { MY_DELIVERIES_PATH } from "@/lib/logistics/routes";
 import { relativeTime } from "@/lib/adminEmployees/attendance";
 import {
   MY_OVERTIME_PATH,
@@ -107,6 +108,11 @@ export default function NotificationBell({ source = "portal" }: { source?: keyof
     }
     // Se marca aunque ya esté leído: el back no cambia los complete
     void markRead(item.id);
+    // Entrega o recolección asignada al chofer
+    if (item.kind === "delivery") {
+      router.push(MY_DELIVERIES_PATH);
+      return;
+    }
     // Visita: solo informa, no hay nada que abrir
     if (item.kind === "visitor") return;
     // Documento por vencer: el expediente del empleado, en la pestaña Documentos
@@ -208,6 +214,7 @@ export default function NotificationBell({ source = "portal" }: { source?: keyof
                           className={`mt-0.5 size-4 shrink-0 ${isExpired(item) ? "text-error" : "text-warning"}`}
                         />
                       )}
+                      {item.kind === "delivery" && <Truck aria-hidden="true" className="text-info mt-0.5 size-4 shrink-0" />}
                       {item.kind === "visitor" && <UserRound aria-hidden="true" className="text-info mt-0.5 size-4 shrink-0" />}
                       <span className="min-w-0 flex-1">
                         <span className={`block break-words ${item.status === "pending" ? "font-semibold" : ""}`}>{item.title}</span>

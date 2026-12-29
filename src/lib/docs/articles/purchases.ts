@@ -115,6 +115,7 @@ export const PURCHASES_DOCS: IDocArticle[] = [
       {
         title: "Proveedor y almacén",
         body: "Al elegir el proveedor se proponen su moneda y sus condiciones de pago. El comprador eres tú. Elige el almacén que recibe y la fecha programada de entrega.",
+        tip: "Si van por la mercancía, marca «La recogemos nosotros»: al confirmar aparece en Logística. En una orden confirmada se cambia con el botón del camión.",
       },
       {
         title: "Renglones",

@@ -88,6 +88,9 @@ export async function updateSaleSettings(data: {
   serviceInvoicing?: "on_confirm" | "on_done";
   clientWithholdingsOn?: "services" | "all";
   returnReasons?: (Omit<IReturnReason, "id"> & { id?: string })[];
+  deliveryPhotoRequired?: boolean;
+  deliverySignatureRequired?: boolean;
+  notifyClientOnRoute?: boolean;
 }) {
   return runAction(() => apiRequest<ISaleSettings>("PATCH", "/tenant/sales/settings", { body: { ...data } }), revalidate);
 }
@@ -204,6 +207,17 @@ export async function returnShipment(
   body: { notes?: string | null; lines: { shipmentLineId: string; reasonId: string; quantity: number; serials?: string[] }[] },
 ) {
   return runAction(() => apiRequest<IShipment>("POST", `/tenant/sales/shipments/${pathId(id)}/return`, { body: { ...body } }), revalidate);
+}
+
+/** Pide a Logística recoger con el cliente lo que va a devolver de un envío entregado. */
+export async function requestReturnPickup(
+  id: string,
+  body: { lines: { shipmentLineId: string; quantity: number }[]; reason: string; dueDate: string | null },
+) {
+  return runAction(
+    () => apiRequest<{ id: string; folio: string }>("POST", `/tenant/sales/shipments/${pathId(id)}/return-pickup`, { body: { ...body } }),
+    revalidate,
+  );
 }
 
 /** Devoluciones de clientes (DVC); inspection = con algo en Cuarentena. */

@@ -2,7 +2,7 @@ import { canOperate, moduleAccess } from "@/lib/tenantAuth/access";
 import type { ITenantUser } from "@/lib/tenantAuth/interface";
 
 // El permiso va en la Configuración de cada módulo (operación documentFormats del catálogo del back)
-const SECTIONS = ["sales-settings", "purchases-settings", "invoicing-settings"];
+const SECTIONS = ["sales-settings", "purchases-settings", "invoicing-settings", "fleet-settings", "inventory-settings"];
 
 /** Administra los formatos o los documentos propios de algún módulo; el back regresa solo los suyos. */
 export const managesDocumentFormats = (user: Pick<ITenantUser, "role" | "permissions">) =>

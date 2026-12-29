@@ -16,7 +16,7 @@ import {
 } from "@/app/actions/sales-actions";
 import FieldBoolean from "@/components/ui/form/FieldBoolean";
 import ConditionalRender from "@/components/ui/ConditionalRender";
-import OrderPdfButtons from "@/components/ui/documents/OrderPdfButtons";
+import PdfButtons from "@/components/ui/documents/PdfButtons";
 import OrderEmailButton from "@/components/ui/email/OrderEmailButton";
 import { EmailLog } from "@/components/invoices/EmailDialog";
 import DocumentWhatsappButton from "@/components/whatsapp/DocumentWhatsappDialog";
@@ -558,7 +558,7 @@ export default function SaleOrderForm({
       {order && (
         <div className="mb-3 flex flex-wrap justify-end gap-2">
           <ConditionalRender cond={can.pdf}>
-            <OrderPdfButtons kind="sale" id={order.id} isDirty={() => methods.formState.isDirty} />
+            <PdfButtons kind="sale" id={order.id} isDirty={() => methods.formState.isDirty} />
           </ConditionalRender>
           <ConditionalRender cond={can.email && status !== "cancelled"}>
             <OrderEmailButton kind="sale" id={order.id} folio={order.folio} isDirty={() => methods.formState.isDirty} />

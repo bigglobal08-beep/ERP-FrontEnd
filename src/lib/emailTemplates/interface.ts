@@ -7,7 +7,8 @@ export type EmailTemplateType =
   | "credit-note"
   | "payment"
   | "statement"
-  | "waybill";
+  | "waybill"
+  | "sale-on-route";
 
 /** Plantilla ya llena con los datos del documento (diálogo de envío). id null = la original del sistema. */
 export interface IFilledEmailTemplate {

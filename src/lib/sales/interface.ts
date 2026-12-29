@@ -238,6 +238,10 @@ export interface ISaleSettings {
   clientWithholdingsOn: "services" | "all";
   // Motivos de devolución de cliente: uno por partida devuelta
   returnReasons: IReturnReason[];
+  // Mis entregas: qué se le exige al chofer, y correo al cliente cuando su pedido sale a ruta
+  deliveryPhotoRequired: boolean;
+  deliverySignatureRequired: boolean;
+  notifyClientOnRoute: boolean;
   updatedAt: string;
 }
 
@@ -544,4 +548,6 @@ export interface ShipmentOperations {
   fail: boolean;
   createReturn: boolean;
   inspect: boolean;
+  // Pedir a Logística recoger con el cliente lo que va a devolver
+  requestPickup: boolean;
 }

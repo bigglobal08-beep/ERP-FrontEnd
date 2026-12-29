@@ -56,6 +56,7 @@ export default async function ShipmentsPage({ searchParams }: { searchParams: Pr
     fail: canOperate(access, "fail", "update"),
     createReturn: canOperate(access, "createReturn", "create"),
     inspect: canOperate(access, "inspect", "update"),
+    requestPickup: canOperate(access, "requestPickup", "create"),
   };
   const { id, page, limit } = parseListParams(params);
 
