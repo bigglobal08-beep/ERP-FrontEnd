@@ -1,7 +1,7 @@
 "use server";
 
 import { apiRequest, pathId, runAction } from "@/lib/api";
-import type { ILogisticsOptions, IVisit, IVisitBoard, IVisitDetail, VisitAction, VisitChannel, VisitInput } from "@/lib/logistics/interface";
+import type { ILogisticsIndicators, ILogisticsOptions, IVisit, IVisitBoard, IVisitDetail, VisitAction, VisitChannel, VisitInput } from "@/lib/logistics/interface";
 
 // Logística (sección sales-logistics de Ventas). Mover un envío aquí también cambia Surtido y envíos: se revalida Ventas
 const API = "/tenant/sales/logistics";
@@ -12,6 +12,9 @@ export async function fetchVisitBoard(query: { date?: string; channel?: VisitCha
 }
 export async function fetchVisitCounts(branchId?: string) {
   return runAction(() => apiRequest<Record<VisitChannel, number>>("GET", `${API}/counts`, { query: { branchId } }));
+}
+export async function fetchLogisticsIndicators(query: { dateFrom: string; dateTo: string; branchId?: string; channel?: VisitChannel }) {
+  return runAction(() => apiRequest<ILogisticsIndicators>("GET", `${API}/indicators`, { query }));
 }
 export async function fetchLogisticsOptions(branchId?: string) {
   return runAction(() => apiRequest<ILogisticsOptions>("GET", `${API}/options`, { query: { branchId } }));

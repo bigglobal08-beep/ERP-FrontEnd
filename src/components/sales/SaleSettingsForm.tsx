@@ -28,6 +28,9 @@ const schema = z
     servicesEnabled: z.boolean(),
     serviceInvoicing: z.enum(["on_confirm", "on_done"]),
     clientWithholdingsOn: z.enum(["services", "all"]),
+    deliveryPhotoRequired: z.boolean(),
+    deliverySignatureRequired: z.boolean(),
+    notifyClientOnRoute: z.boolean(),
     shippingMethods: z
       .array(
         z.object({
@@ -78,6 +81,9 @@ export default function SaleSettingsForm({
       servicesEnabled: settings.servicesEnabled ?? false,
       serviceInvoicing: settings.serviceInvoicing ?? "on_done",
       clientWithholdingsOn: settings.clientWithholdingsOn ?? "services",
+      deliveryPhotoRequired: settings.deliveryPhotoRequired ?? false,
+      deliverySignatureRequired: settings.deliverySignatureRequired ?? false,
+      notifyClientOnRoute: settings.notifyClientOnRoute ?? false,
       shippingMethods: settings.shippingMethods.map((item) => ({ ...item })),
       returnReasons: (settings.returnReasons ?? []).map((item) => ({ ...item })),
     },
@@ -134,6 +140,16 @@ export default function SaleSettingsForm({
               label="Puede revisar quien surtió"
               variant="toggle"
               hint="Apagado: la revisión la hace otro usuario, no quien surtió (control cruzado). Enciéndelo en sucursales con un solo almacenista."
+            />
+          </FormGroup>
+          <FormGroup title="Entregas" description="Lo que se le pide al chofer en Mis entregas y el aviso al cliente." md={3}>
+            <FieldBoolean<Values> name="deliveryPhotoRequired" label="Exigir foto" variant="toggle" hint="El chofer no cierra su visita sin tomar una foto" />
+            <FieldBoolean<Values> name="deliverySignatureRequired" label="Exigir firma" variant="toggle" hint="Firma en el celular quien recibe o entrega" />
+            <FieldBoolean<Values>
+              name="notifyClientOnRoute"
+              label="Avisar al cliente que va en camino"
+              variant="toggle"
+              hint="Correo al contacto principal cuando su pedido con entrega propia sale a ruta. Plantilla «Pedido en camino»; necesita el correo (SMTP) configurado"
             />
           </FormGroup>
           <FormGroup title="Servicios" description="Instalación, mantenimiento, fletes, mano de obra: productos de tipo servicio." md={3}>

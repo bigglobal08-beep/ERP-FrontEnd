@@ -306,14 +306,17 @@ function StepDialog({ visit, action, onSave, onClose }: { visit: IVisit; action:
   const [text, setText] = useState("");
   const shipment = visit.source?.kind === "shipment";
   const asksReason = action === "fail" || action === "cancel";
+  // Lo que se recoge de una orden o devolución no se cierra aquí: solo se marca que ya lo traen
+  const collecting = action === "finish" && visit.channel === "pickup" && !!visit.source;
+  const title = collecting ? "Ya se recogió" : TITLES[action];
   const submit = async () => {
     if (asksReason && text.trim().length < 3) return "Escribe el motivo.";
     if (action === "finish" && shipment && name.trim().length < 2) return "Escribe quién recibió.";
     return onSave(asksReason ? { reason: text } : action === "finish" ? { receivedByName: name, notes: text } : {});
   };
   return (
-    <FormDialog title={`${TITLES[action]} · ${visit.folio}`} onClose={onClose}>
-      <DialogForm button={TITLES[action]} danger={asksReason} onSubmit={submit} onClose={onClose}>
+    <FormDialog title={`${title} · ${visit.folio}`} onClose={onClose}>
+      <DialogForm button={title} danger={asksReason} onSubmit={submit} onClose={onClose}>
         <p className="text-sm">
           <strong>{visit.destination.name}</strong>
           {visit.driver && <span className="text-base-content/70"> · {[visit.driver.name, visit.vehicle?.label].filter(Boolean).join(" · ")}</span>}
@@ -321,6 +324,11 @@ function StepDialog({ visit, action, onSave, onClose }: { visit: IVisit; action:
         {action === "start" && !visit.driver && <p className="text-warning text-sm">Falta asignar el chofer: prográmala primero.</p>}
         {action === "start" && shipment && <p className="text-base-content/70 text-sm">El envío {visit.source?.folio} queda embarcado y su mercancía sale del almacén.</p>}
         {action === "fail" && shipment && <p className="text-base-content/70 text-sm">La mercancía regresa a Embarque y la visita queda lista para reprogramarse.</p>}
+        {collecting && (
+          <p className="text-base-content/70 text-sm">
+            Sigue en ruta y queda realizada al {visit.source?.kind === "purchase" ? "recibir en Compras" : "registrar la devolución en su envío"}.
+          </p>
+        )}
         {action === "finish" && (
           <Field label={visit.channel === "pickup" ? "¿Quién entregó?" : "¿Quién recibió?"} required={shipment}>
             <input className="input input-sm w-full" maxLength={120} value={name} onChange={(event) => setName(event.target.value)} />

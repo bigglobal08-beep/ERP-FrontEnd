@@ -62,7 +62,12 @@ export default function VisitCard({ visit, can, onAction }: { visit: IVisit; can
             {visit.notes}
           </p>
         )}
-        {visit.status === "on_route" && visit.onRouteAt && <p className="text-base-content/70 text-xs">Salió {formatDateTime(visit.onRouteAt)}</p>}
+        {visit.status === "on_route" && visit.onRouteAt && (
+          <p className="text-base-content/70 text-xs">
+            Salió {formatDateTime(visit.onRouteAt)}
+            {visit.collectedAt && ` · ya se recogió ${formatDateTime(visit.collectedAt)}`}
+          </p>
+        )}
         {visit.status === "done" && <p className="text-base-content/70 text-xs">{[formatDateTime(visit.doneAt), visit.receivedByName && `${visit.channel === "pickup" ? "entregó" : "recibió"} ${visit.receivedByName}`].filter(Boolean).join(" · ")}</p>}
         {visit.status === "not_done" && (
           <p className="text-error flex gap-1 text-xs">
@@ -79,7 +84,7 @@ export default function VisitCard({ visit, can, onAction }: { visit: IVisit; can
             )}
             {actions.finish && (
               <button type="button" className="btn btn-primary btn-xs" onClick={() => onAction("finish")}>
-                Realizada
+                {visit.source && visit.channel === "pickup" ? "Ya se recogió" : "Realizada"}
               </button>
             )}
             {actions.fail && (

@@ -88,6 +88,9 @@ export async function updateSaleSettings(data: {
   serviceInvoicing?: "on_confirm" | "on_done";
   clientWithholdingsOn?: "services" | "all";
   returnReasons?: (Omit<IReturnReason, "id"> & { id?: string })[];
+  deliveryPhotoRequired?: boolean;
+  deliverySignatureRequired?: boolean;
+  notifyClientOnRoute?: boolean;
 }) {
   return runAction(() => apiRequest<ISaleSettings>("PATCH", "/tenant/sales/settings", { body: { ...data } }), revalidate);
 }

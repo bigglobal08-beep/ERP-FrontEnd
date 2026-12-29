@@ -5,6 +5,9 @@ import type { IVisit } from "./interface";
 
 export const LOGISTICS_PATH = "/app/sales/logistics";
 export const LOGISTICS_PERMISSION = "sales-logistics";
+/** Mis entregas: lo que ve y cierra el chofer. */
+export const MY_DELIVERIES_PATH = "/app/sales/my-deliveries";
+export const DRIVER_PERMISSION = "sales-driver";
 export const visitHref = (id: string) => `${LOGISTICS_PATH}?id=${encodeURIComponent(id)}`;
 /** Documento del que salió la visita. */
 export function visitSourceHref({ kind, id }: NonNullable<IVisit["source"]>): string {

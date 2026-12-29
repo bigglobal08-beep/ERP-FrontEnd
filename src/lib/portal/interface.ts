@@ -9,8 +9,8 @@ import type { SignatureSlot } from "@/lib/adminEmployees/permits";
  */
 export interface INotification {
   id: string;
-  kind: "signature" | "result" | "docExpiring" | "visitor";
-  ref: { type: "permit" | "vacation" | "overtime" | "absenceAct" | "penalty" | "certificate" | "employeeDoc" | "visitor"; id: string };
+  kind: "signature" | "result" | "docExpiring" | "visitor" | "delivery";
+  ref: { type: "permit" | "vacation" | "overtime" | "absenceAct" | "penalty" | "certificate" | "employeeDoc" | "visitor" | "logisticsVisit"; id: string };
   // Empleado del que trata (docExpiring: abre su expediente). Opcional: el portal anterior no lo manda
   employeeId?: string | null;
   // employee: horas extras que capturó su líder y le toca firmar

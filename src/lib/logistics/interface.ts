@@ -38,13 +38,50 @@ export interface IVisit {
   blocker: string | null;
   requestedBy: string | null;
   onRouteAt: string | null;
+  /** Recolecciones: ya la traen; falta que llegue al almacén. */
+  collectedAt: string | null;
+  photoCount: number;
+  signedAt: string | null;
   doneAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
+export interface IVisitPoint {
+  latitude: number;
+  longitude: number;
+  accuracy: number | null;
+}
+export interface IVisitPhoto {
+  id: string;
+  /** URL firmada de una hora; null = sin almacenamiento. */
+  url: string | null;
+  at: string;
+  by: string | null;
+}
 export interface IVisitDetail extends IVisit {
+  photos: IVisitPhoto[];
+  signatureUrl: string | null;
+  locations: (IVisitPoint & { step: "start" | "finish" | "fail"; at: string; by: string | null })[];
+  /** Avisos por correo al cliente. */
+  emails: { at: string; to: string[]; ok: boolean; error: string | null }[];
   reschedules: { at: string; by: string | null; reason: string | null; from: { scheduledDate: string | null; timeFrom: string | null; timeTo: string | null; driver: string | null } }[];
   history: { status: VisitStatus; at: string; by: string | null; note: string | null }[];
+}
+
+export interface ILogisticsIndicators {
+  from: string;
+  to: string;
+  done: number;
+  failed: number;
+  /** Porcentajes; null = no hubo de dónde calcular. */
+  onTimeRate: number | null;
+  firstAttemptRate: number | null;
+  rescheduled: number;
+  routeMinutes: number | null;
+  types: { name: VisitType; total: number }[];
+  reasons: { name: string; total: number }[];
+  drivers: { name: string; done: number; failed: number; onTimeRate: number | null }[];
+  days: { date: string; done: number; failed: number }[];
 }
 
 export type VisitColumn = "pending" | "scheduled" | "on_route" | "done";
@@ -103,13 +140,11 @@ const OPEN: VisitStatus[] = ["pending", "scheduled", "not_done"];
 /** Lo que se puede hacer con la visita en su estado, según los permisos (el back vuelve a revisarlo). */
 export function visitActions(visit: Pick<IVisit, "status" | "source" | "blocker">, can: VisitOperations) {
   const open = OPEN.includes(visit.status);
-  const pickup = visit.source?.kind === "purchase" || visit.source?.kind === "return";
   return {
     schedule: open && can.schedule,
     start: visit.status === "scheduled" && !visit.blocker && can.start,
     finish: visit.status === "on_route" && !visit.blocker && can.finish,
-    // Una recolección se cierra sola al llegar, pero aquí se dice si no se pudo
-    fail: visit.status === "on_route" && (!visit.blocker || pickup) && can.fail,
+    fail: visit.status === "on_route" && !visit.blocker && can.fail,
     cancel: open && (!visit.source || visit.source.kind === "return") && can.cancel,
     edit: open && !visit.source && can.edit,
   };

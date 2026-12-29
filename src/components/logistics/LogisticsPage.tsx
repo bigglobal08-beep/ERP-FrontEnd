@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { fetchLogisticsOptions, fetchVisitBoard, fetchVisitCounts, fetchVisits, findVisit } from "@/app/actions/logistics-actions";
+import { fetchLogisticsIndicators, fetchLogisticsOptions, fetchVisitBoard, fetchVisitCounts, fetchVisits, findVisit } from "@/app/actions/logistics-actions";
 import CountBadge from "@/components/ui/CountBadge";
 import ListToolbar from "@/components/ui/list/ListToolbar";
 import Pagination from "@/components/ui/list/Pagination";
@@ -19,16 +19,20 @@ import {
   type VisitChannel,
   type VisitOperations,
 } from "@/lib/logistics/interface";
-import { LOGISTICS_PATH, LOGISTICS_PERMISSION } from "@/lib/logistics/routes";
+import { addDays, LOGISTICS_PATH, LOGISTICS_PERMISSION, todayMx } from "@/lib/logistics/routes";
 import { SALES_REQUIRED_MODULES } from "@/lib/sales/routes";
 import { canOperate, moduleAccess } from "@/lib/tenantAuth/access";
 import { getCurrentTenantUser } from "@/lib/tenantSession";
+import IndicatorsView from "./IndicatorsView";
 import VisitBoard from "./VisitBoard";
 import VisitsList from "./VisitsList";
 import VisitView from "./VisitView";
 
 const NO_OPTIONS: ILogisticsOptions = { drivers: [], vehicles: [], fleet: false };
 const optionsOf = <T extends string>(labels: Record<T, string>) => (Object.entries(labels) as [T, string][]).map(([value, label]) => ({ value, label }));
+
+/** Parámetros que solo usa la lista o los indicadores. */
+const BOARD_ONLY = { tab: null, page: null, order: null, status: null, type: null, priority: null, when: null, from: null, to: null };
 
 /** Logística: tablero del día y lista de visitas; ?id= la ficha. */
 export default async function LogisticsPage({ searchParams }: { searchParams: Promise<RawSearchParams> }) {
@@ -75,14 +79,17 @@ export default async function LogisticsPage({ searchParams }: { searchParams: Pr
 
   const one = (key: string) => (typeof params[key] === "string" ? (params[key] as string) : undefined);
   const list = one("tab") === "list";
+  const showIndicators = one("tab") === "indicators";
   const channel = one("channel") === "delivery" || one("channel") === "pickup" ? (one("channel") as VisitChannel) : undefined;
   const driverId = one("driver");
-  const date = /^\d{4}-\d{2}-\d{2}$/.test(one("date") ?? "") ? one("date") : undefined;
+  const dayOf = (key: string) => (/^\d{4}-\d{2}-\d{2}$/.test(one(key) ?? "") ? one(key) : undefined);
+  const date = dayOf("date");
   const common = { channel, branchId, driverId, search: search || undefined };
 
   // El tablero da de alta las visitas nuevas: los conteos se piden después
-  const [board, visits, options] = await Promise.all([
-    list ? null : fetchVisitBoard({ ...common, date }),
+  const today = todayMx();
+  const [board, visits, indicators, options] = await Promise.all([
+    list || showIndicators ? null : fetchVisitBoard({ ...common, date }),
     list
       ? fetchVisits({
           ...common,
@@ -96,6 +103,8 @@ export default async function LogisticsPage({ searchParams }: { searchParams: Pr
           rescheduled: one("when") === "rescheduled" || undefined,
         })
       : null,
+    // Por omisión, los últimos 30 días
+    showIndicators ? fetchLogisticsIndicators({ dateFrom: dayOf("from") ?? addDays(today, -29), dateTo: dayOf("to") ?? today, branchId, channel }) : null,
     fetchLogisticsOptions(branchId),
   ]);
   const counts = await fetchVisitCounts(branchId);
@@ -120,17 +129,25 @@ export default async function LogisticsPage({ searchParams }: { searchParams: Pr
     { value: null, label: "Todas", count: counts.data ? counts.data.delivery + counts.data.pickup : undefined },
     ...(["delivery", "pickup"] as const).map((value) => ({ value, label: VISIT_CHANNEL_LABELS[value], count: counts.data?.[value] })),
   ];
-  const failed = [board, visits].find((res) => res && !res.success);
+  const failed = [board, visits, indicators].find((res) => res && !res.success);
 
   return (
     <PendingNavigationRoot>
       <PageTitle title="Logística">
         <div role="tablist" aria-label="Vista" className="tabs tabs-box tabs-sm">
-          <Link role="tab" aria-selected={!list} className={`tab ${list ? "" : "tab-active"}`} href={listHref(LOGISTICS_PATH, params, { tab: null, page: null, order: null, status: null, type: null, priority: null, when: null })}>
+          <Link role="tab" aria-selected={!list && !showIndicators} className={`tab ${list || showIndicators ? "" : "tab-active"}`} href={listHref(LOGISTICS_PATH, params, BOARD_ONLY)}>
             Tablero
           </Link>
-          <Link role="tab" aria-selected={list} className={`tab ${list ? "tab-active" : ""}`} href={listHref(LOGISTICS_PATH, params, { tab: "list", date: null })}>
+          <Link role="tab" aria-selected={list} className={`tab ${list ? "tab-active" : ""}`} href={listHref(LOGISTICS_PATH, params, { tab: "list", date: null, from: null, to: null })}>
             Lista
+          </Link>
+          <Link
+            role="tab"
+            aria-selected={showIndicators}
+            className={`tab ${showIndicators ? "tab-active" : ""}`}
+            href={listHref(LOGISTICS_PATH, params, { ...BOARD_ONLY, tab: "indicators", date: null, search: null, driver: null })}
+          >
+            Indicadores
           </Link>
         </div>
       </PageTitle>
@@ -148,10 +165,12 @@ export default async function LogisticsPage({ searchParams }: { searchParams: Pr
           </Link>
         ))}
       </div>
-      <ListToolbar filterGroups={filterGroups} searchPlaceholder="Buscar por folio, pedido, destino, domicilio, chofer o producto..." />
+      {!showIndicators && <ListToolbar filterGroups={filterGroups} searchPlaceholder="Buscar por folio, pedido, destino, domicilio, chofer o producto..." />}
       <PendingSwap skeleton={<TableSkeleton rows={6} columns={4} />}>
         {failed ? (
           <StateMessage variant="error" message={failed.message} />
+        ) : indicators?.data ? (
+          <IndicatorsView data={indicators.data} />
         ) : board?.data ? (
           <VisitBoard board={board.data} can={can} options={options.data ?? NO_OPTIONS} branches={branchOptions} branchId={currentBranchId ?? branchOptions[0]?.id ?? ""} />
         ) : (

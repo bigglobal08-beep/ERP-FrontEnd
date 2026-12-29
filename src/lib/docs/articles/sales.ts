@@ -5,8 +5,9 @@ const ORDERS = "/app/sales/orders";
 const SHIPMENTS = "/app/sales/shipments";
 const RETURNS = "/app/sales/returns";
 const LOGISTICS = "/app/sales/logistics";
+const MY_DELIVERIES = "/app/sales/my-deliveries";
 const SETTINGS = "/app/sales/settings";
-const SALES = [QUOTES, ORDERS, SHIPMENTS, LOGISTICS, RETURNS, SETTINGS];
+const SALES = [QUOTES, ORDERS, SHIPMENTS, LOGISTICS, MY_DELIVERIES, RETURNS, SETTINGS];
 
 export const SALES_DOCS: IDocArticle[] = [
   {
@@ -423,11 +424,68 @@ export const SALES_DOCS: IDocArticle[] = [
         a: "En el envío entregado usa «Pedir recolección». Se cierra sola cuando registras ahí la «Devolución del cliente».",
       },
       {
+        q: "¿Dónde veo cómo vamos?",
+        a: "En la pestaña «Indicadores»: realizadas, a tiempo, al primer intento, motivos y por chofer, en el periodo que elijas.",
+      },
+      {
         q: "¿Puedo cancelar la visita de un pedido?",
         a: "No: se cancela con su envío. La de una orden de compra se quita en la orden. Desde aquí se cancelan mandaditos, paquetería interna y recolecciones de devoluciones.",
       },
     ],
-    related: ["entregar-pedido", "entrega-fallida", "armar-un-viaje"],
+    related: [
+      "mis-entregas",
+      "entregar-pedido",
+      "entrega-fallida",
+      "armar-un-viaje",
+    ],
+  },
+  {
+    slug: "mis-entregas",
+    title: "Mis entregas (para el chofer)",
+    module: "sales",
+    kind: "howto",
+    summary:
+      "El chofer ve en su celular lo que le toca, marca su salida y cierra cada visita con fotos y firma.",
+    keywords: [
+      "chofer",
+      "repartidor",
+      "celular",
+      "foto de entrega",
+      "firma de entrega",
+      "evidencia",
+      "ubicacion",
+    ],
+    screens: [MY_DELIVERIES],
+    requires: [MY_DELIVERIES],
+    permission:
+      "Ventas (Mis entregas): solo ve las visitas que tiene asignadas, sin precios.",
+    steps: [
+      {
+        title: "Abre Mis entregas",
+        body: "Desde el navegador del celular, con tu usuario del ERP. Cuando te asignan o te cambian una visita, llega un aviso a la campana.",
+        href: MY_DELIVERIES,
+      },
+      {
+        title: "Sal a ruta",
+        body: "«Cómo llegar» abre el mapa y «Llamar» marca al contacto. Al salir, toca «Salir a ruta».",
+      },
+      {
+        title: "Cierra la visita",
+        body: "«Entregado» (o «Ya se recogió»): quién recibió, fotos y firma. Las fotos se suben al tomarlas. Si no se pudo, «No se pudo» con el motivo.",
+        tip: "Si el celular pide permiso de ubicación y lo aceptas, queda guardado dónde se marcó la salida y el cierre. Sin permiso también se puede cerrar.",
+      },
+    ],
+    faqs: [
+      {
+        q: "¿La foto y la firma son obligatorias?",
+        a: "Solo si la empresa las exige en Configuración de Ventas › Entregas.",
+      },
+      {
+        q: "Recogí la mercancía y sigue en ruta",
+        a: "Es correcto: queda realizada cuando el almacén la recibe en Compras o registra la devolución.",
+      },
+    ],
+    related: ["logistica", "entregar-pedido"],
   },
   {
     slug: "entrega-fallida",
@@ -612,6 +670,10 @@ export const SALES_DOCS: IDocArticle[] = [
       {
         title: "Motivos de devolución",
         body: "Los que se eligen en cada partida al registrar una devolución del cliente. Agrega los tuyos; uno que ya se usó se archiva, no se quita.",
+      },
+      {
+        title: "Entregas",
+        body: "Si el chofer debe tomar **foto** o pedir **firma** para cerrar, y si se le **avisa al cliente** por correo cuando su pedido va en camino (plantilla «Pedido en camino»).",
       },
       {
         title: "Servicios",
