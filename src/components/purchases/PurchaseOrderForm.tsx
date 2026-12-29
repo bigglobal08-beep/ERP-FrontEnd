@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, CheckCircle2, FileText, FileUp, PackageCheck, PackageX, Send, Undo2 } from "lucide-react";
+import { Ban, CheckCircle2, FileText, FileUp, PackageCheck, PackageX, Send, Truck, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -9,6 +9,7 @@ import {
   closePurchaseShortage,
   createPurchaseOrder,
   receivePurchase,
+  setPurchasePickup,
   fetchPurchaseProductOptions,
   fetchPurchaseSupplierOptions,
   purchaseFlow,
@@ -19,6 +20,7 @@ import PdfButtons from "@/components/ui/documents/PdfButtons";
 import OrderEmailButton from "@/components/ui/email/OrderEmailButton";
 import CreateSupplierInvoiceButton from "@/components/payables/CreateSupplierInvoiceButton";
 import { EmailLog } from "@/components/invoices/EmailDialog";
+import FieldBoolean from "@/components/ui/form/FieldBoolean";
 import FieldDate from "@/components/ui/form/FieldDate";
 import FieldMany2many from "@/components/ui/form/FieldMany2many";
 import FieldMany2one, { type Many2oneOption } from "@/components/ui/form/FieldMany2one";
@@ -54,6 +56,7 @@ import {
 } from "@/lib/purchases/interface";
 import { SUPPLIER_INVOICES_PATH, uploadSupplierInvoiceHref } from "@/lib/payables/routes";
 import { purchaseHref, RECEIPTS_PATH, RETURNS_PATH } from "@/lib/purchases/routes";
+import PickupDialog from "./PickupDialog";
 import ReceiveDialog from "./ReceiveDialog";
 import {
   newPurchaseLine,
@@ -171,6 +174,7 @@ export default function PurchaseOrderForm({
   currentUserId,
   documents = [],
   allowCloseShortage = false,
+  logistics = false,
 }: {
   order?: IPurchaseOrder;
   warehouses: IPurchaseWarehouseOption[];
@@ -186,13 +190,15 @@ export default function PurchaseOrderForm({
   documents?: IPurchaseDocumentRef[];
   // La configuración permite cerrar lo que el proveedor no entregó
   allowCloseShortage?: boolean;
+  // La empresa tiene Logística: se puede pedir que la recojamos nosotros
+  logistics?: boolean;
 }) {
   const isCreate = !order;
   const router = useRouter();
   const methods = useZodForm(purchaseOrderSchema, { defaultValues: toPurchaseOrderValues(order, { warehouseId: defaultWarehouseId, buyerId: currentUserId }) });
   const showError = useActionError(methods.setError);
   const editable = isCreate || (canEdit && isQuotation(order.status));
-  const [supplierId, supplierLabel, currency] = useWatch({ control: methods.control, name: ["supplierId", "supplierLabel", "currency"] });
+  const [supplierId, supplierLabel, currency, pickup] = useWatch({ control: methods.control, name: ["supplierId", "supplierLabel", "currency", "pickup"] });
   const [tab, setTab] = useState("order");
 
   // Productos y proveedores de las búsquedas (para proponer nombre, impuestos, moneda y comprador al elegir)
@@ -268,6 +274,15 @@ export default function PurchaseOrderForm({
   };
 
   const [receiving, setReceiving] = useState(false);
+  const [changingPickup, setChangingPickup] = useState(false);
+  const changePickup = async (body: { pickup: boolean; pickupPlace: string | null }) => {
+    if (!order) return;
+    setChangingPickup(false);
+    const res = await withLoading(setPurchasePickup(order.id, body), "Guardando...");
+    if (!res.success) return modalError(res.message);
+    await modalSuccess(res.message);
+    router.refresh();
+  };
   const canClose = allowCloseShortage && can.closeShortage;
 
   const receive = async (input: ReceiveInput) => {
@@ -342,6 +357,12 @@ export default function PurchaseOrderForm({
               Confirmar orden
             </button>
           )}
+          {(status === "confirmed" || status === "partial") && logistics && can.pickup && (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setChangingPickup(true)}>
+              <Truck className="size-4" />
+              {order.pickup ? "La recogemos nosotros" : "La entrega el proveedor"}
+            </button>
+          )}
           {(status === "confirmed" || status === "partial") && can.receive && (
             <button type="button" className="btn btn-primary btn-sm" onClick={() => setReceiving(true)}>
               <PackageCheck className="size-4" />
@@ -362,6 +383,7 @@ export default function PurchaseOrderForm({
           )}
         </div>
       )}
+      {order && changingPickup && <PickupDialog order={order} onSubmit={changePickup} onClose={() => setChangingPickup(false)} />}
       {order && receiving && <ReceiveDialog order={order} canClose={canClose} onSubmit={receive} onClose={() => setReceiving(false)} />}
       {!!documents.length && (
         <div role="note" className="alert alert-soft mb-3 flex-wrap text-sm">
@@ -467,6 +489,12 @@ export default function PurchaseOrderForm({
               />
               {currency === "USD" && (
                 <FieldNumber<Values> name="exchangeRate" label="Tipo de cambio *" decimals={4} hint="De referencia; al recibir se usa el del día" />
+              )}
+              {logistics && (
+                <FieldBoolean<Values> name="pickup" label="La recogemos nosotros" hint="Al confirmar la orden aparece en Logística › Recolecciones" />
+              )}
+              {logistics && pickup && (
+                <FieldText<Values> name="pickupPlace" label="¿Dónde se recoge?" maxLength={300} hint="Vacío: en el domicilio del proveedor" />
               )}
             </FormGroup>
 

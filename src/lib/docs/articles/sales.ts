@@ -385,7 +385,7 @@ export const SALES_DOCS: IDocArticle[] = [
     steps: [
       {
         title: "Abre el tablero",
-        body: "Los pedidos con entrega propia ya surtidos y los traspasos entre sucursales confirmados aparecen solos. Los envíos por paquetería externa no aparecen.",
+        body: "Los pedidos con entrega propia ya surtidos, los traspasos entre sucursales confirmados y las órdenes de compra que recogemos aparecen solos. Los envíos por paquetería externa no aparecen.",
         href: LOGISTICS,
       },
       {
@@ -415,8 +415,16 @@ export const SALES_DOCS: IDocArticle[] = [
         a: "Aquí solo se programa. Se envía y se recibe desde Inventario, y el tablero lo sigue.",
       },
       {
+        q: "¿Cómo pido recoger con un proveedor?",
+        a: "En la orden de compra marca «La recogemos nosotros». Al confirmarla aparece en Recolecciones con lo que falta por recibir y se cierra sola al recibir en Compras. Si llega solo una parte, aparece otra visita con el resto.",
+      },
+      {
+        q: "¿Y recoger una devolución con el cliente?",
+        a: "En el envío entregado usa «Pedir recolección». Se cierra sola cuando registras ahí la «Devolución del cliente».",
+      },
+      {
         q: "¿Puedo cancelar la visita de un pedido?",
-        a: "No: se cancela con su envío. Desde aquí solo se cancelan mandaditos y paquetería interna.",
+        a: "No: se cancela con su envío. La de una orden de compra se quita en la orden. Desde aquí se cancelan mandaditos, paquetería interna y recolecciones de devoluciones.",
       },
     ],
     related: ["entregar-pedido", "entrega-fallida", "armar-un-viaje"],
@@ -484,6 +492,10 @@ export const SALES_DOCS: IDocArticle[] = [
         title: "Abre el envío entregado",
         body: "Desde el pedido (sección Envíos) o desde Surtido y envíos › Todos los envíos.",
         href: `${SHIPMENTS}?tab=all`,
+      },
+      {
+        title: "Si hay que ir por ella",
+        body: "«Pedir recolección»: qué se recoge, por qué y para cuándo. Queda por programar en Logística. Si el cliente la trae, sáltate este paso.",
       },
       {
         title: "Registra la devolución",

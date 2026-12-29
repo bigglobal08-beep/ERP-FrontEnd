@@ -206,6 +206,17 @@ export async function returnShipment(
   return runAction(() => apiRequest<IShipment>("POST", `/tenant/sales/shipments/${pathId(id)}/return`, { body: { ...body } }), revalidate);
 }
 
+/** Pide a Logística recoger con el cliente lo que va a devolver de un envío entregado. */
+export async function requestReturnPickup(
+  id: string,
+  body: { lines: { shipmentLineId: string; quantity: number }[]; reason: string; dueDate: string | null },
+) {
+  return runAction(
+    () => apiRequest<{ id: string; folio: string }>("POST", `/tenant/sales/shipments/${pathId(id)}/return-pickup`, { body: { ...body } }),
+    revalidate,
+  );
+}
+
 /** Devoluciones de clientes (DVC); inspection = con algo en Cuarentena. */
 export async function fetchSaleReturns(args: ListArgs & { inspection?: "pending"; branchId?: string; shipmentId?: string; saleOrderId?: string }) {
   const { inspection, branchId, shipmentId, saleOrderId, ...list } = args;

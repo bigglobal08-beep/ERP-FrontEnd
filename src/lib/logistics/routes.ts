@@ -1,12 +1,17 @@
 import { inventoryDocumentHref } from "@/lib/inventory/routes";
+import { purchaseHref } from "@/lib/purchases/routes";
+import { shipmentHref } from "@/lib/sales/routes";
 import type { IVisit } from "./interface";
 
 export const LOGISTICS_PATH = "/app/sales/logistics";
 export const LOGISTICS_PERMISSION = "sales-logistics";
 export const visitHref = (id: string) => `${LOGISTICS_PATH}?id=${encodeURIComponent(id)}`;
 /** Documento del que salió la visita. */
-export const visitSourceHref = (source: NonNullable<IVisit["source"]>) =>
-  source.kind === "shipment" ? `/app/sales/shipments?id=${encodeURIComponent(source.id)}` : inventoryDocumentHref(source.id);
+export function visitSourceHref({ kind, id }: NonNullable<IVisit["source"]>): string {
+  if (kind === "transfer") return inventoryDocumentHref(id);
+  if (kind === "purchase") return purchaseHref(id, "confirmed");
+  return shipmentHref(id);
+}
 /** Hoy en México (YYYY-MM-DD). */
 export const todayMx = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Mexico_City" });
 /** Suma días a una fecha YYYY-MM-DD. */

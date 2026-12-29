@@ -1,7 +1,7 @@
 // Logística: visitas para entregar o recoger. Las de envíos y traspasos aparecen solas y siguen a su documento.
 export type VisitStatus = "pending" | "scheduled" | "on_route" | "done" | "not_done" | "cancelled";
 export type VisitChannel = "delivery" | "pickup";
-export type VisitType = "shipment" | "transfer" | "parcel" | "errand";
+export type VisitType = "shipment" | "transfer" | "purchase" | "return" | "parcel" | "errand";
 export type VisitPriority = "normal" | "high" | "urgent";
 
 export interface IVisit {
@@ -9,7 +9,8 @@ export interface IVisit {
   folio: string;
   channel: VisitChannel;
   type: VisitType;
-  source: { kind: "shipment" | "transfer"; id: string; folio: string; reference: string | null; status: string } | null;
+  /** En return, el documento es el envío entregado del que regresa la mercancía. */
+  source: { kind: "shipment" | "transfer" | "purchase" | "return"; id: string; folio: string; reference: string | null; status: string } | null;
   /** Viaje de Flota en el que ya va la carga. */
   trip: { id: string; folio: string; plannedDate: string; driver: string | null; vehicle: string | null } | null;
   branchId: string;
@@ -88,7 +89,7 @@ export const VISIT_STATUS_BADGE: Record<VisitStatus, string> = {
   cancelled: "badge-neutral",
 };
 export const VISIT_CHANNEL_LABELS: Record<VisitChannel, string> = { delivery: "Envíos", pickup: "Recolecciones" };
-export const VISIT_TYPE_LABELS: Record<VisitType, string> = { shipment: "Pedido", transfer: "Traspaso", parcel: "Paquetería interna", errand: "Mandadito" };
+export const VISIT_TYPE_LABELS: Record<VisitType, string> = { shipment: "Pedido", transfer: "Traspaso", purchase: "Orden de compra", return: "Devolución de cliente", parcel: "Paquetería interna", errand: "Mandadito" };
 export const VISIT_PRIORITY_LABELS: Record<VisitPriority, string> = { normal: "Normal", high: "Alta", urgent: "Urgente" };
 
 /** Qué se lleva o recoge, en un renglón. */
@@ -102,12 +103,14 @@ const OPEN: VisitStatus[] = ["pending", "scheduled", "not_done"];
 /** Lo que se puede hacer con la visita en su estado, según los permisos (el back vuelve a revisarlo). */
 export function visitActions(visit: Pick<IVisit, "status" | "source" | "blocker">, can: VisitOperations) {
   const open = OPEN.includes(visit.status);
+  const pickup = visit.source?.kind === "purchase" || visit.source?.kind === "return";
   return {
     schedule: open && can.schedule,
     start: visit.status === "scheduled" && !visit.blocker && can.start,
     finish: visit.status === "on_route" && !visit.blocker && can.finish,
-    fail: visit.status === "on_route" && !visit.blocker && can.fail,
-    cancel: open && !visit.source && can.cancel,
+    // Una recolección se cierra sola al llegar, pero aquí se dice si no se pudo
+    fail: visit.status === "on_route" && (!visit.blocker || pickup) && can.fail,
+    cancel: open && (!visit.source || visit.source.kind === "return") && can.cancel,
     edit: open && !visit.source && can.edit,
   };
 }

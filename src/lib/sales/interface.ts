@@ -544,4 +544,6 @@ export interface ShipmentOperations {
   fail: boolean;
   createReturn: boolean;
   inspect: boolean;
+  // Pedir a Logística recoger con el cliente lo que va a devolver
+  requestPickup: boolean;
 }

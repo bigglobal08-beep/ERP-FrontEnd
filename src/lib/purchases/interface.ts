@@ -78,6 +78,9 @@ export interface IPurchaseOrder {
   expectedDate: string | null;
   supplierReference: string | null;
   notes: string | null;
+  // La recogemos nosotros (Logística) y dónde, si no es en el domicilio del proveedor
+  pickup: boolean;
+  pickupPlace: string | null;
   // Condiciones de pago de la orden y su presupuesto de pronto pago (solo en el detalle). paymentPlanSaved: se fijó al
   // confirmar; si no, es una proyección desde hoy (cotización)
   paymentTerms?: ISupplierPaymentTerm[];
@@ -126,6 +129,8 @@ export interface PurchaseOrderInput {
   expectedDate?: string | null;
   supplierReference?: string | null;
   notes?: string | null;
+  pickup?: boolean;
+  pickupPlace?: string | null;
   lines: IPurchaseLineInput[];
   paymentTerms?: (Partial<Pick<ISupplierPaymentTerm, "id">> & Omit<ISupplierPaymentTerm, "id">)[];
 }
@@ -133,6 +138,8 @@ export interface PurchaseOrderInput {
 export interface IPurchaseSettings {
   overReceiptTolerance: number;
   allowCloseShortage: boolean;
+  // La empresa tiene Logística: la orden puede pedir que la recojamos
+  logistics?: boolean;
   updatedAt: string;
 }
 
@@ -184,6 +191,8 @@ export interface PurchaseOperations {
   createReturn: boolean;
   closeShortage: boolean;
   inspect: boolean;
+  // Cambiar quién la trae en una orden confirmada
+  pickup: boolean;
   // Subir la factura del proveedor de la orden (Facturación → Facturas de proveedor)
   invoice?: boolean;
 }

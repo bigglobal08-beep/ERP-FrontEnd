@@ -10,6 +10,7 @@ import { modalError, modalSuccess, withLoading } from "@/components/ui/modal/mod
 import { SHIPMENT_STEP_LABELS, type IShipment, type ShipmentOperations, type ShipmentStatus } from "@/lib/sales/interface";
 import { SALE_ORDERS_PATH, SALE_RETURNS_PATH } from "@/lib/sales/routes";
 import ReturnDialog from "./ReturnDialog";
+import ReturnPickupDialog from "./ReturnPickupDialog";
 import SaleAuditButton from "./SaleAuditButton";
 
 type Step = "check" | "reject" | "ready" | "ship" | "deliver" | "fail";
@@ -143,6 +144,7 @@ export default function ShipmentView({ shipment, can }: { shipment: IShipment; c
   const router = useRouter();
   const [step, setStep] = useState<Step | null>(null);
   const [returning, setReturning] = useState(false);
+  const [requesting, setRequesting] = useState(false);
   const index = shipment.steps.indexOf(shipment.status);
   const next = index >= 0 ? shipment.steps[index + 1] : undefined;
   const nextStep: Step | null =
@@ -150,7 +152,8 @@ export default function ShipmentView({ shipment, can }: { shipment: IShipment; c
   const canNext = nextStep !== null && can[nextStep];
   const canReject = ["picked", "checked", "ready"].includes(shipment.status) && can.check;
   const canFail = shipment.status === "shipped" && can.fail;
-  const canReturn = shipment.status === "delivered" && can.createReturn && shipment.lines.some((line) => line.quantity - line.returnedQuantity > 0);
+  const returnable = shipment.status === "delivered" && shipment.lines.some((line) => line.quantity - line.returnedQuantity > 0);
+  const canReturn = returnable && can.createReturn;
   const hasReturns = shipment.lines.some((line) => line.returnedQuantity > 0);
 
   const run = async (body: Record<string, string | null>) => {
@@ -207,6 +210,12 @@ export default function ShipmentView({ shipment, can }: { shipment: IShipment; c
           <button type="button" className="btn btn-ghost btn-sm text-error" onClick={() => setStep("fail")}>
             <Ban className="size-4" />
             No entregado
+          </button>
+        )}
+        {returnable && can.requestPickup && (
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setRequesting(true)}>
+            <Truck className="size-4" />
+            Pedir recolección
           </button>
         )}
         {canReturn && (
@@ -331,6 +340,7 @@ export default function ShipmentView({ shipment, can }: { shipment: IShipment; c
       </div>
 
       {step && <StepDialog shipment={shipment} step={step} onDone={run} onClose={() => setStep(null)} />}
+      {requesting && <ReturnPickupDialog shipment={shipment} onDone={() => router.refresh()} onClose={() => setRequesting(false)} />}
       {returning && <ReturnDialog shipment={shipment} onDone={() => router.refresh()} onClose={() => setReturning(false)} />}
     </>
   );

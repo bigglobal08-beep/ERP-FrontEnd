@@ -57,6 +57,11 @@ export default function VisitCard({ visit, can, onAction }: { visit: IVisit; can
             {[visit.driver?.name, visit.vehicle?.label].filter(Boolean).join(" · ")}
           </p>
         )}
+        {visit.notes && visit.status !== "done" && (
+          <p className="line-clamp-2 text-xs italic" title={visit.notes}>
+            {visit.notes}
+          </p>
+        )}
         {visit.status === "on_route" && visit.onRouteAt && <p className="text-base-content/70 text-xs">Salió {formatDateTime(visit.onRouteAt)}</p>}
         {visit.status === "done" && <p className="text-base-content/70 text-xs">{[formatDateTime(visit.doneAt), visit.receivedByName && `${visit.channel === "pickup" ? "entregó" : "recibió"} ${visit.receivedByName}`].filter(Boolean).join(" · ")}</p>}
         {visit.status === "not_done" && (

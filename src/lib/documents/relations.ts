@@ -1,6 +1,7 @@
 // Marcas de documentos con otros trámites ligados. Los tipos los manda el back (helpers/document-relations.ts).
 import { tripHref } from "@/lib/fleet/trips";
 import { inventoryDocumentHref } from "@/lib/inventory/routes";
+import { visitHref } from "@/lib/logistics/routes";
 import { invoiceHref } from "@/lib/invoices/routes";
 import { supplierInvoiceHref, supplierPaymentHref } from "@/lib/payables/routes";
 import { RETURNS_PATH } from "@/lib/purchases/routes";
@@ -14,6 +15,7 @@ export type RelationType =
   | "supplier_invoice"
   | "supplier_payment"
   | "trip"
+  | "visit"
   | "backorder"
   | "quarantine";
 
@@ -32,6 +34,7 @@ export const RELATIONS: Record<RelationType, { label: string; badge: string; hre
   supplier_invoice: { label: "Con factura", badge: "badge-info", href: (id) => supplierInvoiceHref(id) },
   supplier_payment: { label: "Pago programado", badge: "badge-info", href: supplierPaymentHref },
   trip: { label: "Con viaje", badge: "badge-info", href: tripHref },
+  visit: { label: "En Logística", badge: "badge-info", href: visitHref },
   backorder: { label: "Dejó pendiente", badge: "badge-warning", href: inventoryDocumentHref },
   quarantine: { label: "Por inspeccionar", badge: "badge-warning" },
 };
