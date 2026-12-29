@@ -2,7 +2,7 @@
 
 import { apiRequest, pathId, runAction } from "@/lib/api";
 import type { DocumentEmailInput } from "@/lib/emailTemplates/interface";
-import type { FleetKind, IFleetCatalogs, IFleetOption, IFleetRecord, IFleetSettings } from "@/lib/fleet/interface";
+import type { FleetKind, IDriverUser, IFleetCatalogs, IFleetOption, IFleetRecord, IFleetSettings } from "@/lib/fleet/interface";
 import type { IAvailableCargo, IExitCoverage, ITrip, ITripDetail, ITripInput, IWaybill, IWaybillCheck, IWaybillEmailInfo, IWaybillSettings, TripAction, TripCargoSource } from "@/lib/fleet/trips";
 import { MAX_IMPORT_FILE_BYTES, XLSX_TYPE, type IImportSummary } from "@/lib/import/interface";
 
@@ -38,6 +38,11 @@ export async function bulkFleet(
 
 export async function fetchFleetOptions(kind: FleetKind) {
   return runAction(() => apiRequest<IFleetOption[]>("GET", `${api(kind)}/options`));
+}
+
+/** Usuarios del ERP para ligar a un chofer. */
+export async function fetchDriverUsers() {
+  return runAction(() => apiRequest<IDriverUser[]>("GET", "/tenant/fleet/drivers/users"));
 }
 
 export async function fetchFleetCatalogs() {

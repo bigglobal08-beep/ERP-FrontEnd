@@ -1,10 +1,10 @@
 "use client";
 
-import { ArrowDownToLine, ArrowUpFromLine, Clock, MapPin, Phone, RefreshCw } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Clock, Gauge, MapPin, Phone, RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import toast from "react-hot-toast";
-import { startMyVisit } from "@/app/actions/my-visits-actions";
+import { saveMyMileage, startMyVisit } from "@/app/actions/my-visits-actions";
 import { modalConfirm, modalError, withLoading } from "@/components/ui/modal/modal";
 import StateMessage from "@/components/ui/StateMessage";
 import { formatDateTime, formatDay } from "@/lib/fleet/trips";
@@ -14,21 +14,26 @@ import {
   VISIT_STATUS_LABELS,
   VISIT_TYPE_LABELS,
   visitTime,
+  type IMileage,
   type IVisit,
 } from "@/lib/logistics/interface";
 import { currentPoint } from "@/lib/logistics/photo";
 import { todayMx } from "@/lib/logistics/routes";
+import MileageDialog from "../MileageDialog";
+import ProductsButton from "../ProductsButton";
 import CloseVisitDialog, { type EvidenceRules } from "./CloseVisitDialog";
 
 const REFRESH_MS = 60_000;
+type TodayMileage = IMileage & { lastKm: number | null };
 type Can = { start: boolean; finish: boolean; fail: boolean };
 
 /** Mis entregas: pantalla del chofer en su celular. */
-export default function MyDeliveries({ visits, rules, can }: { visits: IVisit[]; rules: EvidenceRules; can: Can }) {
+export default function MyDeliveries({ visits, rules, can, mileage }: { visits: IVisit[]; rules: EvidenceRules; can: Can; mileage: TodayMileage[] }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [closing, setClosing] = useState<{ visit: IVisit; mode: "finish" | "fail" } | null>(null);
-  const busy = closing !== null;
+  const [measuring, setMeasuring] = useState<TodayMileage | null>(null);
+  const busy = closing !== null || measuring !== null;
   useEffect(() => {
     if (busy) return;
     const timer = window.setInterval(() => document.visibilityState === "visible" && router.refresh(), REFRESH_MS);
@@ -65,6 +70,27 @@ export default function MyDeliveries({ visits, rules, can }: { visits: IVisit[];
         <RefreshCw className={`size-4 ${pending ? "animate-spin" : ""}`} aria-hidden="true" />
         Actualizar
       </button>
+      {/* Kilometraje de hoy: con algo que llevar o que ya llevó */}
+      {can.start && visits.some((visit) => visit.status !== "scheduled" || (visit.scheduledDate ?? "") <= today) && (
+        <section className="flex flex-col gap-2">
+          <h2 className="font-semibold">Kilometraje de hoy</h2>
+          {mileage.map((item) => (
+            <button key={item.vehicle?.label ?? ""} type="button" className="btn h-auto justify-start gap-3 py-3 text-left" onClick={() => setMeasuring(item)}>
+              <Gauge className="size-5 shrink-0" aria-hidden="true" />
+              <span className="min-w-0 flex-1">
+                <span className="block break-words">{item.vehicle?.label ?? "Sin vehículo asignado"}</span>
+                <span className="text-base-content/70 block text-sm font-normal">
+                  {item.startKm === null
+                    ? "Captura el odómetro al salir"
+                    : item.endKm === null
+                      ? `Salió con ${item.startKm.toLocaleString("es-MX")}: falta el final`
+                      : `${(item.endKm - item.startKm).toLocaleString("es-MX")} km recorridos`}
+                </span>
+              </span>
+            </button>
+          ))}
+        </section>
+      )}
       {!groups.length && <StateMessage message="No tienes entregas ni recolecciones asignadas." />}
       {groups.map((group) => (
         <section key={group.title} className="flex flex-col gap-3">
@@ -76,6 +102,23 @@ export default function MyDeliveries({ visits, rules, can }: { visits: IVisit[];
           ))}
         </section>
       ))}
+      {measuring && (
+        <MileageDialog
+          title="Kilometraje de hoy"
+          mileage={measuring}
+          lastKm={measuring.lastKm}
+          onSave={async (body) => {
+            const res = await saveMyMileage(body);
+            if (res.success) {
+              setMeasuring(null);
+              toast.success(res.message);
+              router.refresh();
+            }
+            return res;
+          }}
+          onClose={() => setMeasuring(null)}
+        />
+      )}
       {closing && (
         <CloseVisitDialog
           key={`${closing.visit.id}-${closing.mode}`}
@@ -128,18 +171,8 @@ function DeliveryCard({ visit, can, onStart, onClose }: { visit: IVisit; can: Ca
                 {destination.address}
               </p>
             )}
-            {visit.description ? (
-              <p className="text-sm whitespace-pre-wrap">{visit.description}</p>
-            ) : (
-              <ul className="text-sm">
-                {visit.items.map((item, index) => (
-                  <li key={index} className="flex gap-2">
-                    <span className="min-w-8 text-right font-medium tabular-nums">{item.quantity}</span>
-                    {item.description}
-                  </li>
-                ))}
-              </ul>
-            )}
+            {visit.description && <p className="text-sm whitespace-pre-wrap">{visit.description}</p>}
+            <ProductsButton visit={visit} size="sm" />
             {visit.notes && <p className="text-sm italic">{visit.notes}</p>}
             {visit.vehicle && <p className="text-base-content/70 text-sm">Vehículo: {visit.vehicle.label}</p>}
             {(destination.address || phone) && (

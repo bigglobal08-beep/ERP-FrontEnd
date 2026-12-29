@@ -16,6 +16,7 @@ import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/P
 import RecordPager from "@/components/ui/navigation/RecordPager";
 import DocumentGenerator from "@/components/ui/documents/DocumentGenerator";
 import ResetOnLeave from "@/components/ui/form/ResetOnLeave";
+import LogisticsTrail from "@/components/logistics/LogisticsTrail";
 import PageTitle from "@/components/ui/PageTitle";
 import { FormSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StateMessage from "@/components/ui/StateMessage";
@@ -155,6 +156,7 @@ export default async function SalesPage({ view, searchParams }: { view: SaleView
               ))}
             </div>
           )}
+          <LogisticsTrail kind="order" id={order.id} />
           <PendingSwap skeleton={<FormSkeleton />}>
             <SaleOrderForm
               key={`${order.id}-${order.updatedAt}`}

@@ -1,7 +1,7 @@
 "use server";
 
 import { apiRequest, pathId, runAction } from "@/lib/api";
-import type { ILogisticsIndicators, ILogisticsOptions, IVisit, IVisitBoard, IVisitDetail, VisitAction, VisitChannel, VisitInput } from "@/lib/logistics/interface";
+import type { IDriverDay, ILogisticsIndicators, ILogisticsOptions, IVisit, IVisitBoard, IVisitDetail, VisitAction, VisitChannel, VisitInput, MileageInput, TrailKind } from "@/lib/logistics/interface";
 
 // Logística (sección sales-logistics de Ventas). Mover un envío aquí también cambia Surtido y envíos: se revalida Ventas
 const API = "/tenant/sales/logistics";
@@ -15,6 +15,17 @@ export async function fetchVisitCounts(branchId?: string) {
 }
 export async function fetchLogisticsIndicators(query: { dateFrom: string; dateTo: string; branchId?: string; channel?: VisitChannel }) {
   return runAction(() => apiRequest<ILogisticsIndicators>("GET", `${API}/indicators`, { query }));
+}
+export async function fetchDriverLog(query: { dateFrom: string; dateTo: string; branchId?: string }) {
+  return runAction(() => apiRequest<IDriverDay[]>("GET", `${API}/driver-log`, { query }));
+}
+export async function saveMileage(body: MileageInput & { date: string; driver: string }) {
+  return runAction(() => apiRequest<null>("PUT", `${API}/mileage`, { body }), revalidate);
+}
+const TRAIL_PATHS: Record<TrailKind, string> = { order: "/tenant/sales/orders", shipment: "/tenant/sales/shipments", purchase: "/tenant/purchases/orders" };
+/** Recorrido de Logística de un documento: basta poder ver el documento. */
+export async function fetchLogisticsTrail(kind: TrailKind, id: string) {
+  return runAction(() => apiRequest<IVisitDetail[]>("GET", `${TRAIL_PATHS[kind]}/${pathId(id)}/logistics`));
 }
 export async function fetchLogisticsOptions(branchId?: string) {
   return runAction(() => apiRequest<ILogisticsOptions>("GET", `${API}/options`, { query: { branchId } }));

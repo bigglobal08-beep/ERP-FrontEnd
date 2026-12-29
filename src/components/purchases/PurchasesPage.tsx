@@ -16,6 +16,7 @@ import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/P
 import RecordPager from "@/components/ui/navigation/RecordPager";
 import DocumentGenerator from "@/components/ui/documents/DocumentGenerator";
 import ResetOnLeave from "@/components/ui/form/ResetOnLeave";
+import LogisticsTrail from "@/components/logistics/LogisticsTrail";
 import PageTitle from "@/components/ui/PageTitle";
 import { FormSkeleton } from "@/components/ui/skeleton/ListSkeletons";
 import StateMessage from "@/components/ui/StateMessage";
@@ -102,6 +103,7 @@ export default async function PurchasesPage({ view, searchParams }: { view: Purc
               <RecordPager position={pager.position} total={pager.total} previousHref={recordHref(pager.previousId)} nextHref={recordHref(pager.nextId)} />
             )}
           </PageTitle>
+          <LogisticsTrail kind="purchase" id={order.id} />
           <PendingSwap skeleton={<FormSkeleton />}>
             <PurchaseOrderForm
               key={`${order.id}-${order.updatedAt}`}

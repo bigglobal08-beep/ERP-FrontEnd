@@ -80,6 +80,7 @@ export const driverSchema = z.object({
   phone: text(30),
   email: text(120).refine((value) => !value || z.email().safeParse(value).success, "Ingresa un correo válido"),
   external: z.boolean(),
+  userId: z.string().nullable(),
 });
 
 export type VehicleSchemaInput = z.input<typeof vehicleSchema>;
@@ -143,6 +144,7 @@ export const toDriverValues = (driver: IDriver | undefined, branchId: string): D
   phone: s(driver?.phone),
   email: s(driver?.email),
   external: driver?.external ?? false,
+  userId: driver?.userId ?? null,
 });
 
 /** Vacíos a null para el API (el back también los limpia). */

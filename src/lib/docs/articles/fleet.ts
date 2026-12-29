@@ -35,7 +35,7 @@ export const FLEET_DOCS: IDocArticle[] = [
         body: [
           "**Vehículos:** placa, configuración vehicular SAT, peso bruto, permiso SCT, seguros (responsabilidad civil, carga, medio ambiente), verificación, propiedad o arrendamiento, capacidad en kg y m³, chofer y remolques habituales.",
           "**Remolques:** placa y subtipo SAT.",
-          "**Choferes:** RFC, licencia federal con tipo y vencimiento, teléfono, **correo** (le llega el PDF de la Carta Porte) y si es externo.",
+          "**Choferes:** RFC, licencia federal con tipo y vencimiento, teléfono, **correo** (le llega el PDF de la Carta Porte), si es externo y su **usuario del ERP**, para que vea lo suyo en Mis entregas.",
           "Cada registro dice «Listo para la Carta Porte» o qué le falta, y sus vencimientos en verde, amarillo (por vencer) o rojo (vencido).",
         ],
       },

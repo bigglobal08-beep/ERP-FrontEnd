@@ -1,7 +1,7 @@
 "use server";
 
 import { apiRequest, pathId, runAction } from "@/lib/api";
-import type { IVisit, IVisitDetail, IVisitPoint } from "@/lib/logistics/interface";
+import type { MileageInput, IVisit, IVisitDetail, IVisitPoint } from "@/lib/logistics/interface";
 
 // Mis entregas (sección sales-driver de Ventas): el chofer solo alcanza sus visitas
 const API = "/tenant/sales/my-visits";
@@ -22,6 +22,10 @@ export async function finishMyVisit(id: string, body: { receivedByName: string; 
 }
 export async function failMyVisit(id: string, body: { reason: string; location: IVisitPoint | null }) {
   return runAction(() => apiRequest<IVisitDetail>("POST", `${one(id)}/fail`, { body }), revalidate);
+}
+
+export async function saveMyMileage(body: MileageInput) {
+  return runAction(() => apiRequest<null>("PUT", `${API}/mileage`, { body }), revalidate);
 }
 
 // Fotos y firma: sin revalidar, para no cerrar lo que el chofer está capturando

@@ -25,7 +25,8 @@ export interface IVisit {
   timeFrom: string | null;
   timeTo: string | null;
   overdue: boolean;
-  driver: { id: string | null; name: string } | null;
+  /** id = su usuario del ERP; fleetId = el chofer de Flota. */
+  driver: { id: string | null; fleetId: string | null; name: string } | null;
   vehicle: { id: string | null; label: string } | null;
   notes: string | null;
   attempts: number;
@@ -84,14 +85,59 @@ export interface ILogisticsIndicators {
   days: { date: string; done: number; failed: number }[];
 }
 
+/** Documento desde el que se ve el recorrido. */
+export type TrailKind = "order" | "shipment" | "purchase";
+
+export interface IMileage {
+  vehicle: { id: string | null; label: string } | null;
+  startKm: number | null;
+  endKm: number | null;
+}
+export interface MileageInput {
+  vehicleId: string | null;
+  vehicle: string | null;
+  startKm: number | null;
+  endKm: number | null;
+}
+/** Bitácora: un chofer en un día. */
+export interface IDriverDay {
+  date: string;
+  driver: string;
+  deliveries: number;
+  pickups: number;
+  errands: number;
+  total: number;
+  done: number;
+  failed: number;
+  firstOutAt: string | null;
+  lastDoneAt: string | null;
+  /** null = falta capturar el odómetro. */
+  km: number | null;
+  mileage: IMileage[];
+  outings: {
+    visitId: string;
+    folio: string;
+    reference: string | null;
+    type: VisitType;
+    channel: VisitChannel;
+    destination: string;
+    outAt: string | null;
+    closedAt: string | null;
+    result: "done" | "not_done" | "on_route";
+    reason: string | null;
+  }[];
+}
+
 export type VisitColumn = "pending" | "scheduled" | "on_route" | "done";
 export interface IVisitBoard {
   date: string;
   columns: { key: VisitColumn; total: number; visits: IVisit[] }[];
 }
 export interface ILogisticsOptions {
-  drivers: { id: string; name: string; position: string | null }[];
-  vehicles: { id: string; label: string }[];
+  /** Con Flota, sus choferes activos; hasUser false = no ve sus visitas en Mis entregas. Sin Flota, los usuarios. */
+  drivers: { id: string; name: string; detail: string | null; hasUser: boolean }[];
+  /** driverId = su chofer habitual. */
+  vehicles: { id: string; label: string; driverId: string | null }[];
   /** false = sin Flota: el vehículo se escribe. */
   fleet: boolean;
 }

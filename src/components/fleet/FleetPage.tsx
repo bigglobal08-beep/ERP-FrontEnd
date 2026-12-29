@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { fetchFleet, fetchFleetCatalogs, fetchFleetOptions, fetchFleetSettings, findFleet } from "@/app/actions/fleet-actions";
+import { fetchDriverUsers, fetchFleet, fetchFleetCatalogs, fetchFleetOptions, fetchFleetSettings, findFleet } from "@/app/actions/fleet-actions";
 import { PendingNavigationRoot, PendingSwap } from "@/components/ui/navigation/PendingNavigation";
 import PageTitle from "@/components/ui/PageTitle";
 import { FormSkeleton } from "@/components/ui/skeleton/ListSkeletons";
@@ -44,11 +44,12 @@ export default async function FleetPage({ kind, searchParams }: { kind: FleetKin
   );
 
   if (id || params.view_type === "form") {
-    const [catalogs, settings, drivers, trailers, found] = await Promise.all([
+    const [catalogs, settings, drivers, trailers, users, found] = await Promise.all([
       fetchFleetCatalogs(),
       fetchFleetSettings(),
       kind === "vehicles" ? fetchFleetOptions("drivers") : null,
       kind === "vehicles" ? fetchFleetOptions("trailers") : null,
+      kind === "drivers" ? fetchDriverUsers() : null,
       id ? findFleet(kind, id) : null,
     ]);
     if (!catalogs.success || !catalogs.data) return <StateMessage variant="error" message={catalogs.message} />;
@@ -75,6 +76,7 @@ export default async function FleetPage({ kind, searchParams }: { kind: FleetKin
             catalogs={catalogs.data}
             drivers={drivers?.data ?? []}
             trailers={trailers?.data ?? []}
+            users={users?.data ?? []}
             branches={branchOptions}
             defaultBranchId={currentBranchId ?? branchOptions[0]?.value ?? ""}
             autoCode={settings.data?.autoCode ?? true}
