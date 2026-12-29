@@ -4,8 +4,9 @@ const QUOTES = "/app/sales/quotations";
 const ORDERS = "/app/sales/orders";
 const SHIPMENTS = "/app/sales/shipments";
 const RETURNS = "/app/sales/returns";
+const LOGISTICS = "/app/sales/logistics";
 const SETTINGS = "/app/sales/settings";
-const SALES = [QUOTES, ORDERS, SHIPMENTS, RETURNS, SETTINGS];
+const SALES = [QUOTES, ORDERS, SHIPMENTS, LOGISTICS, RETURNS, SETTINGS];
 
 export const SALES_DOCS: IDocArticle[] = [
   {
@@ -342,6 +343,83 @@ export const SALES_DOCS: IDocArticle[] = [
       "facturar-un-pedido",
       "armar-un-viaje",
     ],
+  },
+  {
+    slug: "logistica",
+    title: "Programar entregas y recolecciones (Logística)",
+    module: "sales",
+    kind: "howto",
+    summary:
+      "El tablero del día: qué falta por programar, quién lo lleva, qué va en ruta y qué ya se realizó.",
+    keywords: [
+      "logistica",
+      "monitor de entregas",
+      "recolecciones",
+      "mandadito",
+      "paqueteria interna",
+      "chofer",
+      "ruta",
+      "reprogramar entrega",
+    ],
+    screens: [LOGISTICS],
+    requires: [LOGISTICS],
+    permission:
+      "Ventas (Logística): Programar, Salir a ruta, Realizada, No realizada y Cancelar. No muestra precios.",
+    flow: {
+      title: "Estados de la visita",
+      states: [
+        { label: "Por programar", tone: "neutral" },
+        { label: "Programada", note: "Fecha y chofer", tone: "info" },
+        { label: "En ruta", note: "Cuenta una salida", tone: "warning" },
+        { label: "Realizada", note: "Con quién recibió", tone: "success" },
+      ],
+      exits: [
+        {
+          label: "No realizada",
+          note: "Con motivo; se reprograma",
+          tone: "error",
+        },
+        { label: "Cancelada", note: "Con motivo", tone: "neutral" },
+      ],
+    },
+    steps: [
+      {
+        title: "Abre el tablero",
+        body: "Los pedidos con entrega propia ya surtidos y los traspasos entre sucursales confirmados aparecen solos. Los envíos por paquetería externa no aparecen.",
+        href: LOGISTICS,
+      },
+      {
+        title: "Solicita lo que no sale de un documento",
+        body: "«Solicitar visita» sirve para mandaditos y paquetería interna: elige si se lleva o se recoge, a dónde y qué.",
+      },
+      {
+        title: "Programa",
+        body: "Elige la fecha, el horario, el chofer y el vehículo. El chofer es un usuario del ERP. Si después cambias la fecha o el horario, se pide el motivo.",
+      },
+      {
+        title: "Salir a ruta",
+        body: "Si es un envío, queda embarcado en Surtido y envíos y su mercancía sale del almacén. Antes tiene que estar revisado.",
+      },
+      {
+        title: "Cierra la visita",
+        body: "«Realizada» con quién recibió, o «No realizada» con el motivo. En un envío no realizado la mercancía regresa a Embarque y la visita se puede reprogramar.",
+      },
+    ],
+    faqs: [
+      {
+        q: "¿Y si embarco o entrego desde Surtido y envíos?",
+        a: "El tablero lo sigue: la visita cambia de estado sola.",
+      },
+      {
+        q: "¿Por qué un traspaso no tiene «Salir a ruta»?",
+        a: "Aquí solo se programa. Se envía y se recibe desde Inventario, y el tablero lo sigue.",
+      },
+      {
+        q: "¿Puedo cancelar la visita de un pedido?",
+        a: "No: se cancela con su envío. Desde aquí solo se cancelan mandaditos y paquetería interna.",
+      },
+    ],
+    related: ["entregar-pedido", "entrega-fallida", "armar-un-viaje"],
   },
   {
     slug: "entrega-fallida",

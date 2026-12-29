@@ -37,6 +37,7 @@ const ROUTE_ICONS: Record<string, IconName> = {
   "/app/sales/orders": "clipboard-list",
   "/app/sales/shipments": "truck",
   "/app/sales/returns": "undo-2",
+  "/app/sales/logistics": "route",
   // Inventario
   "/app/inventory/warehouses": "warehouse",
   "/app/inventory/stock": "boxes",

@@ -1,0 +1,113 @@
+// Logística: visitas para entregar o recoger. Las de envíos y traspasos aparecen solas y siguen a su documento.
+export type VisitStatus = "pending" | "scheduled" | "on_route" | "done" | "not_done" | "cancelled";
+export type VisitChannel = "delivery" | "pickup";
+export type VisitType = "shipment" | "transfer" | "parcel" | "errand";
+export type VisitPriority = "normal" | "high" | "urgent";
+
+export interface IVisit {
+  id: string;
+  folio: string;
+  channel: VisitChannel;
+  type: VisitType;
+  source: { kind: "shipment" | "transfer"; id: string; folio: string; reference: string | null; status: string } | null;
+  /** Viaje de Flota en el que ya va la carga. */
+  trip: { id: string; folio: string; plannedDate: string; driver: string | null; vehicle: string | null } | null;
+  branchId: string;
+  branchName: string | null;
+  destination: { name: string; contact: string | null; phone: string | null; address: string | null };
+  items: { description: string; quantity: number }[];
+  description: string | null;
+  dueDate: string | null;
+  priority: VisitPriority;
+  status: VisitStatus;
+  scheduledDate: string | null;
+  timeFrom: string | null;
+  timeTo: string | null;
+  overdue: boolean;
+  driver: { id: string | null; name: string } | null;
+  vehicle: { id: string | null; label: string } | null;
+  notes: string | null;
+  attempts: number;
+  rescheduleCount: number;
+  receivedByName: string | null;
+  doneNotes: string | null;
+  notDoneReason: string | null;
+  cancelReason: string | null;
+  /** Por qué todavía no puede salir o cerrarse desde aquí. */
+  blocker: string | null;
+  requestedBy: string | null;
+  onRouteAt: string | null;
+  doneAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+export interface IVisitDetail extends IVisit {
+  reschedules: { at: string; by: string | null; reason: string | null; from: { scheduledDate: string | null; timeFrom: string | null; timeTo: string | null; driver: string | null } }[];
+  history: { status: VisitStatus; at: string; by: string | null; note: string | null }[];
+}
+
+export type VisitColumn = "pending" | "scheduled" | "on_route" | "done";
+export interface IVisitBoard {
+  date: string;
+  columns: { key: VisitColumn; total: number; visits: IVisit[] }[];
+}
+export interface ILogisticsOptions {
+  drivers: { id: string; name: string; position: string | null }[];
+  vehicles: { id: string; label: string }[];
+  /** false = sin Flota: el vehículo se escribe. */
+  fleet: boolean;
+}
+
+export interface VisitInput {
+  channel: VisitChannel;
+  type: "parcel" | "errand";
+  branchId: string;
+  destination: { name: string; contact: string; phone: string; address: string };
+  description: string;
+  dueDate: string;
+  priority: VisitPriority;
+  notes: string;
+}
+export type VisitAction = "schedule" | "start" | "finish" | "fail" | "cancel";
+export type VisitOperations = Record<VisitAction | "create" | "edit", boolean>;
+
+export const VISIT_STATUS_LABELS: Record<VisitStatus, string> = {
+  pending: "Por programar",
+  scheduled: "Programada",
+  on_route: "En ruta",
+  done: "Realizada",
+  not_done: "No realizada",
+  cancelled: "Cancelada",
+};
+export const VISIT_STATUS_BADGE: Record<VisitStatus, string> = {
+  pending: "badge-ghost",
+  scheduled: "badge-info",
+  on_route: "badge-warning",
+  done: "badge-success",
+  not_done: "badge-error",
+  cancelled: "badge-neutral",
+};
+export const VISIT_CHANNEL_LABELS: Record<VisitChannel, string> = { delivery: "Envíos", pickup: "Recolecciones" };
+export const VISIT_TYPE_LABELS: Record<VisitType, string> = { shipment: "Pedido", transfer: "Traspaso", parcel: "Paquetería interna", errand: "Mandadito" };
+export const VISIT_PRIORITY_LABELS: Record<VisitPriority, string> = { normal: "Normal", high: "Alta", urgent: "Urgente" };
+
+/** Qué se lleva o recoge, en un renglón. */
+export const visitContent = ({ items, description }: Pick<IVisit, "items" | "description">) =>
+  description ?? items.map((item) => `${item.quantity} ${item.description}`).join(", ");
+/** Horario: "9:00 a 12:00", "desde 9:00" o vacío. */
+export const visitTime = ({ timeFrom, timeTo }: Pick<IVisit, "timeFrom" | "timeTo">) =>
+  timeFrom && timeTo ? `${timeFrom} a ${timeTo}` : timeFrom ? `desde ${timeFrom}` : timeTo ? `hasta ${timeTo}` : "";
+
+const OPEN: VisitStatus[] = ["pending", "scheduled", "not_done"];
+/** Lo que se puede hacer con la visita en su estado, según los permisos (el back vuelve a revisarlo). */
+export function visitActions(visit: Pick<IVisit, "status" | "source" | "blocker">, can: VisitOperations) {
+  const open = OPEN.includes(visit.status);
+  return {
+    schedule: open && can.schedule,
+    start: visit.status === "scheduled" && !visit.blocker && can.start,
+    finish: visit.status === "on_route" && !visit.blocker && can.finish,
+    fail: visit.status === "on_route" && !visit.blocker && can.fail,
+    cancel: open && !visit.source && can.cancel,
+    edit: open && !visit.source && can.edit,
+  };
+}
