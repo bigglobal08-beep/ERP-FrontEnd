@@ -47,7 +47,7 @@ export default function TopBarNav({
 }) {
   return (
     <nav className="app-navbar navbar bg-base-100 border-b border-base-200">
-      <div className="navbar-start min-w-0 gap-2">
+      <div className="navbar-start w-auto min-w-0 flex-1 gap-2 md:w-1/2 md:flex-none">
         <div className="dropdown">
           <div
             tabIndex={0}
@@ -80,10 +80,11 @@ export default function TopBarNav({
           </ul>
         </div>
         <ConditionalRender cond={!!companyName}>
-          <span className="min-w-0 truncate px-2 font-semibold">{companyName}</span>
+          {/* En el celular no caben los dos: con varias sucursales se queda la sucursal */}
+          <span className={`min-w-0 truncate px-2 font-semibold ${branches.length > 1 ? "hidden sm:inline" : ""}`}>{companyName}</span>
         </ConditionalRender>
       </div>
-      <div className="navbar-end px-4 gap-3 items-center">
+      <div className="navbar-end w-auto shrink-0 items-center gap-1 px-1 sm:gap-3 sm:px-4 md:w-1/2">
         <BranchSwitcher branches={branches} currentBranchId={currentBranchId} />
         {help}
         {bell && <NotificationBell source="erp" />}

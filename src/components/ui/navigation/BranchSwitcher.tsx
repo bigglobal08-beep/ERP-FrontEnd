@@ -21,7 +21,7 @@ export default function BranchSwitcher({ branches, currentBranchId }: { branches
   const label = (
     <>
       {pending ? <span className="loading loading-spinner loading-xs" /> : <Store className="size-4 shrink-0" aria-hidden="true" />}
-      <span className="max-w-40 truncate">{current.name}</span>
+      <span className="max-w-16 truncate sm:max-w-40">{current.name}</span>
     </>
   );
   if (branches.length === 1) {
@@ -32,7 +32,7 @@ export default function BranchSwitcher({ branches, currentBranchId }: { branches
     return (
       <button
         type="button"
-        className="btn btn-ghost btn-sm gap-2 opacity-70"
+        className="btn btn-ghost btn-sm gap-2 px-2 sm:px-3 opacity-70"
         title="Termina o cancela el documento para cambiar de sucursal"
         aria-label="Cambio de sucursal bloqueado mientras capturas un documento"
         onClick={() =>
@@ -43,7 +43,7 @@ export default function BranchSwitcher({ branches, currentBranchId }: { branches
         }
       >
         <Store className="size-4 shrink-0" aria-hidden="true" />
-        <span className="max-w-40 truncate">{current.name}</span>
+        <span className="max-w-16 truncate sm:max-w-40">{current.name}</span>
         <Lock className="size-3" aria-hidden="true" />
       </button>
     );
@@ -60,7 +60,7 @@ export default function BranchSwitcher({ branches, currentBranchId }: { branches
 
   return (
     <div className="dropdown dropdown-end">
-      <button type="button" tabIndex={0} className="btn btn-ghost btn-sm gap-2" aria-label="Cambiar de sucursal" title="Sucursal actual">
+      <button type="button" tabIndex={0} className="btn btn-ghost btn-sm gap-2 px-2 sm:px-3" aria-label="Cambiar de sucursal" title="Sucursal actual">
         {label}
         <ChevronDown className="size-3 opacity-60" />
       </button>

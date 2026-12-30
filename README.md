@@ -4,9 +4,31 @@ Front del ERP multiempresa: panel del administrador (`admin.<BASE_DOMAIN>`) y ap
 
 ## Estado actual y pendientes
 
-Actualizado: **29/12/2026**.
+Actualizado: **30/12/2026**.
 
-**Criterio de lectura:** este resumen reúne el estado vigente al cierre del 29/12/2026. Las entradas de la bitácora conservan el historial; sus listas antiguas pueden mencionar como pendientes funciones implementadas después. Implementado no significa validado en navegador, con servicios reales o desplegado.
+**Criterio de lectura:** este resumen reúne el estado vigente al cierre del 30/12/2026. Las entradas de la bitácora conservan el historial; sus listas antiguas pueden mencionar como pendientes funciones implementadas después. Implementado no significa validado en navegador, con servicios reales o desplegado.
+
+### Progreso 30/12/2026
+
+- [x] **Lista de precios obligatoria** (Ventas › Configuración, apagada de fábrica): sin lista en el cliente, o sin precio del producto en esa lista, no deja cotizar, editar, confirmar ni importar. Los servicios no la piden.
+- [x] **Mis entregas**: buscador y filtros en `staging` y probados en globalbig.
+- [x] **Recorrido de la entrega** desde la ficha de un envío, probado en globalbig.
+- [x] **Barra superior en el celular** (front): el nombre de la empresa y la sucursal ya no se enciman. Con varias sucursales se muestra solo la sucursal.
+- [x] **Jerarquía de cargos configurable en RH** (Jetro; ver la bitácora).
+- [x] **Video de avances para el comité**, con su proyecto editable aparte de los repos. El comité no pidió cambios.
+
+**Validación:** `tsc` en ambos repos y ESLint del front. La lista de precios se probó en navegador al cotizar (cliente sin lista, producto sin precio y propuesta normal); faltan confirmar una cotización anterior a la regla y la importación por Excel. La barra del celular se revisó con datos de ejemplo: falta verla en globalbig y su commit. Falta correr `npm test` con lo último que subió Jetro.
+
+**Retomar aquí (31/12)**
+
+- [ ] **Flota y Carta Porte en SW pruebas**: armar un viaje, timbrarlo y revisar su PDF y el QR (ver «Validación pendiente» en el Punto de reanudación del README del back).
+- [ ] **Carta traslado** (traslado sin complemento Carta Porte): definir con el contador si se necesita (ver su sección).
+- [ ] Recibir lo que diga el comité del módulo «Almacenaje a terceros».
+- [ ] Probar lo que falta de Logística: programar en una empresa sin Flota, el aviso por correo al cliente y que quede la ubicación de la salida.
+- [ ] «Olvidé mi contraseña» con un correo real.
+- [ ] Datos por corregir antes del piloto: productos sin Precio 2 (BIG1304, BIG60026, BIG1521 y WAL48M662), 23 sin Precio 5 y clientes sin lista (CLI-00420 y CLI-00421).
+
+**Fecha de salida:** el 04/01/2027 probablemente se pospone; el SAT sigue sin entregar los certificados.
 
 ### Progreso 29/12/2026
 
@@ -20,15 +42,7 @@ Actualizado: **29/12/2026**.
 - [x] **Mis entregas**: buscador y filtros por estado, por entregar o recoger y por tipo (solo front). Revisado con datos de ejemplo.
 - [x] El diseñador visual de formatos y el QR de la Carta Porte ya están en `staging`.
 
-**Validación:** `tsc` en ambos repos y ESLint del front; el desarrollador corrió `npm test` y subió las observaciones del comité (back `40ca3be`, front `ec42020`). **El buscador de Mis entregas es posterior: falta su commit.**
-
-**Retomar aquí (30/12)**
-
-- [ ] Commit del front: `feat: buscador y filtros en Mis entregas`, y probarlo en globalbig con el build nuevo.
-- [ ] Recibir lo que diga el comité del módulo «Almacenaje a terceros» (ver su sección).
-- [ ] Probar lo que faltó de Logística: el recorrido desde la ficha de un envío, programar en una empresa sin Flota, el aviso por correo al cliente y que quede la ubicación de la salida (en la prueba del celular solo quedó la del cierre).
-
-**Fecha de salida:** el 04/01/2027 probablemente se pospone; el SAT sigue sin entregar los certificados.
+**Validación:** `tsc` en ambos repos y ESLint del front; el desarrollador corrió `npm test` y subió las observaciones del comité (back `40ca3be`, front `ec42020`).
 
 ### Progreso 28/12/2026
 
@@ -154,11 +168,33 @@ Terminada el 29/12/2026 en Ventas › Logística y Ventas › Mis entregas. No d
 
 **Pendientes**
 
-- [ ] **Carta Porte al recoger con proveedor en vehículo propio** (decidido: configurable por empresa; sin programar). En Flota › Configuración: No controlar, Avisar (por omisión) o Exigir; límite de kilómetros editable (hoy 30, con vehículo de hasta C2); en la visita, si toca carretera federal y cuántos kilómetros; y la orden de compra como carga de un viaje, con origen en el proveedor. Los viajes hoy solo aceptan envíos y traspasos.
-- [ ] Confirmar con el contador: si emitimos nosotros el traslado aunque el proveedor ya haya facturado, si en recorridos locales basta con su factura y si las reglas siguen igual en 2027.
+- **Al recoger con un proveedor no se pide Carta Porte.** El contador indicó el 30/12 que le toca emitirla al proveedor. No hay nada que programar.
+- [ ] Confirmar con el contador, por escrito, el caso de recoger **en vehículo propio por carretera federal**: el SAT dice que la emite quien traslada su mercancía en sus vehículos (regla 2.7.7.1.2). Si resulta que nos toca, se retoma la opción configurable por empresa: No controlar, Avisar o Exigir, con la orden de compra como carga del viaje.
 - [ ] Decidir si en «Surtido y envíos» el chofer también se elige de Flota (hoy se escribe a mano).
 - [ ] Ideas: avisos en la campana para vendedor, comprador y almacén; casilla «La recogemos nosotros» en la plantilla de importación de compras.
 - [ ] Datos de prueba en globalbig: chofer CHO-00001 ligado al usuario del desarrollador (desligarlo antes de ligar ese usuario a otro chofer), vehículo VEH-00001 y visitas LOG-00001 a LOG-00012.
+
+### Carta traslado (por definir, 30/12)
+
+Es el CFDI de traslado (T) **sin** complemento Carta Porte, para movimientos locales en vehículo propio.
+
+**Hoy en el ERP:** todo traslado sale **con** complemento Carta Porte 3.1, y solo desde un viaje. No hay versión sin complemento. Si la empresa exige Carta Porte en sus entregas, también la pide en las locales.
+
+**Lo que publica el SAT** (por confirmar con el contador para 2027):
+
+| Movimiento en vehículo propio | Documento |
+|---|---|
+| Local, sin carretera federal | CFDI sin complemento |
+| Vehículo de hasta C2 y tramo federal de 30 km o menos | CFDI sin complemento |
+| Tramo federal de más de 30 km, o vehículo más grande que toma carretera federal | CFDI con complemento Carta Porte |
+
+**Preguntas para el contador**
+
+- [ ] En una entrega local de algo ya facturado, ¿basta con llevar la factura de la venta o se emite la carta traslado?
+- [ ] En un traspaso local entre sucursales, donde no hay factura, ¿se emite siempre?
+- [ ] ¿Qué clave de producto y qué datos quiere que lleve?
+
+**Propuesta, si se necesita** (sin programar): en el viaje se captura si toca carretera federal y cuántos kilómetros; con eso y el vehículo, el sistema propone con o sin complemento, y una persona lo confirma. Usa el mismo timbrado, folio, PDF y correo de Cartas Porte. El límite de 30 km queda editable en Flota › Configuración.
 
 ### Pendiente: módulo «Almacenaje a terceros»
 
@@ -1045,6 +1081,11 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 - **Compartidos**: `ProductsButton` (productos en modal), `Evidence` (fotos, firma y ubicación) y `MileageDialog` (odómetro).
 - **Mis entregas**: kilometraje de hoy, buscador y filtros. Se filtra en el celular, sin pedir nada al servidor.
 - **Flota › Choferes**: campo «Usuario del ERP». Excel de la bitácora en `/app/sales/logistics/log`.
+
+### 30/12/2026: lista de precios obligatoria y barra del celular
+
+- **Ventas › Configuración**: interruptor para exigir la lista de precios del cliente. La cotización avisa qué cliente o producto no la tiene.
+- **`TopBarNav` y `BranchSwitcher`**: abajo de 640 px los dos lados de la barra se reparten según su contenido; con varias sucursales se oculta el nombre de la empresa y el de la sucursal se recorta.
 
 ## Getting Started
 
