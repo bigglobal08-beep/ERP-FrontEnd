@@ -20,6 +20,8 @@ import {
 import { DownloadButton, EmptyWithLink, FrozenBadge } from "./ReportParts";
 
 type TabId = "attendance" | "fixed" | "premium";
+/** Pestañas de Configuración que el usuario puede ver: solo esas llevan enlace. */
+type ConfigLinks = { attendanceBonus: boolean; fixedBonuses: boolean; annualPremium: boolean };
 type BonusRule = { enabled: boolean; frequency: "monthly" | "period" } | null;
 
 // ---- Resumen ----
@@ -392,7 +394,7 @@ export default function BenefitsScreen({
   benefits,
   error,
   timeZone,
-  canSeeConfig,
+  configLinks,
   bonusRule,
 }: {
   periods: IPrepayrollPeriod[];
@@ -401,7 +403,7 @@ export default function BenefitsScreen({
   benefits: IBenefits | null;
   error: string | null;
   timeZone: string;
-  canSeeConfig: boolean;
+  configLinks: ConfigLinks;
   bonusRule: BonusRule;
 }) {
   const [tab, setTab] = useState<TabId>("attendance");
@@ -429,9 +431,9 @@ export default function BenefitsScreen({
                 onChange={(id) => setTab(id as TabId)}
               />
               <div className="mt-3">
-                {tab === "attendance" && <AttendanceTab benefits={benefits} bonusRule={bonusRule} canSeeConfig={canSeeConfig} />}
-                {tab === "fixed" && <FixedBonusesTab benefits={benefits} canSeeConfig={canSeeConfig} />}
-                {tab === "premium" && <AnnualPremiumTab benefits={benefits} canSeeConfig={canSeeConfig} />}
+                {tab === "attendance" && <AttendanceTab benefits={benefits} bonusRule={bonusRule} canSeeConfig={configLinks.attendanceBonus} />}
+                {tab === "fixed" && <FixedBonusesTab benefits={benefits} canSeeConfig={configLinks.fixedBonuses} />}
+                {tab === "premium" && <AnnualPremiumTab benefits={benefits} canSeeConfig={configLinks.annualPremium} />}
               </div>
             </>
           )}

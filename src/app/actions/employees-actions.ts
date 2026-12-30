@@ -11,6 +11,7 @@ import type {
   IEmployee,
   IEmployeeFormOptions,
   IEmployeeRef,
+  IHierarchyLevel,
   IOrgNode,
   IPosition,
   IUserOption,
@@ -59,6 +60,11 @@ export async function findEmployeeById(id: string) {
 /** Departamentos, puestos, turnos y sucursales activos para los selects del formulario. */
 export async function fetchEmployeeFormOptions() {
   return runAction(() => apiRequest<IEmployeeFormOptions>("GET", `${BASE}/employees/form-options`));
+}
+
+/** Orden, nombre y uso de los cargos de los departamentos (la edita Configuración → Jerarquía). */
+export async function fetchHierarchy() {
+  return runAction(() => apiRequest<{ levels: IHierarchyLevel[] }>("GET", `${BASE}/hierarchy`));
 }
 
 /** Empleados activos para elegir líder y aprobadores (hasta 50, por número). */

@@ -16,7 +16,14 @@ import StateMessage from "@/components/ui/StateMessage";
 import StatusBadge from "@/components/ui/StatusBadge";
 import useActionError from "@/hooks/useActionError";
 import useZodForm from "@/hooks/useZodForm";
-import type { IDepartment, IEmployeeRef } from "@/lib/adminEmployees/interface";
+import {
+  DEPARTMENT_ROLE_FIELDS,
+  departmentLevels,
+  roleInText,
+  type IDepartment,
+  type IEmployeeRef,
+  type IHierarchyLevel,
+} from "@/lib/adminEmployees/interface";
 import type { ActionResponse } from "@/lib/definitions";
 import {
   changedFields,
@@ -32,28 +39,43 @@ type Values = DepartmentSchemaInput;
 
 const employeeText = (ref: IEmployeeRef | null) => (ref ? `${ref.name} #${ref.employeeNumber}` : "-");
 
+/** Ayuda de cada cargo: de quién va debajo según la jerarquía de la empresa. */
+function roleInfo(level: IHierarchyLevel, above: IHierarchyLevel | undefined): string {
+  const authorizes = above
+    ? `Va debajo del ${roleInText(above)}. También autoriza las incidencias de su departamento. Debe ser otra persona.`
+    : "Autoriza las incidencias (permisos, vacaciones, horas extras) de su departamento.";
+  return level.role === "leader"
+    ? `${authorizes} Las incidencias del propio ${roleInText(level)} las autoriza el aprobador de líderes de la Configuración.`
+    : authorizes;
+}
+
 function DepartmentDialog({
   department,
+  levels: companyLevels,
   fieldAccess,
   onClose,
 }: {
   department: IDepartment | null;
+  levels: IHierarchyLevel[];
   fieldAccess: FieldAccess;
   onClose: () => void;
 }) {
   const router = useRouter();
+  // En Dirección, el líder es el Director y va primero
+  const levels = departmentLevels(companyLevels, department?.name);
+  const schema = departmentSchema(levels);
   const initialValues = toDepartmentValues(department);
   // Nombre oculto por permiso (llega en null): relleno para poder guardar lo demás; no se manda
   if (department && fieldAccess.name === "hidden") initialValues.name = "(oculto)";
-  const methods = useZodForm(departmentSchema, { defaultValues: initialValues });
+  const methods = useZodForm(schema, { defaultValues: initialValues });
   const showError = useActionError(methods.setError);
-  // Para mostrar el nombre del líder, el gerente y el subgerente ya guardados
+  // Para mostrar el nombre de quienes ya tienen cargo
   const known = [department?.leader, department?.manager, department?.subManager].filter((ref): ref is IEmployeeRef => !!ref).map(toEmployeeOption);
 
   const onSubmit = async (values: DepartmentSchemaType) => {
     const input = toDepartmentInput(values);
     // Solo lo que cambió (si lo guardado ya no pasa la validación, va todo lo permitido)
-    const saved = departmentSchema.safeParse(initialValues);
+    const saved = schema.safeParse(initialValues);
     const body = department ? changedFields(input, saved.success ? toDepartmentInput(saved.data) : null, Object.keys(fieldAccess)) : input;
     if (department && !Object.keys(body).length) return onClose();
     const confirmed = await modalConfirm(department ? "¿Seguro que quieres guardar el departamento?" : "¿Seguro que quieres crear este departamento?");
@@ -74,33 +96,18 @@ function DepartmentDialog({
       <FormLayout methods={methods} onSubmit={onSubmit} errorMode="inline" guardUnsaved={false} fieldAccess={fieldAccess}>
         <FieldText<Values> name="name" label="Nombre *" maxLength={80} />
         <FieldTextarea<Values> name="description" label="Descripción" maxLength={250} />
-        <FieldMany2one<Values>
-          name="leaderEmployeeId"
-          label="Líder"
-          options={known}
-          loadOptions={searchEmployeeOptions}
-          allowClear
-          placeholder="Buscar por nombre o número"
-          info="Autoriza las incidencias (permisos, vacaciones, horas extras) de su departamento. Las incidencias del propio líder las autoriza el aprobador de líderes de la Configuración."
-        />
-        <FieldMany2one<Values>
-          name="managerEmployeeId"
-          label="Gerente"
-          options={known}
-          loadOptions={searchEmployeeOptions}
-          allowClear
-          placeholder="Buscar por nombre o número"
-          info="Va debajo del líder. También autoriza las incidencias de su departamento. Debe ser otra persona."
-        />
-        <FieldMany2one<Values>
-          name="subManagerEmployeeId"
-          label="Subgerente"
-          options={known}
-          loadOptions={searchEmployeeOptions}
-          allowClear
-          placeholder="Buscar por nombre o número"
-          info="Va debajo del gerente. También autoriza las incidencias de su departamento. Debe ser otra persona."
-        />
+        {levels.map((level, index) => (
+          <FieldMany2one<Values>
+            key={level.role}
+            name={DEPARTMENT_ROLE_FIELDS[level.role]}
+            label={level.name}
+            options={known}
+            loadOptions={searchEmployeeOptions}
+            allowClear
+            placeholder="Buscar por nombre o número"
+            info={roleInfo(level, levels[index - 1])}
+          />
+        ))}
         <button type="submit" className="btn btn-neutral btn-sm mt-2">Guardar</button>
       </FormLayout>
     </FormDialog>
@@ -109,12 +116,15 @@ function DepartmentDialog({
 
 export default function DepartmentsTab({
   departments,
+  levels,
   canUpdate,
   fieldAccess,
   creating,
   onCloseCreate,
 }: {
   departments: ActionResponse<IDepartment[]>;
+  // Jerarquía de la empresa
+  levels: IHierarchyLevel[];
   canUpdate: boolean;
   fieldAccess: FieldAccess;
   // El botón de crear está en el encabezado de la pantalla
@@ -129,6 +139,8 @@ export default function DepartmentsTab({
   };
   const list = departments.data ?? [];
   const show = (field: string) => fieldAccess[field] !== "hidden";
+  // Una columna por cargo en uso, sin los ocultos por permiso
+  const columns = departmentLevels(levels).filter((level) => show(DEPARTMENT_ROLE_FIELDS[level.role]));
   const canArchive = canUpdate && !fieldAccess.active;
 
   // Archivar = active false (no hay eliminar). Con empleados activos el back responde 409 con el motivo
@@ -156,9 +168,9 @@ export default function DepartmentsTab({
             <thead>
               <tr>
                 <th>Nombre</th>
-                {show("leaderEmployeeId") && <th>Líder</th>}
-                {show("managerEmployeeId") && <th>Gerente</th>}
-                {show("subManagerEmployeeId") && <th>Subgerente</th>}
+                {columns.map((level) => (
+                  <th key={level.role}>{level.name}</th>
+                ))}
                 <th className="text-right">Empleados</th>
                 <th>Estado</th>
                 {canUpdate && <th className="w-10" />}
@@ -171,9 +183,9 @@ export default function DepartmentsTab({
                     {department.name}
                     {department.description && <p className="text-base-content/60 text-xs font-normal">{department.description}</p>}
                   </td>
-                  {show("leaderEmployeeId") && <td>{employeeText(department.leader)}</td>}
-                  {show("managerEmployeeId") && <td>{employeeText(department.manager)}</td>}
-                  {show("subManagerEmployeeId") && <td>{employeeText(department.subManager)}</td>}
+                  {columns.map((level) => (
+                    <td key={level.role}>{employeeText(department[level.role])}</td>
+                  ))}
                   <td className="text-right tabular-nums">{department.employees}</td>
                   <td>
                     {canArchive ? (
@@ -202,7 +214,7 @@ export default function DepartmentsTab({
         </div>
       )}
 
-      {(creating || editing) && <DepartmentDialog department={editing} fieldAccess={fieldAccess} onClose={closeDialog} />}
+      {(creating || editing) && <DepartmentDialog department={editing} levels={levels} fieldAccess={fieldAccess} onClose={closeDialog} />}
     </section>
   );
 }

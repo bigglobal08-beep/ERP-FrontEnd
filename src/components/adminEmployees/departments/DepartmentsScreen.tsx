@@ -4,7 +4,7 @@ import { Plus } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import FormTabs from "@/components/ui/form/FormTabs";
 import PageTitle from "@/components/ui/PageTitle";
-import type { IDepartment, IPosition } from "@/lib/adminEmployees/interface";
+import type { IDepartment, IHierarchyLevel, IPosition } from "@/lib/adminEmployees/interface";
 import type { ActionResponse } from "@/lib/definitions";
 import type { IModuleAccess } from "@/lib/tenantAuth/interface";
 import DepartmentsTab from "./DepartmentsTab";
@@ -16,12 +16,15 @@ type TabId = "departments" | "positions";
 export default function DepartmentsScreen({
   departments,
   positions,
+  levels,
   access,
   initialTab,
   actions,
 }: {
   departments: ActionResponse<IDepartment[]>;
   positions: ActionResponse<IPosition[]>;
+  // Jerarquía de la empresa: columnas y campos de los cargos
+  levels: IHierarchyLevel[];
   access: IModuleAccess;
   initialTab?: string;
   // Botones del encabezado que resuelve el servidor (Organigrama)
@@ -62,7 +65,7 @@ export default function DepartmentsScreen({
         onChange={changeTab}
       />
       <div role="tabpanel" hidden={tab !== "departments"}>
-        <DepartmentsTab departments={departments} creating={creating === "departments"} {...common} />
+        <DepartmentsTab departments={departments} levels={levels} creating={creating === "departments"} {...common} />
       </div>
       <div role="tabpanel" hidden={tab !== "positions"}>
         <PositionsTab positions={positions} departments={departments.data ?? []} creating={creating === "positions"} {...common} />

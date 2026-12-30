@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import type {
   EmployeeSettingsInput,
   HolidayInput,
@@ -37,7 +38,12 @@ export async function fetchEmployeeSettings() {
 
 // Una o varias secciones, cada una completa. dataExtra.periods si se reprogramaron los periodos
 export async function updateEmployeeSettings(data: EmployeeSettingsInput) {
-  return runAction(() => apiRequest<IEmployeeSettings>("PATCH", `${BASE}/settings`, { body: data }), revalidate);
+  const res = await runAction(() => apiRequest<IEmployeeSettings>("PATCH", `${BASE}/settings`, { body: data }), revalidate);
+  // Los nombres y el orden de los cargos también se ven en estas pantallas
+  if (res.success && data.hierarchy) {
+    for (const page of ["departments", "employees", "org-chart"]) revalidatePath(`/tenant/app/admin-employees/${page}`, "page");
+  }
+  return res;
 }
 
 // ---- Periodos ----

@@ -5,6 +5,7 @@ import BenefitsScreen from "@/components/adminEmployees/benefits/BenefitsScreen"
 import LoadingPage from "@/components/ui/LoadingPage";
 import StateMessage from "@/components/ui/StateMessage";
 import { DEFAULT_TIMEZONE } from "@/lib/adminEmployees/attendance";
+import { FIXED_BONUSES_FIELD } from "@/lib/adminEmployees/benefits";
 import { pickPeriod } from "@/lib/adminEmployees/prepayroll";
 import { BENEFITS_PERMISSION, EMPLOYEE_CONFIG_PERMISSION, EMPLOYEES_MODULE } from "@/lib/adminEmployees/routes";
 import type { RawSearchParams } from "@/lib/listParams";
@@ -29,13 +30,15 @@ async function BenefitsView({ searchParams }: { searchParams: Promise<RawSearchP
   // Solo lectura: ver y descargar (el back también lo valida)
   const access = moduleAccess(user, BENEFITS_PERMISSION);
   if (!access.read) return <StateMessage variant="forbidden" message="No tienes permiso para ver los bonos." />;
-  // Con permiso de ver la configuración: enlaces a sus pestañas y la regla del bono (para explicar por qué no sale)
-  const canSeeConfig = moduleAccess(user, EMPLOYEE_CONFIG_PERMISSION).read;
+  // Con permiso de ver la configuración: la regla del bono (para explicar por qué no sale) y el enlace a cada pestaña
+  // cuyo campo no esté oculto
+  const config = moduleAccess(user, EMPLOYEE_CONFIG_PERMISSION);
+  const canSeeTab = (field: string) => config.read && config.fields[field] !== "hidden";
 
   const requestedYear = parseYear(first(params.year));
   const [periodsRes, settings] = await Promise.all([
     fetchBenefitPeriods(requestedYear),
-    canSeeConfig ? fetchEmployeeSettings() : null,
+    config.read ? fetchEmployeeSettings() : null,
   ]);
   if (!periodsRes.success) return <StateMessage variant="error" message={periodsRes.message} />;
 
@@ -55,7 +58,11 @@ async function BenefitsView({ searchParams }: { searchParams: Promise<RawSearchP
       error={benefits && !benefits.success ? benefits.message : null}
       // La zona de la empresa sale de la configuración ya pedida; sin permiso, la del back por defecto
       timeZone={(settings?.success && settings.data?.general?.timezone) || DEFAULT_TIMEZONE}
-      canSeeConfig={canSeeConfig}
+      configLinks={{
+        attendanceBonus: canSeeTab("attendanceBonus"),
+        fixedBonuses: canSeeTab(FIXED_BONUSES_FIELD),
+        annualPremium: canSeeTab("annualPremium"),
+      }}
       bonusRule={bonusRule ? { enabled: bonusRule.enabled, frequency: bonusRule.frequency } : null}
     />
   );

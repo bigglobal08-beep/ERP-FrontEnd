@@ -37,6 +37,9 @@ export const PER_PERIOD_LABELS: Record<PayFrequency, string> = {
 
 // ---- Bonos fijos (catálogo) ----
 
+/** Campo del permiso admin-employees-config que oculta o deja en solo lectura los bonos fijos. */
+export const FIXED_BONUSES_FIELD = "fixedBonuses";
+
 export interface IBenefitEmployee {
   id: string;
   employeeNumber: number;

@@ -22,6 +22,7 @@ import {
   GENDER_OPTIONS,
   type IEmployee,
   type IEmployeeFormOptions,
+  type IHierarchyLevel,
 } from "@/lib/adminEmployees/interface";
 import { EMPLOYEES_PATH, newEmployeeHref, ORG_CHART_PATH } from "@/lib/adminEmployees/routes";
 import { listHref } from "@/lib/listParams";
@@ -153,7 +154,7 @@ function EmployeeFilters({ options }: { options: IEmployeeFormOptions }) {
             </option>
           ))}
         </select>
-        <InfoTip text="Líderes: dirigen un departamento activo. Aprobadores: aparecen en alguna regla de aprobadores de la Configuración." />
+        <InfoTip text="Con cargo en un departamento: dirigen un departamento activo. Aprobadores: aparecen en alguna regla de aprobadores de la Configuración." />
       </span>
     </>
   );
@@ -166,6 +167,7 @@ export default function EmployeesList({
   page,
   limit,
   options,
+  levels,
   canCreate,
   withoutSchedule,
   scheduleHidden,
@@ -175,6 +177,8 @@ export default function EmployeesList({
   page: number;
   limit: number;
   options: IEmployeeFormOptions;
+  // Jerarquía de la empresa: nombre de los cargos
+  levels: IHierarchyLevel[];
   canCreate: boolean;
   // Activos sin horario (dataExtra.withoutSchedule)
   withoutSchedule: number;
@@ -271,7 +275,7 @@ export default function EmployeesList({
                         {employee.department?.name ?? "-"}
                         {employee.departmentRole && (
                           <span className="badge badge-soft badge-primary badge-xs ml-1 whitespace-nowrap">
-                            {departmentRoleLabel(employee.departmentRole, employee.department?.name)}
+                            {departmentRoleLabel(employee.departmentRole, levels, employee.department?.name)}
                           </span>
                         )}
                       </td>

@@ -16,6 +16,7 @@ import LoadingPage from "@/components/ui/LoadingPage";
 import PageTitle from "@/components/ui/PageTitle";
 import StateMessage from "@/components/ui/StateMessage";
 import { DEFAULT_TIMEZONE, todayIn } from "@/lib/adminEmployees/attendance";
+import { FIXED_BONUSES_FIELD } from "@/lib/adminEmployees/benefits";
 import { DOCUMENTS_FIELD } from "@/lib/adminEmployees/documentSettings";
 import { EMAILS_FIELD } from "@/lib/adminEmployees/rhEmails";
 import type { IEmployeeRef, IEmployeeSettings } from "@/lib/adminEmployees/interface";
@@ -75,6 +76,8 @@ async function EmployeeConfigView({ searchParams }: { searchParams: Promise<RawS
   const showDocuments = access.fields[DOCUMENTS_FIELD] !== "hidden";
   // Correos de RH: lo mismo con el campo emails
   const showEmails = access.fields[EMAILS_FIELD] !== "hidden";
+  // Bonos fijos: lo mismo con el campo fixedBonuses
+  const showFixedBonuses = access.fields[FIXED_BONUSES_FIELD] !== "hidden";
   const [settings, periods, holidays, shifts, permissionTypes, documents, docTypes, fixedBonuses, emails] = await Promise.all([
     fetchEmployeeSettings(),
     fetchPayPeriods(requestedYear),
@@ -83,7 +86,7 @@ async function EmployeeConfigView({ searchParams }: { searchParams: Promise<RawS
     fetchPermissionTypes(),
     showDocuments ? fetchDocumentSettings() : null,
     fetchDocTypes(),
-    fetchFixedBonuses(),
+    showFixedBonuses ? fetchFixedBonuses() : null,
     showEmails ? fetchRhEmailSettings() : null,
   ]);
   if (!settings.success || !settings.data) return <StateMessage variant="error" message={settings.message} />;

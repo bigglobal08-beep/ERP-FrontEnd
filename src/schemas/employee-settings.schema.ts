@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   ATTENDANCE_BONUS_RULES,
+  DEPARTMENT_ROLES,
   INCIDENCE_TYPES,
   VOUCHER_DISCOUNT_KINDS,
   WEEK_DAYS,
@@ -217,8 +218,30 @@ export const recordSchema = z.object({
   noticeAt: time(),
 });
 
+/** Los tres cargos en el orden elegido. Un nombre repetido se marca en el de más abajo. */
+export const hierarchySchema = z.object({
+  levels: z
+    .array(
+      z.object({
+        role: z.enum(DEPARTMENT_ROLES),
+        name: z.string().trim().min(2, "Nombre del cargo: mínimo 2 caracteres").max(30, "Nombre del cargo: máximo 30 caracteres"),
+        enabled: z.boolean(),
+      }),
+    )
+    .superRefine((levels, ctx) => {
+      levels.forEach((level, index) => {
+        const name = level.name.toLowerCase();
+        if (name && levels.slice(0, index).some((other) => other.name.toLowerCase() === name)) {
+          ctx.addIssue({ code: "custom", path: [index, "name"], message: `Hay dos cargos con el nombre "${level.name}"` });
+        }
+      });
+      if (!levels.some((level) => level.enabled)) ctx.addIssue({ code: "custom", message: "Deja al menos un cargo en uso" });
+    }),
+});
+
 export const settingsSectionSchemas = {
   general: generalSchema,
+  hierarchy: hierarchySchema,
   payroll: payrollSchema,
   attendance: attendanceSchema,
   absences: absencesSchema,

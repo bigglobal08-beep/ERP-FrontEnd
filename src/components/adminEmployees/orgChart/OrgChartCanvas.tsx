@@ -11,6 +11,7 @@ type ChartNode = IOrgNode & { _expanded?: boolean };
 // Con más tarjetas que esto se abre hasta los departamentos y cada uno se expande al hacer clic en su botón
 const EXPAND_ALL_LIMIT = 60;
 
+// Respaldo si el back todavía no manda roleName (el nombre que le puso la empresa)
 const ROLE_LABELS: Partial<Record<OrgNodeType, string>> = {
   director: "Director",
   leader: "Líder",
@@ -46,7 +47,8 @@ function cardHtml(node: IOrgNode, clickable: boolean, photoUrl?: string | null):
     </div>`;
   }
 
-  const role = ROLE_LABELS[node.type];
+  const roleName = node.roleName ?? ROLE_LABELS[node.type];
+  const role = roleName ? escapeHtml(roleName) : "";
   const position = node.position ? escapeHtml(node.position) : "Sin puesto";
   const department = node.departmentName ? escapeHtml(node.departmentName) : "";
   return `<div style="${box}" class="bg-base-100 border-base-300 rounded-box flex items-center border px-3 shadow-sm ${clickable ? "hover:border-primary" : ""}" title="${department}">
@@ -54,7 +56,7 @@ function cardHtml(node: IOrgNode, clickable: boolean, photoUrl?: string | null):
     <div class="flex min-w-0 flex-1 flex-col gap-0.5">
       <div class="flex items-center gap-2">
         <span class="line-clamp-1 flex-1 text-sm font-semibold">${name}</span>
-        ${role ? `<span class="badge badge-soft badge-primary badge-xs shrink-0">${role}</span>` : ""}
+        ${role ? `<span class="badge badge-soft badge-primary badge-xs max-w-1/2 shrink-0" title="${role}"><span class="truncate">${role}</span></span>` : ""}
       </div>
       <span class="text-base-content/60 text-xs tabular-nums">#${node.employeeNumber ?? ""}</span>
       <span class="text-base-content/80 line-clamp-1 text-xs">${position}</span>

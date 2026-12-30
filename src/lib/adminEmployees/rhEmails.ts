@@ -19,7 +19,7 @@ export const templateAudience = (template: RhEmailTemplate): "signature" | "resu
   template.endsWith("Signature") ? "signature" : template.endsWith("Result") ? "result" : null;
 
 export const TEMPLATE_AUDIENCE_TEXT = {
-  signature: "Le llega a cada persona que puede firmar (líder, gerente o subgerente, Dirección, RH o alternos)",
+  signature: "Le llega a cada persona que puede firmar (quien tenga cargo en el departamento, Dirección, RH o alternos)",
   result: "Le llega al empleado cuando su solicitud se autoriza, se aprueba, se rechaza o se elimina",
 } as const;
 

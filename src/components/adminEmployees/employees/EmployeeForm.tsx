@@ -30,12 +30,14 @@ import useZodForm from "@/hooks/useZodForm";
 import {
   ANNIVERSARY_LETTER_OPTIONS,
   BLOOD_TYPE_OPTIONS,
-  DEPARTMENT_ROLES,
+  departmentLevels,
   departmentRoleLabel,
   GENDER_OPTIONS,
   type IEmployee,
   type IEmployeeFormOptions,
+  type IHierarchyLevel,
   type IUserOption,
+  roleInText,
 } from "@/lib/adminEmployees/interface";
 import { EDUCATION_OPTIONS, KINSHIP_OPTIONS, NATIONALITY_OPTIONS } from "@/lib/adminEmployees/profileOptions";
 import { employeeHref } from "@/lib/adminEmployees/routes";
@@ -66,17 +68,31 @@ const SCHEDULE_FIELDS = ["shiftId", "customDays"];
 
 const newContact = () => ({ name: "", kinship: "", phone: "", phoneOriginal: null });
 
-const DEPARTMENT_ROLE_INFO = "Líder, gerente y subgerente autorizan las incidencias del departamento y aparecen arriba en el organigrama";
+/** "Líder, gerente y subgerente autorizan...": con los cargos en uso de la empresa. */
+function departmentRoleInfo(levels: IHierarchyLevel[]): string {
+  const names = levels.map((level, index) => (index ? roleInText(level) : level.name));
+  if (names.length < 2) return `${names.join("")} autoriza las incidencias del departamento y aparece arriba en el organigrama`;
+  return `${names.slice(0, -1).join(", ")} y ${names[names.length - 1]} autorizan las incidencias del departamento y aparecen arriba en el organigrama`;
+}
 
 /**
  * Cargo en su departamento (se guarda en el departamento). Sin departamento no se elige. En modo lectura se ve como
- * texto: Líder (Director en Dirección), Gerente, Subgerente o "—".
+ * texto: el nombre que le puso la empresa (Director para el líder de Dirección) o "—".
  */
-function DepartmentRoleField({ departmentId, departmentName }: { departmentId: string | null; departmentName: string | null }) {
+function DepartmentRoleField({
+  departmentId,
+  departmentName,
+  levels: companyLevels,
+}: {
+  departmentId: string | null;
+  departmentName: string | null;
+  levels: IHierarchyLevel[];
+}) {
+  const levels = departmentLevels(companyLevels, departmentName);
   const { editing } = useFormEditing();
   const options: Many2oneOption[] = [
     { value: NO_DEPARTMENT_ROLE, label: editing ? "Ninguno" : "—" },
-    ...DEPARTMENT_ROLES.map((role) => ({ value: role, label: departmentRoleLabel(role, departmentName) })),
+    ...levels.map((level) => ({ value: level.role, label: level.name })),
   ];
   return (
     <fieldset disabled={!departmentId} className="min-w-0">
@@ -84,7 +100,7 @@ function DepartmentRoleField({ departmentId, departmentName }: { departmentId: s
         name="departmentRole"
         label="Cargo en su departamento"
         options={options}
-        info={DEPARTMENT_ROLE_INFO}
+        info={departmentRoleInfo(levels)}
         hint={!departmentId && editing ? "Elige primero un departamento" : undefined}
       />
     </fieldset>
@@ -92,13 +108,13 @@ function DepartmentRoleField({ departmentId, departmentName }: { departmentId: s
 }
 
 /** Líder de su departamento, solo lectura: sale del departamento guardado, así que al cambiarlo se ve hasta guardar. */
-function LeaderField({ leader, stale }: { leader: IEmployee["leader"]; stale: boolean }) {
+function LeaderField({ label, leader, stale }: { label: string; leader: IEmployee["leader"]; stale: boolean }) {
   return (
-    <FieldWrapper label="Líder" hint={stale ? "Se actualiza al guardar" : undefined}>
+    <FieldWrapper label={label} hint={stale ? "Se actualiza al guardar" : undefined}>
       <input
         type="text"
         className="input w-full"
-        aria-label="Líder"
+        aria-label={label}
         disabled
         value={leader && !stale ? `#${leader.employeeNumber} ${leader.name}` : "—"}
       />
@@ -160,6 +176,7 @@ export default function EmployeeForm({
   today,
   initialTab,
   wageHistory,
+  levels,
 }: {
   employee?: IEmployee;
   options: IEmployeeFormOptions;
@@ -180,6 +197,8 @@ export default function EmployeeForm({
   initialTab?: string;
   // "Ver historial" junto al salario diario: con permiso de ver Salarios (zona de la empresa para las fechas)
   wageHistory?: { timeZone: string } | null;
+  // Jerarquía de la empresa: nombre, orden y uso de los cargos
+  levels: IHierarchyLevel[];
 }) {
   const isCreate = !employee;
   const router = useRouter();
@@ -402,12 +421,17 @@ export default function EmployeeForm({
               <ConditionalRender cond={fieldAccess.departmentRole !== "hidden"}>
                 <DepartmentRoleField
                   departmentId={departmentId ?? null}
+                  levels={levels}
                   departmentName={departmentOptions.find((option) => option.value === departmentId)?.label ?? null}
                 />
               </ConditionalRender>
-              {/* Sin permiso propio: se oculta con el departamento */}
-              <ConditionalRender cond={!isCreate && visible("departmentId")}>
-                <LeaderField leader={employee?.leader} stale={(departmentId ?? null) !== (employee?.departmentId ?? null)} />
+              {/* Sin permiso propio: se oculta con el departamento, o si la empresa no usa ese cargo */}
+              <ConditionalRender cond={!isCreate && visible("departmentId") && levels.some((level) => level.role === "leader" && level.enabled)}>
+                <LeaderField
+                  label={departmentRoleLabel("leader", levels, employee?.department?.name)}
+                  leader={employee?.leader}
+                  stale={(departmentId ?? null) !== (employee?.departmentId ?? null)}
+                />
               </ConditionalRender>
               <ConditionalRender cond={withBranches}>
                 <FieldMany2one<Values> name="branchId" label="Sucursal" options={branchOptions} allowClear />

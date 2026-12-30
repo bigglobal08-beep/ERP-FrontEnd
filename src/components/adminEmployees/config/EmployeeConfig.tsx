@@ -19,7 +19,7 @@ import type {
 import type { IDocumentSettings } from "@/lib/adminEmployees/documentSettings";
 import type { IDocType } from "@/lib/adminEmployees/records";
 import { DOCUMENTS_FIELD } from "@/lib/adminEmployees/documentSettings";
-import type { IFixedBonus } from "@/lib/adminEmployees/benefits";
+import { FIXED_BONUSES_FIELD, type IFixedBonus } from "@/lib/adminEmployees/benefits";
 import { EMAILS_FIELD, type IRhEmailSettings } from "@/lib/adminEmployees/rhEmails";
 import type { ActionResponse } from "@/lib/definitions";
 import type { IModuleAccess } from "@/lib/tenantAuth/interface";
@@ -29,6 +29,7 @@ import DocTypesTab from "./DocTypesTab";
 import DocumentsTab from "./DocumentsTab";
 import EmailsTab from "./EmailsTab";
 import FixedBonusesTab from "./FixedBonusesTab";
+import HierarchyForm from "./HierarchyForm";
 import HolidaysTab from "./HolidaysTab";
 import PayrollTab from "./PayrollTab";
 import PermissionTypesTab from "./PermissionTypesTab";
@@ -42,6 +43,7 @@ type TabId = EmployeeSettingsSection | "holidays" | "shifts" | "permissionTypes"
 
 const SECTION_TABS: { id: EmployeeSettingsSection; label: string }[] = [
   { id: "general", label: "General" },
+  { id: "hierarchy", label: "Jerarquía" },
   { id: "payroll", label: "Periodos de nómina" },
   { id: "attendance", label: "Checador" },
   { id: "absences", label: "Faltas" },
@@ -64,7 +66,6 @@ const CATALOG_TABS: { id: TabId; label: string }[] = [
   { id: "shifts", label: "Turnos" },
   { id: "permissionTypes", label: "Tipos de permiso" },
   { id: "docTypes", label: "Tipos de documento" },
-  { id: "fixedBonuses", label: "Bonos fijos" },
 ];
 
 /**
@@ -107,7 +108,8 @@ export default function EmployeeConfig({
   // Formatos de incidencias; null si el campo documents está oculto para el usuario (no se pidieron)
   documents: ActionResponse<IDocumentSettings> | null;
   docTypes: ActionResponse<IDocType[]>;
-  fixedBonuses: ActionResponse<IFixedBonus[]>;
+  // Bonos fijos; null si el campo fixedBonuses está oculto para el usuario (no se pidieron)
+  fixedBonuses: ActionResponse<IFixedBonus[]> | null;
   // Correos de RH; null si el campo emails está oculto para el usuario (no se pidieron)
   emails: ActionResponse<IRhEmailSettings> | null;
   // Correo de quien entra: destino por defecto de "Enviar prueba"
@@ -126,14 +128,18 @@ export default function EmployeeConfig({
   const tabs: FormTab[] = [
     ...SECTION_TABS.map((tab) => ({ ...tab, hidden: !isVisible(tab.id) })),
     ...CATALOG_TABS,
+    { id: "fixedBonuses", label: "Bonos fijos", hidden: !fixedBonuses },
     { id: "documents", label: "Formatos", hidden: !documents },
     { id: "emails", label: "Correos", hidden: !emails },
     { id: "whatsapp", label: "WhatsApp", hidden: !isOwner },
   ];
   const visibleIds = tabs.filter((tab) => !tab.hidden).map((tab) => tab.id as TabId);
-  const [tab, setTab] = useState<TabId>(
+  const [selected, setTab] = useState<TabId>(
     initialTab && visibleIds.includes(initialTab as TabId) ? (initialTab as TabId) : visibleIds[0],
   );
+
+  // Si al refrescar le quitaron el permiso de la pestaña abierta, pasa a la primera visible
+  const tab = visibleIds.includes(selected) ? selected : visibleIds[0];
 
   // La pestaña va en la URL sin navegar (no vuelve a pedir datos): sirve para recargar o compartir el enlace
   const changeTab = (id: string) => {
@@ -142,6 +148,8 @@ export default function EmployeeConfig({
     params.set("tab", id);
     window.history.replaceState(null, "", `?${params.toString()}`);
   };
+
+  const canEditFixedBonuses = access.fields[FIXED_BONUSES_FIELD] !== "readonly";
 
   const onSaved = (saved: IEmployeeSettings, rescheduled: IPeriodsRescheduled | null) => {
     setSettings(saved);
@@ -157,6 +165,7 @@ export default function EmployeeConfig({
   );
   const {
     general,
+    hierarchy,
     payroll,
     attendance,
     absences,
@@ -179,6 +188,9 @@ export default function EmployeeConfig({
 
       <ConditionalRender cond={!!general && isVisible("general")}>
         {general && panel("general", <GeneralForm key={JSON.stringify(general)} values={general} editable={isEditable("general")} payrollFrequency={payroll?.frequency ?? null} />)}
+      </ConditionalRender>
+      <ConditionalRender cond={!!hierarchy && isVisible("hierarchy")}>
+        {hierarchy && panel("hierarchy", <HierarchyForm key={JSON.stringify(hierarchy)} values={hierarchy} editable={isEditable("hierarchy")} />)}
       </ConditionalRender>
       <ConditionalRender cond={!!payroll && isVisible("payroll")}>
         {payroll &&
@@ -293,7 +305,17 @@ export default function EmployeeConfig({
       </ConditionalRender>
       {panel("docTypes", <DocTypesTab types={docTypes} canCreate={access.create} canUpdate={access.update} />)}
       {panel("permissionTypes", <PermissionTypesTab types={permissionTypes} canCreate={access.create} canUpdate={access.update} />)}
-      {panel("fixedBonuses", <FixedBonusesTab bonuses={fixedBonuses} canCreate={access.create} canUpdate={access.update} />)}
+      <ConditionalRender cond={!!fixedBonuses}>
+        {fixedBonuses &&
+          panel(
+            "fixedBonuses",
+            <FixedBonusesTab
+              bonuses={fixedBonuses}
+              canCreate={access.create && canEditFixedBonuses}
+              canUpdate={access.update && canEditFixedBonuses}
+            />,
+          )}
+      </ConditionalRender>
     </SettingsSavedContext>
   );
 }

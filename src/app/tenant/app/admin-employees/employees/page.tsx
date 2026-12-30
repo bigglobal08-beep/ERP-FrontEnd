@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import {
   fetchEmployeeFormOptions,
   fetchEmployees,
+  fetchHierarchy,
   fetchUserOptions,
   findEmployeeById,
 } from "@/app/actions/employees-actions";
@@ -20,6 +21,7 @@ import { fetchEmployeeDocs } from "@/app/actions/records-actions";
 import { fetchShifts } from "@/app/actions/employee-settings-actions";
 import type { ScheduleShiftOption } from "@/components/adminEmployees/schedules/SchedulePicker";
 import {
+  DEFAULT_HIERARCHY,
   EMPLOYEE_LIST_ROLE_OPTIONS,
   GENDER_OPTIONS,
   type EmployeeStatus,
@@ -87,20 +89,29 @@ async function EmployeesView({ searchParams }: { searchParams: Promise<RawSearch
     // Los días de cada turno (para verlos al elegirlo y "Partir de un turno") vienen de la Configuración: sin
     // permiso de verla solo se tienen los nombres de form-options
     const withShiftDays = access.fields.shiftId !== "hidden" && moduleAccess(user, EMPLOYEE_CONFIG_PERMISSION).read;
-    const [detail, optionsRes, usersRes, docs, timeZone, shiftsRes] = await Promise.all([
+    const [detail, optionsRes, usersRes, docs, timeZone, shiftsRes, hierarchy] = await Promise.all([
       id ? findEmployeeById(id) : null,
       fetchEmployeeFormOptions(),
       withUsers ? fetchUserOptions() : null,
       withRecords ? fetchEmployeeDocs(id) : null,
       companyTimeZone(),
       withShiftDays ? fetchShifts({ active: true }) : null,
+      fetchHierarchy(),
     ]);
     const options = optionsRes.success ? (optionsRes.data ?? EMPTY_OPTIONS) : EMPTY_OPTIONS;
     const users = usersRes?.success ? (usersRes.data ?? []) : null;
     const scheduleShifts: ScheduleShiftOption[] = shiftsRes?.success
       ? (shiftsRes.data ?? []).map((shift) => ({ id: shift.id, name: shift.name, days: shift.days }))
       : options.shifts;
-    const formProps = { options, users, withBranches, fieldAccess: access.fields, scheduleShifts, today: todayIn(timeZone) };
+    const formProps = {
+      options,
+      users,
+      withBranches,
+      fieldAccess: access.fields,
+      scheduleShifts,
+      today: todayIn(timeZone),
+      levels: hierarchy.data?.levels ?? DEFAULT_HIERARCHY,
+    };
 
     if (!detail) {
       return (
@@ -170,7 +181,7 @@ async function EmployeesView({ searchParams }: { searchParams: Promise<RawSearch
   }
 
   const departmentId = first(params.departmentId) || undefined;
-  const [list, optionsRes] = await Promise.all([
+  const [list, optionsRes, hierarchy] = await Promise.all([
     fetchEmployees({
       page,
       limit,
@@ -184,6 +195,7 @@ async function EmployeesView({ searchParams }: { searchParams: Promise<RawSearch
       withoutSchedule: first(params.withoutSchedule) === "true" || undefined,
     }),
     fetchEmployeeFormOptions(),
+    fetchHierarchy(),
   ]);
   if (!list.success) return <StateMessage variant="error" message={list.message} />;
   return (
@@ -193,6 +205,7 @@ async function EmployeesView({ searchParams }: { searchParams: Promise<RawSearch
       page={list.page ?? page}
       limit={list.limit ?? limit}
       options={optionsRes.success ? (optionsRes.data ?? EMPTY_OPTIONS) : EMPTY_OPTIONS}
+      levels={hierarchy.data?.levels ?? DEFAULT_HIERARCHY}
       canCreate={access.create}
       withoutSchedule={typeof list.dataExtra?.withoutSchedule === "number" ? list.dataExtra.withoutSchedule : 0}
       // Con el campo Horario oculto, schedule llega en null: no se marca "Sin horario"

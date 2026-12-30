@@ -13,8 +13,9 @@ import {
   ANNIVERSARY_LETTER_STATUSES,
   BLOOD_TYPES,
   DEPARTMENT_ROLE_FIELDS,
-  DEPARTMENT_ROLE_NAMES,
   DEPARTMENT_ROLES,
+  roleInText,
+  type IHierarchyLevel,
 } from "@/lib/adminEmployees/interface";
 import type { IPhone } from "@/lib/companies/interface";
 import {
@@ -426,7 +427,8 @@ export type RehireSchemaType = z.output<typeof rehireSchema>;
 
 const description = z.string().trim().max(250, "Descripción: máximo 250 caracteres");
 
-export const departmentSchema = z
+/** levels: los cargos en uso del departamento, de arriba hacia abajo (departmentLevels). */
+export const departmentSchema = (levels: IHierarchyLevel[]) => z
   .object({
     name: z.string().trim().min(2, "Nombre: mínimo 2 caracteres").max(80, "Nombre: máximo 80 caracteres"),
     description,
@@ -434,23 +436,23 @@ export const departmentSchema = z
     managerEmployeeId: optionalId,
     subManagerEmployeeId: optionalId,
   })
-  // Líder > gerente > subgerente: tres personas distintas. El error va en el cargo más bajo que choca (como el back)
+  // Una persona distinta en cada cargo. El error va en el cargo más bajo que choca (como el back)
   .superRefine((value, ctx) => {
-    DEPARTMENT_ROLES.forEach((role, index) => {
-      const id = value[DEPARTMENT_ROLE_FIELDS[role]];
-      const above = DEPARTMENT_ROLES.slice(0, index).find((other) => id && value[DEPARTMENT_ROLE_FIELDS[other]] === id);
+    levels.forEach((level, index) => {
+      const id = value[DEPARTMENT_ROLE_FIELDS[level.role]];
+      const above = levels.slice(0, index).find((other) => id && value[DEPARTMENT_ROLE_FIELDS[other.role]] === id);
       if (above) {
         ctx.addIssue({
           code: "custom",
-          path: [DEPARTMENT_ROLE_FIELDS[role]],
-          message: `El ${DEPARTMENT_ROLE_NAMES[role]} no puede ser la misma persona que el ${DEPARTMENT_ROLE_NAMES[above]}`,
+          path: [DEPARTMENT_ROLE_FIELDS[level.role]],
+          message: `El ${roleInText(level)} no puede ser la misma persona que el ${roleInText(above)}`,
         });
       }
     });
   });
 
-export type DepartmentSchemaInput = z.input<typeof departmentSchema>;
-export type DepartmentSchemaType = z.output<typeof departmentSchema>;
+export type DepartmentSchemaInput = z.input<ReturnType<typeof departmentSchema>>;
+export type DepartmentSchemaType = z.output<ReturnType<typeof departmentSchema>>;
 
 export const toDepartmentValues = (department?: IDepartment | null): DepartmentSchemaInput => ({
   name: department?.name ?? "",

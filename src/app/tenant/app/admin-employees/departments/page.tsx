@@ -1,10 +1,11 @@
 import { Suspense } from "react";
-import { fetchDepartments, fetchPositions } from "@/app/actions/employees-actions";
+import { fetchDepartments, fetchHierarchy, fetchPositions } from "@/app/actions/employees-actions";
 import DepartmentsScreen from "@/components/adminEmployees/departments/DepartmentsScreen";
 import OrgChartButton from "@/components/adminEmployees/orgChart/OrgChartButton";
 import LoadingPage from "@/components/ui/LoadingPage";
 import PageTitle from "@/components/ui/PageTitle";
 import StateMessage from "@/components/ui/StateMessage";
+import { DEFAULT_HIERARCHY } from "@/lib/adminEmployees/interface";
 import { DEPARTMENTS_PERMISSION, EMPLOYEES_MODULE } from "@/lib/adminEmployees/routes";
 import type { RawSearchParams } from "@/lib/listParams";
 import { moduleAccess } from "@/lib/tenantAuth/access";
@@ -43,11 +44,12 @@ async function DepartmentsView({ searchParams }: { searchParams: Promise<RawSear
     );
   }
 
-  const [departments, positions] = await Promise.all([fetchDepartments(), fetchPositions()]);
+  const [departments, positions, hierarchy] = await Promise.all([fetchDepartments(), fetchPositions(), fetchHierarchy()]);
   return (
     <DepartmentsScreen
       departments={departments}
       positions={positions}
+      levels={hierarchy.data?.levels ?? DEFAULT_HIERARCHY}
       access={access}
       initialTab={first(params.tab)}
       actions={orgChartAction}

@@ -80,6 +80,8 @@ export interface IEmployeeSettingsSections {
   // Avisos de documentos del expediente por vencer: días antes (0 = el día que vence; el back los guarda de mayor a
   // menor y el mayor marca desde cuándo sale "Por vencer") y hora (zona de la empresa) desde la que salen
   record: { expiryNoticeDays: number[]; noticeAt: string };
+  // Cargos de los departamentos, de arriba hacia abajo: siempre los tres. Quién firma no cambia
+  hierarchy: { levels: IHierarchyLevel[] };
 }
 
 export const VOUCHER_DISCOUNT_KINDS = ["late", "absence", "dayPermit", "hourlyPermit", "vacation", "disability", "penalty"] as const;
@@ -376,9 +378,23 @@ export const DEPARTMENT_ROLE_FIELDS = {
   manager: "managerEmployeeId",
   subManager: "subManagerEmployeeId",
 } as const satisfies Record<DepartmentRole, string>;
-/** En minúsculas, para armar mensajes (los mismos del back). */
-export const DEPARTMENT_ROLE_NAMES: Record<DepartmentRole, string> = { leader: "líder", manager: "gerente", subManager: "subgerente" };
-export const DEPARTMENT_ROLE_LABELS: Record<DepartmentRole, string> = { leader: "Líder", manager: "Gerente", subManager: "Subgerente" };
+
+/** Un cargo en la jerarquía de la empresa (Configuración → Jerarquía): su lugar es el de la lista. */
+export interface IHierarchyLevel {
+  role: DepartmentRole;
+  name: string;
+  enabled: boolean;
+}
+
+/** La de fábrica: también se usa si no se pudo leer la de la empresa. */
+export const DEFAULT_HIERARCHY: IHierarchyLevel[] = [
+  { role: "leader", name: "Líder", enabled: true },
+  { role: "manager", name: "Gerente", enabled: true },
+  { role: "subManager", name: "Subgerente", enabled: true },
+];
+
+/** Nombre original del cargo, aunque la empresa lo haya cambiado. */
+export const defaultRoleName = (role: DepartmentRole) => DEFAULT_HIERARCHY.find((level) => level.role === role)?.name ?? "";
 
 /** El departamento de Dirección (sin importar mayúsculas ni acentos): su líder es el director. */
 export const isDirectionDepartment = (name: string | null | undefined) =>
@@ -388,9 +404,23 @@ export const isDirectionDepartment = (name: string | null | undefined) =>
     .trim()
     .toLowerCase() === "direccion";
 
-/** Etiqueta del cargo: el líder de Dirección se muestra como Director. */
-export const departmentRoleLabel = (role: DepartmentRole, departmentName?: string | null) =>
-  role === "leader" && isDirectionDepartment(departmentName) ? "Director" : DEPARTMENT_ROLE_LABELS[role];
+/** Etiqueta del cargo con el nombre de la empresa: el líder de Dirección se muestra como Director. */
+export const departmentRoleLabel = (role: DepartmentRole, levels: IHierarchyLevel[], departmentName?: string | null) =>
+  role === "leader" && isDirectionDepartment(departmentName)
+    ? "Director"
+    : (levels.find((level) => level.role === role)?.name ?? defaultRoleName(role));
+
+/** Cargo dentro de una frase, como el back: el de fábrica en minúsculas ("gerente"); el propio, como lo escribió la empresa. */
+export const roleInText = ({ role, name }: Pick<IHierarchyLevel, "role" | "name">) => (name === defaultRoleName(role) ? name.toLowerCase() : name);
+
+/** Cargos en uso de un departamento, de arriba hacia abajo. En Dirección el líder es el Director y va siempre primero. */
+export function departmentLevels(levels: IHierarchyLevel[], departmentName?: string | null): IHierarchyLevel[] {
+  const used = levels
+    .filter((level) => level.enabled)
+    .map((level) => ({ ...level, name: departmentRoleLabel(level.role, levels, departmentName) }));
+  if (!isDirectionDepartment(departmentName)) return used;
+  return [...used.filter((level) => level.role === "leader"), ...used.filter((level) => level.role !== "leader")];
+}
 
 export interface IDepartment {
   id: string;
@@ -651,11 +681,11 @@ export interface IUserOption {
   email: string;
 }
 
-/** Filtro de rol de la lista: leader = líder, gerente o subgerente de un departamento activo; approver = está en alguna regla de aprobadores. */
+/** Filtro de rol de la lista: leader = tiene cargo en un departamento activo; approver = está en alguna regla de aprobadores. */
 export type EmployeeListRole = "leader" | "approver";
 
 export const EMPLOYEE_LIST_ROLE_OPTIONS: { value: EmployeeListRole; label: string }[] = [
-  { value: "leader", label: "Líderes, gerentes y subgerentes" },
+  { value: "leader", label: "Con cargo en un departamento" },
   { value: "approver", label: "Aprobadores" },
 ];
 
@@ -674,6 +704,8 @@ export interface IOrgNode {
   employeeId?: string;
   employeeNumber?: number;
   position?: string | null;
+  /** Solo quien tiene cargo: su nombre en la jerarquía de la empresa ("Director" en el líder de Dirección). */
+  roleName?: string;
   /** Solo personas. URL firmada que caduca en 1 hora: no se guarda. */
   photoUrl?: string | null;
   /** En departamentos: personas que aparecen dentro. */
