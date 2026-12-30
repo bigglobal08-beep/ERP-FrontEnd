@@ -83,6 +83,7 @@ export async function updateSaleSettings(data: {
   quotationValidityDays?: number;
   maxDiscount?: number;
   defaultPriceList?: string | null;
+  requireClientPriceList?: boolean;
   shippingMethods?: (Omit<IShippingMethod, "id"> & { id?: string })[];
   servicesEnabled?: boolean;
   serviceInvoicing?: "on_confirm" | "on_done";

@@ -25,6 +25,7 @@ const schema = z
     allowSameChecker: z.boolean(),
     maxDiscount: z.number("Indica el porcentaje").min(0, "No puede ser negativo").max(100, "Máximo 100 %"),
     defaultPriceList: z.string().nullable(),
+    requireClientPriceList: z.boolean(),
     servicesEnabled: z.boolean(),
     serviceInvoicing: z.enum(["on_confirm", "on_done"]),
     clientWithholdingsOn: z.enum(["services", "all"]),
@@ -78,6 +79,7 @@ export default function SaleSettingsForm({
       maxDiscount: settings.maxDiscount,
       allowSameChecker: settings.allowSameChecker,
       defaultPriceList: settings.defaultPriceList,
+      requireClientPriceList: settings.requireClientPriceList ?? false,
       servicesEnabled: settings.servicesEnabled ?? false,
       serviceInvoicing: settings.serviceInvoicing ?? "on_done",
       clientWithholdingsOn: settings.clientWithholdingsOn ?? "services",
@@ -124,6 +126,12 @@ export default function SaleSettingsForm({
               label="Descuento máximo sin autorización (%)"
               decimals={2}
               hint="Arriba de esto pide la acción Autorizar descuento"
+            />
+            <FieldBoolean<Values>
+              name="requireClientPriceList"
+              label="Exigir lista de precios del cliente"
+              variant="toggle"
+              hint="No se cotiza a un cliente sin lista, ni un producto sin precio en esa lista (los servicios sí). Encendido, la lista por defecto no se usa"
             />
             <FieldMany2one<Values>
               name="defaultPriceList"

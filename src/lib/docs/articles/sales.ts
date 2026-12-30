@@ -685,7 +685,7 @@ export const SALES_DOCS: IDocArticle[] = [
       },
       {
         title: "Ajusta lo general",
-        body: "**Vigencia** de las cotizaciones en días, **tope de descuento** sin autorización, **lista de precios por defecto** para clientes sin lista y «Puede revisar quien surtió».",
+        body: "**Vigencia** de las cotizaciones en días, **tope de descuento** sin autorización, **lista de precios por defecto** para clientes sin lista, **exigir lista de precios** (no se cotiza a un cliente sin lista ni un producto sin precio en ella) y «Puede revisar quien surtió».",
       },
       {
         title: "Formas de envío",
