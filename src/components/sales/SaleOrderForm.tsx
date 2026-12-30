@@ -92,10 +92,10 @@ function ReadOnlyValue({ name, label, hint, empty }: { name: "salespersonName"; 
 }
 
 /** Lista de precios del cliente (solo lectura): la referencia de los renglones; se cambia en el catálogo de Clientes. */
-function PriceListDisplay({ defaultPriceList }: { defaultPriceList: string | null }) {
+function PriceListDisplay({ defaultPriceList, required }: { defaultPriceList: string | null; required: boolean }) {
   const { control } = useFormContext<Values>();
   const [priceList, clientId] = useWatch({ control, name: ["priceList", "clientId"] });
-  const text = !clientId ? "Se toma del cliente" : priceList || `${defaultPriceList ?? "La primera de cada producto"} (por defecto)`;
+  const text = !clientId ? "Se toma del cliente" : priceList || (required ? "Sin lista asignada" : `${defaultPriceList ?? "La primera de cada producto"} (por defecto)`);
   return (
     <FieldWrapper label="Lista de precios" hint="La del cliente; se cambia en su ficha">
       <div className={`input bg-base-200 w-full ${clientId ? "" : "text-base-content/50"}`}>{text}</div>
@@ -115,13 +115,39 @@ function LineAmount({ path, taxes, show }: { path: string; taxes: ISaleTaxOption
 }
 
 /** Producto por SKU: al elegirlo propone sus impuestos de venta y el precio de la lista del cliente. */
+/** Bien sin precio en la lista del cliente para esa cantidad (misma regla que el back): por qué no se puede vender. */
+function missingListPrice(line: Pick<SaleLineValues, "pricelist" | "quantity">, list: string | null): string | null {
+  const quantity = line.quantity ?? 0;
+  if ((priceFor(line.pricelist, list, quantity)?.fixedPrice ?? 0) > 0) return null;
+  const key = (list ?? "").trim().toLowerCase();
+  const from = line.pricelist.filter((price) => price.name.trim().toLowerCase() === key && price.fixedPrice > 0).sort((a, b) => a.minQty - b.minQty)[0];
+  return from && from.minQty > quantity ? `Precio en ${list} desde ${from.minQty}` : `Sin precio en ${list}`;
+}
+
+/** Renglones que detienen la cotización: productos sin precio en la lista del cliente. */
+function MissingPricesAlert({ isService }: { isService: (productId: string) => boolean }) {
+  const { control } = useFormContext<Values>();
+  const [lines, list] = useWatch({ control, name: ["lines", "priceList"] });
+  const missing = (lines ?? []).filter((line) => line.productId && !isService(line.productId) && missingListPrice(line, list));
+  if (!list || !missing.length) return null;
+  return (
+    <div role="alert" className="alert alert-error alert-soft text-sm">
+      No se puede continuar: {missing.map((line) => line.productSku || line.productLabel).join(", ")} no {missing.length === 1 ? "tiene" : "tienen"} precio en la lista {list} para esa cantidad.
+      Captúralo en el producto o quita el renglón.
+    </div>
+  );
+}
+
 function LineProduct({
   path,
   loadProducts,
   products,
   withholdingsFor,
+  requirePriceList,
 }: {
   path: string;
+  // Solo se propone el precio de la lista del cliente, no el de otra
+  requirePriceList: boolean;
   loadProducts: (search: string) => Promise<Many2oneOption[]>;
   products: Map<string, ISaleProductOption>;
   // Retenciones del cliente que lleva este producto (las mismas que agrega el back al guardar)
@@ -159,7 +185,8 @@ function LineProduct({
         }
         // Precio propuesto: la lista del cliente (o la primera del producto) para la cantidad capturada
         const listName = (form.getValues("priceList") as string | null) ?? product.pricelist[0]?.name ?? null;
-        const price = priceFor(pricelist, listName, quantity) ?? applicablePrices(pricelist, quantity)[0] ?? null;
+        const strict = requirePriceList && product.type !== "service";
+        const price = priceFor(pricelist, listName, quantity) ?? (strict ? null : applicablePrices(pricelist, quantity)[0]) ?? null;
         set("priceListName", price?.name ?? null);
         set("unitPrice", price?.fixedPrice ?? null);
       }}
@@ -217,8 +244,17 @@ function LineQuantity({ path }: { path: string }) {
       decimals={4}
       onChange={(value, form) => {
         const listName = form.getValues(`${path}.priceListName` as "lines.0.priceListName") as string | null;
-        if (!listName || value === null) return;
+        if (value === null) return;
         const pricelist = form.getValues(`${path}.pricelist` as "lines.0.pricelist") as IProductPriceOption[];
+        if (!listName) {
+          // Sin precio todavía (la lista del cliente pide más cantidad): al alcanzarla se propone
+          const reached = priceFor(pricelist, form.getValues("priceList") as string | null, value);
+          if (reached && form.getValues(`${path}.unitPrice` as "lines.0.unitPrice") === null) {
+            form.setValue(`${path}.priceListName` as "lines.0.priceListName", reached.name, { shouldDirty: true });
+            form.setValue(`${path}.unitPrice` as "lines.0.unitPrice", reached.fixedPrice, { shouldDirty: true });
+          }
+          return;
+        }
         const price = priceFor(pricelist, listName, value);
         // Si esa lista no aplica para la cantidad, queda como precio libre con el mismo importe
         if (price) form.setValue(`${path}.unitPrice` as "lines.0.unitPrice", price.fixedPrice, { shouldDirty: true });
@@ -273,9 +309,15 @@ function LinePriceList({ path }: { path: string }) {
 }
 
 /** Precio: el de la lista elegida o uno libre; escribir otro precio lo deja como libre. */
-function LinePrice({ path, readOnly }: { path: string; readOnly: boolean }) {
+function LinePrice({ path, readOnly, isBlocked }: { path: string; readOnly: boolean; isBlocked: (productId: string) => boolean }) {
   const { control } = useFormContext<Values>();
+  const [productId, pricelist, quantity, clientList] = useWatch({
+    control,
+    name: [`${path}.productId` as "lines.0.productId", `${path}.pricelist` as "lines.0.pricelist", `${path}.quantity` as "lines.0.quantity", "priceList"],
+  });
   const [listName, unitPrice] = useWatch({ control, name: [`${path}.priceListName` as "lines.0.priceListName", `${path}.unitPrice` as "lines.0.unitPrice"] });
+  const missing = productId && clientList && isBlocked(productId) ? missingListPrice({ pricelist, quantity }, clientList) : null;
+  if (missing) return <span className="cell-text text-error font-semibold" title={missing}>{missing}</span>;
   // Solo lectura por permiso: el precio sale de la lista elegida
   if (readOnly) return <span className="cell-text text-right tabular-nums">{unitPrice !== null && unitPrice !== undefined ? saleMoney(unitPrice) : "-"}</span>;
   return (
@@ -344,6 +386,7 @@ export default function SaleOrderForm({
   taxes,
   salespeople,
   defaultPriceList,
+  requirePriceList = false,
   shippingMethods,
   maxDiscount,
   clientWithholdingsOn = "services",
@@ -360,6 +403,8 @@ export default function SaleOrderForm({
   salespeople: { id: string; name: string; email: string }[];
   // Lista de Configuración de Ventas para clientes sin lista
   defaultPriceList: string | null;
+  // Configuración de Ventas: a un cliente sin lista no se le cotiza
+  requirePriceList?: boolean;
   shippingMethods: IShippingMethod[];
   // Tope de descuento sin autorización (Configuración de Ventas)
   maxDiscount: number;
@@ -402,8 +447,10 @@ export default function SaleOrderForm({
     }
     return map;
   });
+  const isService = (productId: string) => products.get(productId)?.type === "service" || services.has(productId);
   const [clients] = useState(() => new Map<string, ISaleClientOption>());
   const [client, setClient] = useState<ISaleClientOption | null>(null);
+  const missingPriceList = requirePriceList && !!client && !client.priceList ? `${client.name} no tiene lista de precios: asígnala en su ficha para poder cotizarle.` : null;
   // Ficha: datos del cliente (direcciones y crédito) para editar
   useEffect(() => {
     if (!order) return;
@@ -636,6 +683,11 @@ export default function SaleOrderForm({
           Cancelado: {order.closeReason}
         </div>
       )}
+      {editable && missingPriceList && (
+        <div role="alert" className="alert alert-error alert-soft mb-3 text-sm">
+          {missingPriceList}
+        </div>
+      )}
       <FormLayout
         lockBranch
         fullHeight
@@ -677,7 +729,7 @@ export default function SaleOrderForm({
                 }}
               />
               <FieldText<Values> name="clientReference" label="Referencia del cliente" maxLength={80} hint="Su orden de compra" />
-              <PriceListDisplay defaultPriceList={defaultPriceList} />
+              <PriceListDisplay defaultPriceList={defaultPriceList} required={requirePriceList} />
               {(currency.enabled || order?.currency === "USD") && (
                 <>
                   <FieldSelect<Values>
@@ -769,7 +821,7 @@ export default function SaleOrderForm({
                   key: "product",
                   label: "SKU *",
                   className: "min-w-44",
-                  render: (path) => <LineProduct path={path} loadProducts={loadProducts} products={products} withholdingsFor={withholdingsFor} />,
+                  render: (path) => <LineProduct path={path} loadProducts={loadProducts} products={products} withholdingsFor={withholdingsFor} requirePriceList={requirePriceList} />,
                 },
                 { key: "description", label: "Descripción", className: "min-w-56", optional: true, render: (path) => <LineDescription path={path} /> },
                 {
@@ -781,7 +833,7 @@ export default function SaleOrderForm({
                 },
                 { key: "quantity", label: "Cantidad *", className: "w-28", render: (path) => <LineQuantity path={path} /> },
                 { key: "priceList", label: "Lista", className: "min-w-36", render: (path) => <LinePriceList path={path} /> },
-                { key: "unitPrice", label: "Precio *", className: "w-36", render: (path) => <LinePrice path={path} readOnly={priceReadOnly} /> },
+                { key: "unitPrice", label: "Precio *", className: "w-36", render: (path) => <LinePrice path={path} readOnly={priceReadOnly} isBlocked={(productId) => editable && requirePriceList && !isService(productId)} /> },
                 // Descuento: oculto por defecto (se muestra con Columnas); sin él por permiso, no sale
                 ...(discountHidden
                   ? []
@@ -833,6 +885,7 @@ export default function SaleOrderForm({
               ]}
             />
 
+            {editable && requirePriceList && <MissingPricesAlert isService={isService} />}
             <Totals taxes={taxes} />
 
             {/* Autorizaciones de precio y descuento de los renglones guardados */}

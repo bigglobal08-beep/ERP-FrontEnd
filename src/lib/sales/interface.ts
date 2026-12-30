@@ -231,6 +231,8 @@ export interface ISaleSettings {
   allowSameChecker: boolean;
   maxDiscount: number;
   defaultPriceList: string | null;
+  // Un cliente sin lista de precios no se cotiza ni se le vende
+  requireClientPriceList: boolean;
   shippingMethods: IShippingMethod[];
   // Venta de servicios: cuándo se facturan y a qué renglones van las retenciones del cliente
   servicesEnabled: boolean;

@@ -87,6 +87,7 @@ export default async function SalesPage({ view, searchParams }: { view: SaleView
       taxes: taxes.data ?? [],
       salespeople: salespeople.data ?? [],
       defaultPriceList: settings?.defaultPriceList ?? null,
+      requirePriceList: settings?.requireClientPriceList ?? false,
       shippingMethods: settings?.shippingMethods ?? [],
       maxDiscount: settings?.maxDiscount ?? 0,
       clientWithholdingsOn: settings?.clientWithholdingsOn ?? "services",
