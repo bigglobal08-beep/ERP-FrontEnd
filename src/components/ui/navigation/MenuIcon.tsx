@@ -24,6 +24,7 @@ const MODULE_ICONS: Record<string, IconName> = {
   fleet: "truck",
   "users-for-tenants": "users",
   "admin-employees": "briefcase-business",
+  "ai-chat": "bot-message-square",
 };
 
 const ROUTE_ICONS: Record<string, IconName> = {

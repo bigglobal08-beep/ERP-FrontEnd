@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: true,
+  // En desarrollo Next escribe en la terminal los argumentos de cada server action: saldrían contraseñas y API keys
+  logging: { serverFunctions: false },
   // Las imágenes de productos (hasta 2 MB), el Excel de importación (hasta 5 MB) y los documentos del expediente
   // (hasta 10 MB) pasan por server actions, cuyo tope por defecto es 1 MB. El proxy guarda en memoria el body de
   // cada petición hasta 10 MB por defecto: se sube igual para que no corte un archivo de 10 MB más el multipart

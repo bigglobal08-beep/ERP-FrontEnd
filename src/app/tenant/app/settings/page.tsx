@@ -1,13 +1,14 @@
-import { BookOpen, FileText, Mail, MailOpen, MessageCircle, Receipt } from "lucide-react";
+import { BookOpen, Bot, FileText, Mail, MailOpen, MessageCircle, Receipt } from "lucide-react";
 import Link from "next/link";
 import ConditionalRender from "@/components/ui/ConditionalRender";
 import PageTitle from "@/components/ui/PageTitle";
+import { AI_CHAT_MODULE, AI_SETTINGS_PATH } from "@/lib/ai/routes";
 import { managesDocumentFormats } from "@/lib/documentFormats/access";
 import { managesEmailTemplates } from "@/lib/emailTemplates/access";
 import { getCurrentTenantUser } from "@/lib/tenantSession";
 
 export default async function TenantSettingsPage() {
-  const { user } = await getCurrentTenantUser();
+  const { user, modules } = await getCurrentTenantUser();
   return (
     <>
       <PageTitle title="Ajustes" />
@@ -63,6 +64,17 @@ export default async function TenantSettingsPage() {
               </div>
             </div>
           </Link>
+          <ConditionalRender cond={modules.some((module) => module.key === AI_CHAT_MODULE)}>
+            <Link href={AI_SETTINGS_PATH} className="card card-border bg-base-100 transition-colors hover:bg-base-200">
+              <div className="card-body flex-row items-center gap-3 p-4">
+                <Bot className="size-6 shrink-0 text-primary" aria-hidden="true" />
+                <div>
+                  <span className="font-semibold">Inteligencia artificial</span>
+                  <p className="text-sm text-base-content/70">Conecta la IA de tu empresa, pon topes y ve el consumo.</p>
+                </div>
+              </div>
+            </Link>
+          </ConditionalRender>
           <Link href="/app/settings/billing" className="card card-border bg-base-100 transition-colors hover:bg-base-200">
             <div className="card-body flex-row items-center gap-3 p-4">
               <Receipt className="size-6 shrink-0 text-primary" aria-hidden="true" />
@@ -75,7 +87,7 @@ export default async function TenantSettingsPage() {
         </ConditionalRender>
       </div>
       <ConditionalRender cond={user.role !== "owner"}>
-        <p className="mt-4 text-sm text-base-content/60">El servidor de correo, WhatsApp y el timbrado fiscal los administra el dueño de la empresa.</p>
+        <p className="mt-4 text-sm text-base-content/60">El servidor de correo, WhatsApp, la inteligencia artificial y el timbrado fiscal los administra el dueño de la empresa.</p>
       </ConditionalRender>
     </>
   );

@@ -157,6 +157,37 @@ export async function apiDownload(path: string, query?: Query, body?: object): P
   };
 }
 
+/**
+ * Respuesta en vivo del API (text/event-stream), sin leerla. La usa un route handler al que llama fetch desde la
+ * pantalla: sin sesión lanza un 401 en lugar de redirigir, porque ese fetch recibiría el HTML del login. signal: si la
+ * persona la detiene o cierra la pestaña, se cancela también en el API.
+ */
+export async function apiStream(path: string, body: object, signal: AbortSignal): Promise<Response> {
+  const context = await getHostContext();
+  if (context.type !== "tenant") throw new ApiError(404, "Esta página no está disponible.");
+  const expired = () => new ApiError(401, SESSION_EXPIRED_MESSAGE, undefined, { sessionExpired: true });
+  const jar = await cookies();
+  const token = jar.get(TENANT_SESSION_COOKIE)?.value;
+  if (!token) throw expired();
+  const branch = jar.get(CURRENT_BRANCH_COOKIE)?.value;
+  const headers: Record<string, string> = {
+    ...(await clientDeviceHeaders()),
+    Accept: "text/event-stream, application/json",
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${token}`,
+    ...(branch && { "X-Branch-Id": branch }),
+  };
+  const url = apiUrl(path);
+  let response: Response;
+  try {
+    response = await fetch(url, { method: "POST", headers, body: JSON.stringify(body), cache: "no-store", signal });
+  } catch {
+    throw new ApiError(503, API_DOWN_MESSAGE);
+  }
+  if (response.status === 401) throw expired();
+  return response;
+}
+
 // Convierte la llamada en ActionResponse y revalida las rutas si tuvo éxito
 export async function runAction<T>(task: () => Promise<ApiResponse<T>>, revalidate?: { path: string; type?: "layout" | "page" }): Promise<ActionResponse<T>> {
   try {
